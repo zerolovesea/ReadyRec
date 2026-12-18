@@ -11,16 +11,40 @@
 </p>
 
 <p align="center">
-  <a href="https://readyrec.work/#case">Live demo</a> · <a href="#quick-start">Quick start</a> · <a href="#movie-recommendations">Movie recommendations</a> · <a href="#models-and-compute">Models and compute</a> · <a href="README.md">简体中文</a>
+  <a href="https://readyrec.work/#case">Live demo</a> · <a href="#start-with-one-spreadsheet">Try the sample</a> · <a href="#use-your-own-data">Use your data</a> · <a href="#check-the-results">Check results</a> · <a href="README.md">简体中文</a>
 </p>
 
-![A two-tower retrieval model with separate user and item towers and editable training parameters](website/src/screens/03.png)
+[![The movie demo gives each of 20 viewers three recommendations. Click to try it.](docs/examples/demo.png)](https://readyrec.work/#case)
 
-## Quick start
+## Pick three movies for one viewer
 
-[Explore the demo](https://readyrec.work/#case) with fictional movie data. To train on your own data, run ReadyRec locally. **A CPU is enough for your first experiment.** Spark, a GPU and an external database are optional.
+Xiaohe loves science fiction. Which three movies should appear on her home screen that she hasn't seen yet?
 
-Install Git, [Go 1.25+](go.mod), Node.js 24 and npm. The first build downloads dependencies.
+[Open the movie demo](https://readyrec.work/#case). It runs in your browser with sample data. The Chinese button labels below match the interface. Keep the defaults on your first run.
+
+1. **Connect the ratings.** Click 关联三张表 to match viewers with movies and ratings. Keep 4 星及以上 so four or five stars count as a like.
+2. **Let the system learn.** Click 编排流程, 配置资源 and 开始训练. ReadyRec learns from past ratings and checks its choices against ratings it set aside.
+3. **Browse the lists.** Click 批准此版本, choose 离线文件 and click 发布并生成片单. Switch viewers to compare their picks. Click 导出 CSV to open all **60 recommendations for 20 viewers** in a spreadsheet.
+
+Click 调整方案 and change the rule to 仅 5 星 (five stars only). Does Xiaohe get a different first pick?
+
+## Start with one spreadsheet
+
+Try the full workflow on your computer with [ratings.csv](docs/examples/ratings.csv). It contains 2,400 fictional ratings from 120 viewers across 60 movies. Each row is one rating.
+
+| Viewer | Movie | Genre | Stars | Time (UTC) |
+| --- | --- | --- | ---: | --- |
+| U101 | M105 | Drama | 5 | 2025-01-01 00:00 |
+| U102 | M135 | Action | 3 | 2025-01-01 01:00 |
+
+### 1. Open the workbench
+
+If your team already has ReadyRec running, open it in your browser. Building from source requires a one-time setup.
+
+<details>
+<summary><strong>Installation and startup for the person setting up ReadyRec</strong></summary>
+
+Install Git, [Go 1.25+](go.mod), Node.js 24 and npm. The first build downloads dependencies. A local CPU is enough.
 
 ```sh
 git clone https://github.com/zerolovesea/ReadyRec.git
@@ -28,53 +52,85 @@ cd ReadyRec
 scripts/start-studio.command
 ```
 
-The launcher opens the workbench in your browser on the loopback interface. Press `Ctrl+C` to stop it. Run the same command to reopen your workspace.
+The browser opens automatically. Keep the terminal open and press `Ctrl+C` to stop. Run the script again from the project directory or double-click it on macOS to reopen the workspace.
 
-## Movie recommendations
+</details>
 
-**Which ten unseen movies would you recommend to each viewer?** Compare a popularity baseline with item-based collaborative filtering (ItemCF) on the same ratings.
+### 2. Import the ratings
 
-### 1. Join ratings, users and movies
+Name your project and click 仅创建项目. Open 数据源 → 本地文件 and select `docs/examples/ratings.csv` from the repository.
 
-Review the [MovieLens 100K terms](https://grouplens.org/datasets/movielens/100k/) and download the original ZIP. Stop the service and restart it from the repository root with the path to your archive.
+Click 核对文件 and 确认导入. Check for five columns. Genre is already in the file, so click 确认关联 without adding another table.
 
-```sh
-scripts/start-studio.command -movies "$HOME/Downloads/ml-100k.zip"
-```
+### 3. Define a like
 
-Create a project, choose the public sample (公开样例) and select **载入 MovieLens**. Start with ratings and check the user and movie keys. Compare the match rate and row counts before confirming the joins.
+Open 特征工程 → 标签与样本 and check how ReadyRec interpreted the columns.
 
-![The demo joins ratings to viewers and films and shows the match rate and row count](website/src/screens/02.png)
+| Field | Setting | Meaning |
+| --- | --- | --- |
+| 主体编号 | `user_id` | Who gets the list? |
+| 物品编号 | `movie_id` | What can we recommend? |
+| 物品分组 | `genre` | Which movies share a genre? |
+| 事件时间 | `timestamp` | When did they rate it? |
+| 标签字段 and 正例阈值（含） | 二元标签, `rating`, threshold `4` | How many stars count as a like? |
 
-### 2. Train two models on one feature version
+Click 切分 to see which ratings are used for learning and which are reserved for testing. Keep the default split. Click 保存版本, name it `movies` and click 保存并配置模型.
 
-In **特征工程**, assign `user_id` to the user, `movie_id` to the item and `timestamp` to event time. Treat ratings of **four stars or higher** as positive. Check the split and save the feature version.
+### 4. Choose how to pick movies
 
-In **模型开发**, select the local CPU and set Top K to 10. Choose **热门召回**, run the preflight check (训练预检) and start training (开始训练). Repeat with **ItemCF 协同**, keeping the feature version and Top K fixed. [Training guide and metrics](docs/studio/contracts/training.md)
+Select **内容召回** to favor genres each viewer likes. This option considers both the viewer's favorite genres and movie popularity.
 
-### 3. Compare results and export a list
+In 模型开发, choose 本机 CPU and set 返回数量 Top K to **3** for up to three picks per viewer. Leave other settings unchanged. Click 训练预检, then 开始训练 once the checks pass.
 
-Select both runs in **实验对比**. Compare **Recall** to see how many held-out favorites each model retrieved, **NDCG** to see how high they ranked, and **Coverage** to see how much of the catalog appeared across all lists.
+![Select content retrieval on the left, set Top K to 3 on the right and run preflight at the top right](docs/examples/model.png)
 
-![Example comparison of loss, AUC and other training curves for MLP, FM and logistic regression](website/src/screens/01.png)
+### 5. Download and check the first list
 
-Review the evaluation report and sample predictions in **模型仓库**. Approve a version, then open **部署与推理**. Choose file delivery, complete the preflight and review steps, publish, download the lists and check the receipt. The local API can also serve saved predictions. [Serving and delivery](docs/studio/serving.md)
+1. Return to 工作台 and click 查看并审批. Review the sample predictions, select 批准模型, enter a review note and confirm.
+2. From 工作台, open 编排部署方案 and choose 离线文件. Click 发布预检 and 核对与发布. Submit for review (提交审核), approve (批准发布) and confirm publication (确认发布).
+3. Click 交付文件, confirm delivery and download `predictions.csv`. Filter `query_key` to `U101` and sort by `rank` in ascending order.
 
-## Models and compute
+Our run produced **360 recommendations**. Here are the three columns you need for the first viewer.
 
-The [catalog](docs/studio/pytorch.md) includes **38 models and feature selectors**. Select a node to change algorithms. Preflight checks validate inputs, hardware and permissions.
+| Viewer `query_key` | Movie `item_id` | Display order `rank` |
+| --- | --- | ---: |
+| U101 | M113 | 1 |
+| U101 | M153 | 2 |
+| U101 | M129 | 3 |
 
-| Runtime | Count | Examples |
-| --- | ---: | --- |
-| [Local CPU](docs/studio/contracts/training.md) or [Spark CPU](docs/studio/contracts/spark-models.md) | 15 | Popularity, content retrieval, ItemCF, fusion, LR and FM ranking, random forests, K-Means, isolation forest, feature selection |
-| [Spark CPU only](docs/studio/spark-graph.md) | 2 | MLP, multi-source retrieval with DNN ranking |
-| [Spark and a single PyTorch GPU](docs/studio/contracts/torch-models.md) | 21 | Two-tower retrieval, SASRec, DeepFM, DIN, MMoE, PLE |
+Match the movie IDs to titles and posters in your catalog. To show these picks in a product, have your app read the file or [query saved results through the local API](docs/studio/serving.md).
 
-- [Connect data](docs/studio/connections.md) from CSV, Excel, cloud sources, MySQL or PostgreSQL. Database connections support SSH tunnels.
-- [Compose a pipeline](docs/studio/cascade.md) with multiple retrieval branches, fusion, ranking and reranking. Nodes train sequentially. Once approved, the graph passes candidates between stages during inference.
-- [Run cluster jobs](docs/studio/spark-graph.md) on Spark / YARN and verify Hive output with SQL. Check the queue, permissions and destination before submitting jobs.
+## Use your own data
 
-## Development
+Pick one place to show recommendations and one action that signals interest.
+
+| Placement | Audience | Recommend | Example signal |
+| --- | --- | --- | --- |
+| Store homepage | Members | Products | Saved after viewing = 1, viewed without saving = 0 |
+| Learning dashboard | Learners | Courses | Enrolled after a preview = 1, otherwise 0 |
+| End of an article | Readers | Related articles | Read at least 80% = 1, otherwise 0 |
+
+Prepare a CSV or Excel file with one interaction per row. Include user ID, item ID, category, time and outcome. **For 0/1 outcomes, change the threshold to 1.** Allow time for people to act before recording a zero. If you only have purchases, add actual views without purchases. An unseen item tells you little about a person's preferences.
+
+If categories live in a separate catalog, use views as your main table and join on product ID. Check unmatched IDs and row counts to catch duplicate views. [Files, databases and cloud sources](docs/studio/connections.md)
+
+## Check the results
+
+- **Inspect a few lists.** Look for duplicates, previously seen items and unavailable products. If someone gets no picks, check their IDs and the available catalog.
+- **Compare against popularity.** Run 热门召回 with the same data and list length. In 实验对比, compare hit rate (HR), the share of eligible viewers whose list included at least one movie they later rated highly.
+- **Measure the outcome.** Try the new lists with a small audience and compare saves, enrollments or reading completion against your current approach. Full coverage only tells you that everyone received a list.
+
+<details>
+<summary><strong>More models, scheduled runs and cluster jobs</strong></summary>
+
+- [38 models and feature selectors](docs/studio/pytorch.md) · [Local training, MovieLens and metrics](docs/studio/contracts/training.md)
+- [CPU schedules and backups](docs/studio/contracts/operations.md) · [Multi-stage pipelines](docs/studio/cascade.md)
+- [Spark and Hive](docs/studio/spark-graph.md) · [PyTorch GPU](docs/studio/contracts/torch-models.md) · [Technical documentation](docs/studio/README.md)
+
+</details>
+
+<details>
+<summary><strong>Development and verification</strong></summary>
 
 <p align="center">
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go 1.25+"></a>
@@ -94,3 +150,5 @@ Keep the workspace (`.readyrec-studio/`), personal settings (`.rr-private/`), cr
 | `(cd website && npm ci && npm run pages)` | Build and check the static website |
 
 Service logos identify their respective providers. Trademarks belong to their owners. See [icon credits](web/src/studio/marks/README.md) and [font and icon licenses](website/public/assets/).
+
+</details>
