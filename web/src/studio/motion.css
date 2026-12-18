@@ -1,0 +1,281 @@
+.rr :is(.rr-rail, .rr-path, .ds-source-options, .ds-source-types) {
+  position: relative;
+  isolation: isolate;
+}
+.rr-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  border-radius: 9px;
+  z-index: -1;
+}
+.rr .rr-rail > .rr-indicator {
+  background: var(--paper);
+  box-shadow:
+    0 1px 5px #13110a09,
+    0 0.5px 1px #13110a08;
+}
+.rr .ds-source-options .rr-indicator::after {
+  content: '';
+  position: absolute;
+  inset: auto 3px -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.rr .ds-source-types .rr-indicator {
+  background: var(--select);
+}
+.rr .ds-source-types .btn[aria-pressed='true'] {
+  background: transparent;
+}
+.rr .rr-action-copy {
+  display: inline-grid;
+  overflow: hidden;
+  line-height: 1.45;
+}
+.rr .rr-action-copy > span {
+  grid-area: 1/1;
+  display: block;
+  white-space: nowrap;
+}
+.rr .rr-action-copy > span + span::before {
+  content: attr(data-label);
+}
+.rr .rr-action-copy > span + span {
+  transform: translateY(115%);
+}
+.rr .rr-forward {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rr .rr-forward path:first-child {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  opacity: 0;
+}
+.rr .rr-forward path:last-child {
+  translate: -4px 0;
+}
+.rr button:enabled:is(:hover, :focus-visible) .rr-forward path:first-child {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.rr button:enabled:is(:hover, :focus-visible) .rr-forward path:last-child {
+  translate: 0 0;
+}
+@keyframes rr-rise {
+  from {
+    transform: translateY(7px);
+    opacity: 0;
+  }
+}
+@keyframes rr-draw {
+  from {
+    stroke-dashoffset: 65;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rr-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translate(0, -5px) scale(0.93, 1.05);
+  }
+  65% {
+    transform: translate(0, 1px) scale(1.1, 0.88);
+  }
+}
+@keyframes rr-snap {
+  0% {
+    opacity: 0;
+    scale: 0.56;
+  }
+  65% {
+    opacity: 1;
+    scale: 1.14;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes rr-glint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+    fill: var(--accent);
+  }
+}
+@keyframes rr-turn {
+  from {
+    rotate: -50deg;
+    scale: 0.6;
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rr .rr-emblem :is(circle, path) {
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  .rr .rr-brand:is(:hover, :focus-visible) circle {
+    animation: rr-hop 0.5s var(--ease);
+  }
+  .rr .rr-emblem path {
+    transition: transform 0.32s cubic-bezier(0.2, 1.5, 0.3, 1);
+  }
+  .rr .rr-brand:is(:hover, :focus-visible) path {
+    transform: translate(1px, -1px) rotate(-6deg);
+  }
+  .rr .rr-action-copy > span {
+    transition: transform 0.28s cubic-bezier(0.18, 0.87, 0.3, 1);
+  }
+  .rr .primary:enabled:is(:hover, :focus-visible) .rr-action-copy > span:first-child {
+    transform: translateY(-115%);
+  }
+  .rr .primary:enabled:is(:hover, :focus-visible) .rr-action-copy > span:last-child {
+    transform: translateY(0);
+  }
+  .rr .rr-forward path {
+    transition:
+      stroke-dashoffset 220ms var(--ease),
+      translate 220ms var(--ease),
+      opacity 140ms;
+  }
+  .rr .rr-page-label,
+  .rr .rr-jobs .rr-activity-item,
+  .rr .rr-notice > span {
+    animation: rr-rise 0.28s var(--ease) backwards;
+  }
+  .rr .rr-activity-item:nth-child(2) {
+    animation-delay: 0.045s;
+  }
+  .rr .rr-activity-item:nth-child(3) {
+    animation-delay: 0.09s;
+  }
+  .rr .rr-rail button[aria-current]::after,
+  .rr .rr-picked svg,
+  .rr .ds-tested > svg,
+  .rr-select-item[data-selected] .lucide-check {
+    animation: rr-snap 0.28s var(--ease) both;
+  }
+  .rr :is(.rr-rail button, .icon-btn, .rr-desk-more button, .ds-source-grid button) svg {
+    transition: transform 0.3s cubic-bezier(0.2, 1.5, 0.36, 1);
+  }
+  .rr .rr-rail button:is(:hover, :focus-visible) svg {
+    transform: translateY(-1px) scale(1.065);
+  }
+  .rr :is(.rr-rail button, .icon-btn):enabled:is(:hover, :focus-visible) .lucide-settings {
+    transform: rotate(45deg);
+  }
+  .rr :is(.rr-rail button, .icon-btn):enabled:is(:hover, :focus-visible) .lucide-rocket {
+    transform: translate(2px, -2px) rotate(-5deg);
+  }
+  .rr :is(.rr-rail button, .ds-source-grid button):is(:hover, :focus-visible) .lucide-database ellipse {
+    animation: rr-hop 0.45s var(--ease);
+  }
+  .rr .rr-rail button:is(:hover, :focus-visible) .lucide-flask-conical {
+    transform: rotate(-16deg);
+  }
+  .rr :is(.rr-rail button, .rr-pulse, .rr-desk-more button):is(:hover, :focus-visible) svg path,
+  .rr .rr-pulse[data-completed] svg path {
+    stroke-dasharray: 65;
+    animation: rr-draw 0.52s var(--ease);
+  }
+  .rr .rr-find:is(:hover, :focus-visible) > svg {
+    transform: scale(1.15) rotate(-12deg);
+  }
+  .rr .icon-btn:enabled:is(:hover, :focus-visible) :is(.lucide-rotate-ccw, .lucide-refresh-cw) {
+    transform: rotate(-58deg);
+  }
+  .rr .icon-btn:enabled:is(:hover, :focus-visible) .lucide-x {
+    transform: rotate(90deg);
+  }
+  .rr .rr-top :is(.lucide-moon, .lucide-sun) {
+    animation: rr-turn 0.28s var(--ease);
+  }
+  .rr .rr-desk-more button:is(:hover, :focus-visible) svg:last-child,
+  .rr .fit-layer[aria-pressed='true'] > svg {
+    transform: translateX(3px);
+  }
+  .rr .rr-desk-more button:is(:hover, :focus-visible) svg:first-child {
+    transform: translateY(-2px);
+    background: var(--select);
+  }
+  .rr .rr-start-form fieldset button {
+    transition:
+      background 0.18s,
+      box-shadow 0.22s,
+      transform 0.18s;
+  }
+  .rr .rr-start-form fieldset button[aria-pressed='true'] > svg:first-child {
+    animation: rr-hop 0.43s var(--ease);
+  }
+  .rr .rr-start-form fieldset button:is(:hover, :focus-visible) > svg:first-child {
+    rotate: -6deg;
+  }
+  .rr .rr-start-form fieldset button svg {
+    transition: rotate 0.22s var(--ease);
+  }
+  .rr .rr-select-item {
+    transition: background 0.13s;
+  }
+  .rr .rr-select-item[data-highlighted] > span:first-child {
+    transform: translateX(2px);
+  }
+  .rr .rr-select-item > span:first-child {
+    transition: transform 0.2s var(--ease);
+  }
+  .rr .fit-units.active .fit-symbol {
+    animation: rr-glint 0.42s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+  }
+  .rr .fit-units.active > g:nth-child(2n) .fit-symbol {
+    animation-delay: 0.05s;
+  }
+  .rr .fit-units.active > g:nth-child(3n) .fit-symbol {
+    animation-delay: 0.1s;
+  }
+  .rr .fit-layer > svg {
+    transition: transform 0.22s var(--ease);
+  }
+}
+.rr .fit-record .tabs {
+  position: relative;
+  overflow: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+.rr .fit-record .tabs button {
+  white-space: nowrap;
+  flex: none;
+}
+.rr .fit-record .tabs button.active {
+  border-color: transparent;
+}
+.rr :is(.fit-record .tabs, .ds-tabs) > .rr-indicator {
+  z-index: 1;
+}
+.rr :is(.fit-record .tabs, .ds-tabs) > .rr-indicator::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 4px;
+}
+.rr .rr-pulse[data-completed] .lucide-check {
+  color: var(--good);
+}

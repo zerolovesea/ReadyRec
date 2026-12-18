@@ -1,0 +1,1415 @@
+openapi: 3.1.1
+info:
+  title: ReadyRec 数据编排与推荐
+  version: 0.16.0
+  description: Go 单机核心与可选数仓、模型和交付适配器的目标契约。文件、授权视图与 API 经统一配方产生数据版本，用于兴趣匹配、内容推荐或行为训练。管理、业务查询和写入令牌分开使用。
+servers:
+  - url: /
+security:
+  - AdminToken: []
+paths:
+  /v1/tables:
+    post:
+      operationId: pushTable
+      summary: 推送一份完整表，作为 kind=table 的待确认输入，不能发布
+      security:
+        - IngestToken: []
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 1, maxLength: 128 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TablePush' }
+      responses:
+        '201':
+          description: 原件有效期内同键同内容复用编号
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Import' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/feedback:
+    post:
+      operationId: ingestFeedback
+      summary: 接收同一推荐请求的实际展示和反馈，整批原子去重
+      security:
+        - IngestToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Feedback' }
+      responses:
+        '200':
+          description: 已提交，新写和重放之和等于批内行数
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [accepted, duplicates]
+                properties:
+                  accepted: { type: integer, minimum: 0 }
+                  duplicates: { type: integer, minimum: 0 }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/sources:
+    get:
+      operationId: listSources
+      summary: 按授权连接与逻辑表分页，不返回凭据和地址
+      parameters:
+        - { in: query, name: cursor, schema: { type: string, maxLength: 1024 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 仅返回允许使用的表
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  next_cursor: { type: [string, 'null'] }
+                  items:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [source_id, relation, driver, columns]
+                      properties:
+                        source_id: { $ref: '#/components/schemas/Id' }
+                        relation: { $ref: '#/components/schemas/Id' }
+                        driver: { type: string, enum: [postgres, mysql, http_json, feedback, hdfs, hive, spark_sql] }
+                        columns: { $ref: '#/components/schemas/ColumnList' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/datasets:
+    post:
+      operationId: prepareDataset
+      summary: 保存配方并执行发现、预演或物化，只有成功物化的版本允许构建
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DatasetSpec' }
+      responses:
+        '202': { $ref: '#/components/responses/DatasetResult' }
+        '409': { $ref: '#/components/responses/Failure' }
+        '422': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/datasets/{dataset_id}:
+    parameters:
+      - { $ref: '#/components/parameters/DatasetId' }
+    get:
+      operationId: getDataset
+      summary: 查看数据准备、关联质量和可复用配置
+      responses:
+        '200': { $ref: '#/components/responses/DatasetResult' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/datasets/{dataset_id}/cancel:
+    parameters:
+      - { $ref: '#/components/parameters/DatasetId' }
+    post:
+      operationId: cancelDataset
+      summary: 停止进行中的数据准备任务
+      responses:
+        '202': { $ref: '#/components/responses/DatasetResult' }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/workspace:
+    get:
+      operationId: getWorkspace
+      summary: 读取控制台，刷新后从最近一次构建恢复
+      responses:
+        '200':
+          description: 当前工作区
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [publishable_id, pending_delivery_ids, recent_deliveries, live, latest_dataset_id, latest_materialized_id, pending_tables, pending_import, pending_events, training_devices, latest_build, latest_ready_id, blocked_ids]
+                properties:
+                  live: { $ref: '#/components/schemas/Live' }
+                  recent_deliveries:
+                    type: array
+                    maxItems: 20
+                    items: { $ref: '#/components/schemas/Delivery' }
+                  pending_delivery_ids: { type: array, items: { $ref: '#/components/schemas/Id' } }
+                  capabilities:
+                    type: array
+                    uniqueItems: true
+                    description: 当前安装且获准的可选能力。控制台仅展示声明的项目，服务端仍逐请求验权
+                    items: { enum: [csv_export, delivery, hdfs, hive, spark_sql, xlsx, multi_table, named_scenes, subject_match, vector, transition_count, table_push, postgres, mysql, http_json, next_item_v1] }
+                  subject_export_enabled: { type: boolean, description: 本次授权范围是否允许导出主体，缺省关闭 }
+                  feedback_enabled: { type: boolean, description: 任一场景已开通时为真 }
+                  feedback_scenes:
+                    type: array
+                    uniqueItems: true
+                    maxItems: 4
+                    items: { $ref: '#/components/schemas/SceneName' }
+                  feedback_summary:
+                    type: array
+                    maxItems: 4
+                    description: 当前生效构建最近 24 小时的请求，按已开通场景汇总。
+                    items: { $ref: '#/components/schemas/FeedbackSummary' }
+                  feedback_series:
+                    type: array
+                    maxItems: 192
+                    description: 当前生效构建最近 48 小时的请求。按已开通场景、时段起点升序，每场景 48 个连续一小时时段，含零值。按请求的 UTC 决策时间归入左闭右开时段，末段含查询时刻。反馈可迟到并更新原请求所在时段。无生效构建或未开通反馈时为空数组。
+                    items: { $ref: '#/components/schemas/FeedbackHour' }
+                  latest_dataset_id: { $ref: '#/components/schemas/NullableId' }
+                  latest_materialized_id: { $ref: '#/components/schemas/NullableId' }
+                  pending_tables:
+                    type: array
+                    maxItems: 8
+                    items: { $ref: '#/components/schemas/Import' }
+                  pending_import: { oneOf: [ { $ref: '#/components/schemas/Import' }, { type: 'null' } ] }
+                  pending_events: { oneOf: [ { $ref: '#/components/schemas/Import' }, { type: 'null' } ] }
+                  model_catalog:
+                    type: array
+                    description: 本安装已验证可用于新训练的实现。缺失时控制台关闭新训练
+                    items: { $ref: '#/components/schemas/ModelDescriptor' }
+                  training_devices:
+                    type: array
+                    uniqueItems: true
+                    items: { type: string, enum: [cpu] }
+                    description: 通过本机自检的 PyTorch 设备，空数组表示暂时不能训练，规则和转移计数仍可用
+                  latest_build: { oneOf: [ { $ref: '#/components/schemas/Build' }, { type: 'null' } ] }
+                  publishable_id: { $ref: '#/components/schemas/NullableId' }
+                  latest_ready_id: { $ref: '#/components/schemas/NullableId' }
+                  blocked_ids: { type: array, description: 仅物品编号，不公开被撤回的主体, uniqueItems: true, items: { $ref: '#/components/schemas/Id' } }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/imports:
+    post:
+      operationId: importCatalog
+      summary: 上传独立表、快捷目录或匿名行为
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                kind: { type: string, enum: [catalog, events, table], default: catalog }
+                file: { type: string, format: binary, description: 目录与多表输入接受 CSV、制表符 TXT 或单表 XLSX。事件仅 CSV。每份最多 10 MiB、1 万行 }
+      responses:
+        '201':
+          description: 待确认上传，24 小时内有效，快捷构建成功后提前清除原件
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Import' }
+        '409': { $ref: '#/components/responses/Failure' }
+        '413': { $ref: '#/components/responses/Failure' }
+        '422': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/builds:
+    post:
+      operationId: createBuild
+      summary: 从可用数据集、快捷上传或既有构建产生一版推荐
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [dataset_id, strategy]
+                  properties:
+                    dataset_id: { $ref: '#/components/schemas/Id', description: 必须是含目录、未过期的成功物化数据集。行为策略需 events 输出 }
+                    scenes: { $ref: '#/components/schemas/Scenes' }
+                    strategy: { $ref: '#/components/schemas/Strategy' }
+                - type: object
+                  additionalProperties: false
+                  required: [import_id, mapping, observed_at, valid_until, strategy]
+                  if:
+                    properties:
+                      strategy:
+                        properties:
+                          recall: { contains: { enum: [next_item_v1, transition_count] } }
+                  then: { required: [training] }
+                  else: { not: { required: [training] } }
+                  properties:
+                    import_id: { $ref: '#/components/schemas/Id' }
+                    mapping: { $ref: '#/components/schemas/Mapping' }
+                    observed_at: { type: string, format: date-time }
+                    valid_until: { type: string, format: date-time }
+                    strategy: { $ref: '#/components/schemas/Strategy' }
+                    training: { $ref: '#/components/schemas/TrainingInput' }
+                - type: object
+                  additionalProperties: false
+                  required: [source_build_id, strategy]
+                  if: { required: [training] }
+                  then:
+                    properties:
+                      strategy:
+                        properties:
+                          recall: { contains: { enum: [next_item_v1, transition_count] } }
+                  properties:
+                    source_build_id: { $ref: '#/components/schemas/Id', description: 当前正式目录或最近成功构建，沿用采集时间和有效期 }
+                    strategy: { $ref: '#/components/schemas/Strategy' }
+                    training: { $ref: '#/components/schemas/TrainingInput' }
+      responses:
+        '202': { $ref: '#/components/responses/BuildResult' }
+        '409': { $ref: '#/components/responses/Failure' }
+        '422': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/builds/{build_id}:
+    parameters:
+      - $ref: '#/components/parameters/BuildId'
+    get:
+      operationId: getBuild
+      summary: 查看构建配置、进度和质量结果
+      responses:
+        '200': { $ref: '#/components/responses/BuildResult' }
+        '404': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/builds/{build_id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/BuildId'
+    post:
+      operationId: cancelBuild
+      summary: 取消进行中的构建
+      responses:
+        '200': { $ref: '#/components/responses/BuildResult' }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/previews:
+    post:
+      operationId: previewBuild
+      summary: 在待确认目录上试算标签，或按版本预览推荐。禁止在行为文件上预览标签
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [build_id, query]
+                  properties:
+                    build_id: { $ref: '#/components/schemas/Id' }
+                    query: { $ref: '#/components/schemas/Query' }
+                - type: object
+                  additionalProperties: false
+                  required: [import_id, tag]
+                  properties:
+                    import_id: { $ref: '#/components/schemas/Id' }
+                    tag: { $ref: '#/components/schemas/TagFeature' }
+      responses:
+        '200':
+          description: 标签预览只读一列并统计全表，不产生构建。推荐预览按所选版本与停荐状态执行。
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/TagPreview'
+                  - type: object
+                    additionalProperties: false
+                    required: [view, result, details]
+                    properties:
+                      view: { type: string, enum: [candidate, live] }
+                      result: { $ref: '#/components/schemas/Result' }
+                      reason_codes: { type: array, items: { enum: [INACTIVE, BLOCKED, GROUP_LIMIT, EMPTY_INTEREST, NO_MATCH, POOL_EXHAUSTED] } }
+                      details: { type: array, maxItems: 256, items: { type: string }, description: 管理端逐项说明匹配来源、排序贡献和过滤原因，不返回向量或原始业务列值 }
+        '403': { $ref: '#/components/responses/Failure' }
+        '404': { $ref: '#/components/responses/Failure' }
+        '422': { $ref: '#/components/responses/Failure' }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/live:
+    put:
+      operationId: changeLive
+      summary: 发布、回退、停用或恢复
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, build_id, expected_generation, confirmed_catalog_digest]
+                  properties:
+                    action: { type: string, const: publish }
+                    confirmed_catalog_digest: { type: string, pattern: '^[a-f0-9]{64}$', description: 人工确认完整目录时回传已审核的摘要 }
+                    build_id: { $ref: '#/components/schemas/Id' }
+                    expected_generation: { $ref: '#/components/schemas/Generation' }
+                - type: object
+                  additionalProperties: false
+                  required: [action, expected_generation]
+                  properties:
+                    action: { type: string, enum: [rollback, disable, resume] }
+                    expected_generation: { $ref: '#/components/schemas/Generation' }
+      responses:
+        '200': { $ref: '#/components/responses/LiveResult' }
+        '409': { $ref: '#/components/responses/Failure' }
+        '422': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/blocks:
+    put:
+      operationId: setBlocked
+      summary: 物品停荐或主体撤回，跨版本保留
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [blocked, expected_generation]
+              oneOf:
+                - required: [item_id]
+                  properties: { scope: { const: item }, subject_id: false }
+                - required: [subject_id, scope]
+                  properties: { scope: { const: subject }, item_id: false }
+              properties:
+                scope: { type: string, enum: [item, subject], default: item }
+                subject_id: { $ref: '#/components/schemas/Id' }
+                item_id: { $ref: '#/components/schemas/Id' }
+                blocked: { type: boolean }
+                expected_generation: { $ref: '#/components/schemas/Generation' }
+      responses:
+        '200': { $ref: '#/components/responses/LiveResult' }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/export:
+    get:
+      operationId: exportLive
+      summary: 按内容或已授权的主体下载有效版本结果，最多各六条
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [xlsx, csv], default: xlsx } }
+        - { name: by, in: query, schema: { type: string, enum: [item, subject], default: item } }
+        - { name: scene, in: query, schema: { $ref: '#/components/schemas/SceneName', default: default } }
+      responses:
+        '200':
+          description: 结果页含版本、代次、截至时间、有效期、种子及候选编号、排名、理由。汇总页含空结果种子。
+          content:
+            text/csv:
+              schema: { type: string, description: UTF-8 长表，空键在记录类型 empty 的行列出 }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '409': { $ref: '#/components/responses/Failure' }
+        '503': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/recommendations:
+    post:
+      operationId: recommend
+      summary: 按内容、近期序列、主体或规范兴趣推荐
+      security:
+        - ServiceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Query' }
+            examples:
+              subject: { value: { subject_id: "001", top_k: 3 } }
+              interests: { value: { interest_tags: ["助眠", "钢琴"] } }
+              detail: { value: { seed_item_id: "001", top_k: 3 } }
+              session: { value: { recent_item_ids: ["002", "001"] } }
+      responses:
+        '200':
+          description: 包括结果不足或无可用种子的情况
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+        '422': { $ref: '#/components/responses/Failure' }
+        '503': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/models:
+    get:
+      operationId: listModels
+      summary: 返回模型版本、运行依赖与可用范围；数据条件在构建时复核
+      responses:
+        '200':
+          description: 按任务选择模型
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [name, version, slot, runtime, scope, available, requires, params_schema]
+                  properties:
+                    name: { type: string }
+                    version: { type: integer, minimum: 1 }
+                    slot: { enum: [recall, rank, rerank, next_item_v1] }
+                    runtime: { enum: [go, native, python, spark] }
+                    scope: { enum: [v1, v2, offline] }
+                    phases: { type: array, uniqueItems: true, items: { enum: [fit, score] } }
+                    available: { type: boolean }
+                    requires: { type: array, items: { type: string } }
+                    disabled_reason: { type: string }
+                    params_schema: { type: object }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/sinks:
+    get:
+      operationId: listSinks
+      summary: 列出授权输出预设，不返回物理地址或凭据
+      responses:
+        '200':
+          description: 已安装且有权使用的目标
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [sink_id, driver, modes, by, scenes, max_k]
+                  properties:
+                    sink_id: { $ref: '#/components/schemas/Id' }
+                    driver: { enum: [hdfs, hive, mysql, postgres, http_upload, local] }
+                    modes: { type: array, items: { $ref: '#/components/schemas/WriteMode' } }
+                    by: { type: array, items: { enum: [item, subject] } }
+                    scenes: { type: array, items: { $ref: '#/components/schemas/SceneName' } }
+                    max_k: { $ref: '#/components/schemas/TopK' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/deliveries:
+    post:
+      operationId: createDelivery
+      summary: 从已发布版本向获准目标交付一批结果
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 1, maxLength: 128 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeliverySpec' }
+      responses:
+        '202': { $ref: '#/components/responses/DeliveryResult' }
+        '409': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/deliveries/{delivery_id}:
+    get:
+      operationId: getDelivery
+      summary: 查看交付状态、行数、摘要及脱敏回执
+      parameters:
+        - { name: delivery_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+      responses:
+        '200': { $ref: '#/components/responses/DeliveryResult' }
+        default: { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes:
+    IngestToken: { type: http, scheme: bearer, description: 业务后端写入指定数据或反馈，不能读取推荐、管理或发布 }
+    AdminToken: { type: http, scheme: bearer, description: 管理控制台专用令牌 }
+    ServiceToken: { type: http, scheme: bearer, description: 仅业务后端可持有的查询令牌 }
+  parameters:
+    DatasetId:
+      name: dataset_id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: 同主体和操作 24 小时内同键同摘要复用原任务，不同摘要返回 409
+      schema: { type: string, minLength: 1, maxLength: 128 }
+    BuildId:
+      name: build_id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+  responses:
+    DeliveryResult:
+      description: 交付任务记录
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Delivery' }
+    Failure:
+      description: 401 身份无效，403 未授权，404 不存在，409 冲突，413 超限，422 输入错误，503 无有效结果版本或暂不可用
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    DatasetResult:
+      description: 数据整理执行记录，running 时轮询
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Dataset' }
+    BuildResult:
+      description: 构建快照。只有 running 需要继续轮询
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Build' }
+    LiveResult:
+      description: 当前生效状态
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Live' }
+  schemas:
+    WriteMode: { enum: [replace_partition, append, upsert] }
+    DeliverySpec:
+      type: object
+      additionalProperties: false
+      required: [sink_id, mode, by, scene, top_k, business_date, build_id, expected_generation]
+      properties:
+        sink_id: { $ref: '#/components/schemas/Id' }
+        mode: { $ref: '#/components/schemas/WriteMode' }
+        by: { enum: [item, subject] }
+        scene: { $ref: '#/components/schemas/SceneName' }
+        top_k: { $ref: '#/components/schemas/TopK' }
+        business_date: { type: string, format: date }
+        build_id: { $ref: '#/components/schemas/Id' }
+        expected_generation: { $ref: '#/components/schemas/Generation' }
+        hive_date_format: {enum: [yyyyMMdd, yyyy-MM-dd]}
+    Delivery:
+      type: object
+      additionalProperties: false
+      required: [delivery_id, spec, status]
+      properties:
+        delivery_id: { $ref: '#/components/schemas/Id' }
+        spec: { $ref: '#/components/schemas/DeliverySpec' }
+        status: { enum: [pending, staging, committing, unknown, committed, failed, invalidated] }
+        row_count: { type: integer, minimum: 0 }
+        digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+        receipt: { type: string, minLength: 1 }
+        error_code: { type: string }
+      allOf:
+        - if: { properties: { status: { enum: [committing, unknown, committed] } } }
+          then: { required: [row_count, digest] }
+        - if: { properties: { status: { const: committed } } }
+          then: { required: [receipt] }
+    SceneName:
+      type: string
+      pattern: '^[a-z][a-z0-9_]{0,31}$'
+    Scenes:
+      type: object
+      description: 仅数据集构建可附加场景。主 strategy 对应 default。一个版本整包发布
+      minProperties: 1
+      maxProperties: 3
+      propertyNames:
+        allOf:
+          - { $ref: '#/components/schemas/SceneName' }
+          - { not: { const: default } }
+      additionalProperties: { $ref: '#/components/schemas/Strategy' }
+    TablePush:
+      type: object
+      additionalProperties: false
+      required: [columns, rows, observed_at]
+      properties:
+        columns: { $ref: '#/components/schemas/ColumnList' }
+        observed_at: { type: string, format: date-time }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 10000
+          items:
+            type: array
+            description: 与表头等长，保留文本原值与 null，每批请求体不超过 10 MiB
+            minItems: 1
+            maxItems: 64
+            items: { type: [string, 'null'] }
+    Feedback:
+      type: object
+      additionalProperties: false
+      required: [request_id, events]
+      properties:
+        request_id: { $ref: '#/components/schemas/Id' }
+        session_id: { $ref: '#/components/schemas/Id', description: 经授权的短期匿名会话，省略时只统计效果 }
+        events:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [event_id, item_id, position, action, event_time]
+            properties:
+              event_id: { $ref: '#/components/schemas/Id' }
+              item_id: { $ref: '#/components/schemas/Id' }
+              position: { type: integer, minimum: 1, maximum: 20, description: 实际展示位置，后续行为引用同一位置 }
+              action: { type: string, enum: [impression, click, play, complete, dismiss] }
+              event_time: { type: string, format: date-time }
+    SceneReport:
+      type: object
+      additionalProperties: false
+      required: [scene, entries, covered_count, matched_subjects, limited_count]
+      dependentRequired:
+        training: [training_digest]
+        training_digest: [training]
+      properties:
+        scene: { $ref: '#/components/schemas/SceneName' }
+        training_digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+        training: { $ref: '#/components/schemas/TrainingReport', description: 当前场景的行为对照和实际模型参数 }
+        entries:
+          type: array
+          uniqueItems: true
+          items: { enum: [seed_item_id, recent_item_ids, subject_id, interest_tags] }
+        covered_count: { type: integer, minimum: 0 }
+        matched_subjects: { type: integer, minimum: 0 }
+        limited_count: { type: integer, minimum: 0 }
+    FeedbackHour:
+      type: object
+      additionalProperties: false
+      required: [scene, build_id, start, end, requests, empty, impressions, clicked_impressions, completed_impressions, unmatched, ctr]
+      properties:
+        scene: { $ref: '#/components/schemas/SceneName' }
+        build_id: { $ref: '#/components/schemas/Id' }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        requests: { type: integer, minimum: 0 }
+        empty: { type: integer, minimum: 0 }
+        impressions: { type: integer, minimum: 0 }
+        clicked_impressions: { type: integer, minimum: 0 }
+        completed_impressions: { type: integer, minimum: 0 }
+        unmatched: { type: integer, minimum: 0 }
+        ctr:
+          description: 有点击的展示数除以实际展示数。无展示时返回 null。
+          oneOf: [ { type: number, minimum: 0, maximum: 1 }, { type: 'null' } ]
+    FeedbackSummary:
+      type: object
+      additionalProperties: false
+      required: [scene, build_id, start, end, requests, empty, impressions, clicked_impressions, completed_impressions, unmatched]
+      properties:
+        scene: { $ref: '#/components/schemas/SceneName' }
+        build_id: { $ref: '#/components/schemas/Id' }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        requests: { type: integer, minimum: 0 }
+        empty: { type: integer, minimum: 0 }
+        impressions: { type: integer, minimum: 0 }
+        clicked_impressions: { type: integer, minimum: 0 }
+        completed_impressions: { type: integer, minimum: 0 }
+        unmatched: { type: integer, minimum: 0 }
+    Id: { type: string, minLength: 1, maxLength: 128, pattern: '^[^\s\x00-\x1f\x7f](?:[^\x00-\x1f\x7f]*[^\s\x00-\x1f\x7f])?$' }
+    NullableId: { oneOf: [ { $ref: '#/components/schemas/Id' }, { type: 'null' } ] }
+    Generation: { type: integer, minimum: 0 }
+    Column: { type: string, minLength: 1, maxLength: 256 }
+    Import:
+      type: object
+      additionalProperties: false
+      required: [import_id, kind, rows, columns, expires_at]
+      allOf:
+        - if: { properties: { kind: { enum: [events, table] } } }
+          then:
+            properties:
+              columns:
+                items:
+                  properties:
+                    samples: { maxItems: 0 }
+      properties:
+        kind: { type: string, enum: [catalog, events, table], description: events 和 table 的列只返回结构与统计，samples 为空 }
+        import_id: { $ref: '#/components/schemas/Id' }
+        rows: { type: integer, minimum: 1, maximum: 10000 }
+        observed_at: { type: string, format: date-time, description: API 推送的表保留上游完整水位 }
+        expires_at: { type: string, format: date-time }
+        columns:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, value_type, samples, missing, duplicates, suggested, feature_hint, hint_reason]
+            properties:
+              name: { $ref: '#/components/schemas/Column' }
+              value_type: { type: string, enum: [text, number, date, boolean, mixed, empty] }
+              samples: { type: array, maxItems: 3, items: { type: string, maxLength: 128 }, description: 疑似敏感列、向量及用途未知的列返回空数组 }
+              missing: { type: integer, minimum: 0 }
+              duplicates: { type: integer, minimum: 0, description: 非空值重复出现的额外行数 }
+              suggested: { enum: [item_id, title, category_id, group_id, is_active, event_id, session_id, event_time, null] }
+              feature_hint: { enum: [category, tags, number, time, vector, null], description: 附加列的类型建议，null 表示忽略或没有把握 }
+              hint_reason: { type: string, maxLength: 256, description: 使用列名、解析率、重复率或向量维度解释建议，不回显原值 }
+              numeric_range: { $ref: '#/components/schemas/NumericRange', description: 只对有把握且非敏感的业务数值列显示 }
+    NumericRange:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items: { type: number }
+      description: 有效原值的最小值和最大值，不含缺失值，不作为自动评分区间
+    FeatureKey:
+      type: string
+      pattern: '^[a-z][a-z0-9_]{0,31}$'
+      description: 由界面生成的稳定键。列重命名经确认后沿用原键。服务端按键验重
+    TagFeature:
+      description: 原业务列转标签。既有单分隔符写法与显式提取规则二选一。
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [key, column, kind, separator]
+          properties:
+            key: { $ref: '#/components/schemas/FeatureKey' }
+            column: { $ref: '#/components/schemas/Column' }
+            kind: { type: string, const: tags }
+            separator: { type: string, minLength: 1, maxLength: 1, description: 兼容 v0.7，按单字符拆分并保留新词 }
+        - type: object
+          additionalProperties: false
+          required: [key, column, kind, extract]
+          properties:
+            key: { $ref: '#/components/schemas/FeatureKey' }
+            column: { $ref: '#/components/schemas/Column' }
+            kind: { type: string, const: tags }
+            extract: { $ref: '#/components/schemas/TagRule' }
+    TagRule:
+      type: object
+      additionalProperties: false
+      required: [mode, on_unmapped]
+      properties:
+        mode: { type: string, enum: [single, split, json_array] }
+        separators:
+          type: array
+          minItems: 1
+          maxItems: 8
+          uniqueItems: true
+          items: { type: string, minLength: 1, maxLength: 1 }
+          description: 仅 split 模式使用，按字面字符拆分
+        leaf_after: { type: string, minLength: 1, maxLength: 1, description: 可选，取最后一级。不能同时作为拆分符 }
+        dictionary:
+          type: object
+          maxProperties: 256
+          propertyNames: { type: string, minLength: 1, maxLength: 128 }
+          additionalProperties: { type: [string, 'null'], minLength: 1, maxLength: 128 }
+          description: 原词到规范标签的单次精确映射。null 丢弃。同名映射表示确认保留。
+        on_unmapped:
+          type: string
+          enum: [keep, review]
+          description: keep 保留字典外原词，review 将所在行标为待确认并阻断构建
+      if: { properties: { mode: { const: split } } }
+      then: { required: [separators] }
+      else: { properties: { separators: false } }
+    TagPreview:
+      type: object
+      additionalProperties: false
+      required: [view, rows_with_tags, empty_rows, review_rows, distinct_tags, dropped_values, duplicates_removed, examples]
+      properties:
+        view: { type: string, const: tags }
+        rows_with_tags: { type: integer, minimum: 0 }
+        empty_rows: { type: integer, minimum: 0 }
+        review_rows: { type: integer, minimum: 0 }
+        distinct_tags: { type: integer, minimum: 0 }
+        dropped_values: { type: integer, minimum: 0, description: 由字典明确忽略的原词次数 }
+        duplicates_removed: { type: integer, minimum: 0 }
+        examples:
+          type: array
+          maxItems: 20
+          description: 仅限管理端。优先列出待确认行，随后是发生变化和无标签的行。表头为第 1 行。
+          items:
+            type: object
+            additionalProperties: false
+            required: [row, before, after, issue]
+            properties:
+              row: { type: integer, minimum: 2 }
+              before: { type: string, maxLength: 128, description: 仅展示已选且允许预览的列，截断至 128 字符 }
+              after: { type: array, uniqueItems: true, maxItems: 64, items: { type: string, minLength: 1, maxLength: 128 } }
+              issue: { type: [string, 'null'], maxLength: 256, description: 空值表示通过，否则说明待确认原因及修复动作 }
+    Feature:
+      description: 仅保存经确认的列，同一份源数据可同时用于内置分组和特征匹配
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [key, column, kind]
+          properties:
+            key: { $ref: '#/components/schemas/FeatureKey' }
+            column: { $ref: '#/components/schemas/Column' }
+            kind: { type: string, enum: [category, time] }
+        - type: object
+          additionalProperties: false
+          required: [key, column, kind]
+          properties:
+            key: { $ref: '#/components/schemas/FeatureKey' }
+            column: { $ref: '#/components/schemas/Column' }
+            kind: { type: string, const: number }
+            unit: { type: string, minLength: 1, maxLength: 32, description: 供核对的原始单位，如秒或百分制，不触发自动换算 }
+        - $ref: '#/components/schemas/TagFeature'
+        - type: object
+          additionalProperties: false
+          required: [key, column, kind, encoder, dimension]
+          properties:
+            key: { $ref: '#/components/schemas/FeatureKey' }
+            column: { $ref: '#/components/schemas/Column' }
+            kind: { type: string, const: vector }
+            encoder: { type: string, minLength: 1, maxLength: 128, description: 由数据提供者确认的编码器及版本，整列一致 }
+            dimension: { type: integer, minimum: 1, maximum: 2048 }
+    Mapping:
+      type: object
+      additionalProperties: false
+      required: [item_id, availability]
+      not:
+        properties: { title: false, category_id: false, features: false }
+      properties:
+        item_id: { $ref: '#/components/schemas/Column' }
+        title: { $ref: '#/components/schemas/Column' }
+        category_id: { $ref: '#/components/schemas/Column' }
+        group_id: { $ref: '#/components/schemas/Column' }
+        features:
+          type: array
+          minItems: 1
+          maxItems: 16
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Feature' }
+          description: 省略时沿用基础映射。没有标题和栏目时，至少一条可用于召回的特征必须被策略引用
+        availability:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [all_public]
+              properties: { all_public: { type: boolean, const: true } }
+            - type: object
+              additionalProperties: false
+              required: [column, active, inactive]
+              properties:
+                column: { $ref: '#/components/schemas/Column' }
+                active: { $ref: '#/components/schemas/Column' }
+                inactive: { $ref: '#/components/schemas/Column' }
+    Weight: { type: number, exclusiveMinimum: 0, maximum: 5, description: 召回分权重固定为 1 }
+    RankRule:
+      description: 数值列支持 higher、lower、closer，时间列支持 newer。每列最多参与一次加权
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [feature, mode, min, max, weight]
+          properties:
+            feature: { $ref: '#/components/schemas/FeatureKey' }
+            mode: { type: string, enum: [higher, lower] }
+            min: { type: number }
+            max: { type: number, description: 必须大于 min }
+            weight: { $ref: '#/components/schemas/Weight' }
+        - type: object
+          additionalProperties: false
+          required: [feature, mode, span, weight]
+          properties:
+            feature: { $ref: '#/components/schemas/FeatureKey' }
+            mode: { type: string, const: closer }
+            span: { type: number, exclusiveMinimum: 0, description: 与源列单位相同的差值上限 }
+            weight: { $ref: '#/components/schemas/Weight' }
+        - type: object
+          additionalProperties: false
+          required: [feature, mode, days, weight]
+          properties:
+            feature: { $ref: '#/components/schemas/FeatureKey' }
+            mode: { type: string, const: newer }
+            days: { type: integer, minimum: 1, description: 从数据截至时间回看的天数 }
+            weight: { $ref: '#/components/schemas/Weight' }
+    ColumnList:
+      type: array
+      minItems: 1
+      maxItems: 64
+      uniqueItems: true
+      items: { $ref: '#/components/schemas/Column' }
+    DatasetInput:
+      description: 引用 table 上传或已授权的 SQL、HTTP、数仓、反馈关系，禁止传地址、SQL 或凭据
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [name, import_id]
+          properties:
+            name: { $ref: '#/components/schemas/FeatureKey' }
+            import_id: { $ref: '#/components/schemas/Id' }
+        - type: object
+          additionalProperties: false
+          required: [name, source_id, relation, columns]
+          properties:
+            name: { $ref: '#/components/schemas/FeatureKey' }
+            source_id: { $ref: '#/components/schemas/Id' }
+            relation: { $ref: '#/components/schemas/Id' }
+            batch_id: { $ref: '#/components/schemas/Id', description: 数仓输入必填，引用管理员登记的封存批次 }
+            columns: { $ref: '#/components/schemas/ColumnList' }
+    JoinStep:
+      description: 按数组顺序引用输入或已输出的别名。左右键等长，lookup 右键唯一，collect_set 聚合为文本集合，保持左表行数
+      type: object
+      additionalProperties: false
+      required: [op, name, left, right, left_on, right_on, value, as, missing]
+      properties:
+        op: { type: string, enum: [lookup, collect_set] }
+        name: { $ref: '#/components/schemas/FeatureKey' }
+        left: { $ref: '#/components/schemas/FeatureKey' }
+        right: { $ref: '#/components/schemas/FeatureKey' }
+        left_on: { $ref: '#/components/schemas/ColumnList', maxItems: 3 }
+        right_on: { $ref: '#/components/schemas/ColumnList', maxItems: 3 }
+        value: { $ref: '#/components/schemas/Column' }
+        as: { $ref: '#/components/schemas/Column' }
+        missing: { type: string, enum: [fail, keep] }
+    AppendStep:
+      type: object
+      description: 两表同粒度、相同列名集合与逻辑类型，按列名对齐，保留重复行待角色校验
+      additionalProperties: false
+      required: [op, name, left, right]
+      properties:
+        op: { type: string, const: append }
+        name: { $ref: '#/components/schemas/FeatureKey' }
+        left: { $ref: '#/components/schemas/FeatureKey' }
+        right: { $ref: '#/components/schemas/FeatureKey' }
+    ExistingOutput:
+      type: object
+      additionalProperties: false
+      description: 复用同一角色，必须来自已批准、未过期且已完成物化的快照。不能隐式延长时间。
+      required: [from_dataset_id]
+      properties:
+        from_dataset_id: { $ref: '#/components/schemas/Id' }
+    DatasetOutputs:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        catalog:
+          oneOf:
+            - { $ref: '#/components/schemas/ExistingOutput' }
+            - type: object
+              additionalProperties: false
+              required: [from, mapping]
+              properties:
+                from: { $ref: '#/components/schemas/FeatureKey' }
+                mapping: { $ref: '#/components/schemas/Mapping' }
+        subjects:
+          oneOf:
+            - { $ref: '#/components/schemas/ExistingOutput' }
+            - type: object
+              additionalProperties: false
+              required: [from, subject_id, column, extract]
+              properties:
+                from: { $ref: '#/components/schemas/FeatureKey' }
+                subject_id: { $ref: '#/components/schemas/Column' }
+                column: { $ref: '#/components/schemas/Column' }
+                extract: { $ref: '#/components/schemas/TagRule' }
+        events:
+          oneOf:
+            - { $ref: '#/components/schemas/ExistingOutput' }
+            - type: object
+              additionalProperties: false
+              required: [from, mapping]
+              properties:
+                from: { $ref: '#/components/schemas/FeatureKey' }
+                mapping: { $ref: '#/components/schemas/EventColumns' }
+    DatasetSpec:
+      type: object
+      additionalProperties: false
+      required: [mode, inputs]
+      allOf:
+        - if: { properties: { mode: { enum: [preview, materialize] } } }
+          then: { required: [outputs] }
+        - if: { properties: { mode: { const: materialize } } }
+          then: { required: [observed_at, valid_until] }
+      properties:
+        mode: { type: string, enum: [profile, preview, materialize] }
+        inputs:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { $ref: '#/components/schemas/DatasetInput' }
+        steps:
+          type: array
+          maxItems: 16
+          items:
+            oneOf:
+              - { $ref: '#/components/schemas/JoinStep' }
+              - { $ref: '#/components/schemas/AppendStep' }
+        outputs: { $ref: '#/components/schemas/DatasetOutputs' }
+        observed_at: { type: string, format: date-time }
+        valid_until: { type: string, format: date-time }
+    JoinStats:
+      type: object
+      additionalProperties: false
+      required: [name, left_rows, matched_rows, multi_rows, orphan_rows, duplicate_keys, expanded_rows, output_rows]
+      properties:
+        name: { $ref: '#/components/schemas/FeatureKey' }
+        left_rows: { type: integer, minimum: 0 }
+        matched_rows: { type: integer, minimum: 0 }
+        multi_rows: { type: integer, minimum: 0 }
+        orphan_rows: { type: integer, minimum: 0, description: 右侧没有左行可关联的行数 }
+        duplicate_keys: { type: integer, minimum: 0, description: 右侧重复的非空键个数 }
+        expanded_rows: { type: integer, minimum: 0, description: 假设直接左联产生的行数 }
+        output_rows: { type: integer, minimum: 0, description: 实际归集后的行数 }
+    Dataset:
+      type: object
+      additionalProperties: false
+      required: [dataset_id, mode, status, spec, progress, error]
+      properties:
+        dataset_id: { $ref: '#/components/schemas/Id' }
+        mode: { type: string, enum: [profile, preview, materialize], description: 必须与 spec.mode 相同 }
+        spec: { $ref: '#/components/schemas/DatasetSpec' }
+        status: { type: string, enum: [running, ready, failed, cancelled] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        stage: { type: string, enum: [describe, read, transform, validate, seal, cancelling] }
+        error: { oneOf: [ { $ref: '#/components/schemas/Error' }, { type: 'null' } ] }
+        report:
+          type: object
+          additionalProperties: false
+          required: [exact, columns, joins]
+          properties:
+            exact: { type: boolean, description: false 表示仅抽样或元数据 }
+            inputs:
+              type: array
+              maxItems: 8
+              items:
+                type: object
+                additionalProperties: false
+                required: [name, rows_read, bytes_read]
+                properties:
+                  name: { $ref: '#/components/schemas/FeatureKey' }
+                  rows_read: { type: integer, minimum: 0 }
+                  bytes_read: { type: integer, minimum: 0 }
+                  observed_at: { type: string, format: date-time }
+                  schema_digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                  changed: { type: boolean, description: 有可比较的上版规范摘要时返回 }
+            tag_stats:
+              type: array
+              maxItems: 16
+              description: 预演或物化目录标签时的列级统计，不返回原始值
+              items:
+                type: object
+                additionalProperties: false
+                required: [key, rows_with_tags, empty_rows, review_rows]
+                properties:
+                  key: { $ref: '#/components/schemas/FeatureKey' }
+                  rows_with_tags: { type: integer, minimum: 0 }
+                  empty_rows: { type: integer, minimum: 0 }
+                  review_rows: { type: integer, minimum: 0 }
+            interest_terms:
+              type: array
+              maxItems: 20
+              description: 经管理员批准且达到最小人数的词频汇总，默认不返回
+              items:
+                type: object
+                additionalProperties: false
+                required: [term, subjects]
+                properties:
+                  term: { type: string, maxLength: 128 }
+                  subjects: { type: integer, minimum: 1 }
+            columns:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [input, column, logical_type, evidence]
+                properties:
+                  input: { $ref: '#/components/schemas/FeatureKey' }
+                  column: { $ref: '#/components/schemas/Column' }
+                  logical_type: { type: string }
+                  suggested_role: { type: string }
+                  evidence: { type: string, description: 不含个人原值 }
+                  missing: { type: integer, minimum: 0 }
+                  distinct_count: { type: integer, minimum: 0 }
+            joins:
+              type: array
+              items: { $ref: '#/components/schemas/JoinStats' }
+            suggested_steps:
+              type: array
+              items: { $ref: '#/components/schemas/JoinStep' }
+            subjects: { type: integer, minimum: 0 }
+            empty_subjects: { type: integer, minimum: 0 }
+            duplicates_removed: { type: integer, minimum: 0 }
+            digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      allOf:
+        - if: { properties: { status: { const: ready } } }
+          then: { required: [report], properties: { progress: { const: 100 } } }
+        - if: { properties: { status: { const: ready }, mode: { const: materialize } } }
+          then:
+            properties:
+              report:
+                required: [digest]
+                properties: { exact: { const: true } }
+        - if: { properties: { status: { const: failed } } }
+          then: { properties: { error: { type: object } } }
+          else: { properties: { error: { type: 'null' } } }
+    TrainingInput:
+      type: object
+      additionalProperties: false
+      required: [events_import_id, mapping]
+      description: 必须引用独立的 events 上传。仅 next_item_v1 需要 PyTorch，transition_count 只用 Go。
+      properties:
+        events_import_id: { $ref: '#/components/schemas/Id' }
+        device: { type: string, enum: [cpu], default: cpu, description: 只在 PyTorch 训练时读取，不自动切换设备 }
+        mapping: { $ref: '#/components/schemas/EventColumns' }
+    EventColumns:
+      type: object
+      additionalProperties: false
+      required: [event_id, session_id, item_id, event_time]
+      properties:
+        event_id: { $ref: '#/components/schemas/Column' }
+        session_id: { $ref: '#/components/schemas/Column' }
+        item_id: { $ref: '#/components/schemas/Column' }
+        event_time: { $ref: '#/components/schemas/Column' }
+    RankingMetrics:
+      type: object
+      additionalProperties: false
+      required: [hit_rate_at_5, mrr_at_5]
+      properties:
+        hit_rate_at_5: { type: number, minimum: 0, maximum: 1 }
+        mrr_at_5: { type: number, minimum: 0, maximum: 1 }
+    TrainingReport:
+      type: object
+      additionalProperties: false
+      description: 按同一留出集单独比较行为召回。复用原产物时不重新声称效果。
+      required: [reused, train_pairs, valid_pairs, excluded_valid_pairs, test_pairs, excluded_events, cold_pairs, test_start, test_end, counts]
+      properties:
+        reused: { type: boolean }
+        train_pairs: { type: integer, minimum: 1 }
+        valid_pairs: { type: integer, minimum: 1, description: 已知种子与已知目标组成的验证对数 }
+        excluded_valid_pairs: { type: integer, minimum: 0, description: 验证段的冷启动对数 }
+        test_pairs: { type: integer, minimum: 1 }
+        excluded_events: { type: integer, minimum: 0 }
+        cold_pairs: { type: integer, minimum: 0, description: 测试集中未知种子或目标的样本对 }
+        test_start: { type: string, format: date-time, description: 测试对最早目标时间 }
+        test_end: { type: string, format: date-time, description: 测试对最晚目标时间 }
+        counts: { $ref: '#/components/schemas/RankingMetrics' }
+        torch:
+          type: object
+          additionalProperties: false
+          required: [model, device, best_epoch, validation_loss, metrics]
+          properties:
+            model: { type: string, const: next_item_v1, description: 稳定的单步预测任务名 }
+            implementation: { $ref: '#/components/schemas/ModelRef', description: 补齐默认值后的实现和参数 }
+            training_digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+            device: { type: string, enum: [cpu] }
+            best_epoch: { type: integer, minimum: 1, maximum: 10 }
+            validation_loss: { type: number, minimum: 0 }
+            metrics: { $ref: '#/components/schemas/RankingMetrics' }
+    ModelRef:
+      type: object
+      additionalProperties: false
+      required: [name, version, params]
+      description: 仅允许本地目录已登记且与当前任务兼容的实现和参数。服务端另按 params_schema 校验
+      properties:
+        name: { $ref: '#/components/schemas/FeatureKey' }
+        version: { type: integer, minimum: 1 }
+        params: { type: object, maxProperties: 32 }
+    ModelDescriptor:
+      type: object
+      additionalProperties: false
+      required: [slot, name, version, label, params_schema]
+      properties:
+        slot: { type: string, const: next_item_v1 }
+        name: { $ref: '#/components/schemas/FeatureKey' }
+        version: { type: integer, minimum: 1 }
+        label: { type: string, maxLength: 80 }
+        params_schema: { type: object, description: 随包生成的封闭 JSON Schema，禁止外部引用 }
+    Strategy:
+      type: object
+      additionalProperties: false
+      required: [recall, merge, max_per_group]
+      if: { required: [next_model] }
+      then:
+        properties:
+          recall: { contains: { const: next_item_v1 } }
+      properties:
+        next_model: { $ref: '#/components/schemas/ModelRef', description: 新训练省略时使用 next_mlp 版本 1，复用已有行为产物时省略则继承原实现 }
+        interest_feature: { $ref: '#/components/schemas/FeatureKey', description: 按主体或规范兴趣匹配时使用的目录 tags 键 }
+        recall:
+          description: 最多一种行为召回，需另有内容召回。快捷导入首次使用行为召回须提供 training，数据集构建直接引用 events。重组可复用源版本中已生成的候选。
+          type: array
+          allOf:
+            - contains:
+                enum: [next_item_v1, transition_count]
+              minContains: 0
+              maxContains: 1
+            - contains:
+                not: { enum: [next_item_v1, transition_count] }
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items:
+            oneOf:
+              - { type: string, enum: [title, category, next_item_v1, transition_count] }
+              - type: object
+                additionalProperties: false
+                required: [feature]
+                properties:
+                  feature: { $ref: '#/components/schemas/FeatureKey', description: 引用已确认的 category、tags 或 vector }
+        rank:
+          description: 可选，内容分支先按加权分排序再截断合并，行为分支保持原次序。空数组或省略时只使用召回分
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/RankRule' }
+        merge: { type: string, enum: [priority, round_robin] }
+        max_per_group: { type: [integer, 'null'], minimum: 1, maximum: 20 }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message, issues]
+      properties:
+        code: { type: string, pattern: '^[A-Z][A-Z0-9_]*$', examples: [CATALOG_REQUIRED, INVALID_RECIPE, JOIN_NOT_UNIQUE, BUDGET_EXCEEDED, SCHEMA_CHANGED, BUSY, STALE_GENERATION, INVALID_MAPPING, DUPLICATE_ID, EXPIRED, UNKNOWN_FEATURE, FEATURE_TYPE_MISMATCH, INVALID_FEATURE_VALUE, TAG_REVIEW_REQUIRED, VECTOR_BUDGET_EXCEEDED, TRAINING_UNAVAILABLE, EVENTS_REQUIRED, INSUFFICIENT_PAIRS, TRAINING_FAILED, INVALID_ARTIFACT, MODEL_UNAVAILABLE, INVALID_MODEL_SPEC, INVALID_MODEL_PARAMS, MODEL_SIGNATURE_MISMATCH, RETRAIN_REQUIRED] }
+        message: { type: string, minLength: 1 }
+        issue_count: { type: integer, minimum: 0, description: 校验失败时返回实际问题总数 }
+        issues:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [fix]
+            properties:
+              input: { $ref: '#/components/schemas/FeatureKey' }
+              step: { $ref: '#/components/schemas/FeatureKey' }
+              scene: { $ref: '#/components/schemas/SceneName' }
+              row: { type: integer, minimum: 1 }
+              column: { $ref: '#/components/schemas/Column' }
+              fix: { type: string, minLength: 1 }
+    Build:
+      type: object
+      additionalProperties: false
+      required: [build_id, dataset_id, status, progress, mapping, strategy, observed_at, valid_until, report, error]
+      properties:
+        scenes: { $ref: '#/components/schemas/Scenes' }
+        build_id: { $ref: '#/components/schemas/Id' }
+        dataset_id: { $ref: '#/components/schemas/Id', description: 快捷导入也会生成或继承数据版本 }
+        status: { type: string, enum: [running, ready, failed, cancelled] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        stage: { type: string, enum: [prepare, fit, score, evaluate, merge, save], description: 当前或最后执行阶段 }
+        epoch: { type: integer, minimum: 1, maximum: 10 }
+        validation_loss: { type: number, minimum: 0 }
+        event_stats:
+          type: object
+          additionalProperties: false
+          description: 准备阶段完成后提供，不含原始记录
+          required: [pairs, items_without_events, unmatched_events]
+          properties:
+            pairs: { type: integer, minimum: 0, description: 各时间段形成的相邻对总数，含冷启动 }
+            items_without_events: { type: integer, minimum: 0 }
+            unmatched_events: { type: integer, minimum: 0 }
+        training: { $ref: '#/components/schemas/TrainingInput', description: 仅保留映射与本次输入引用，行为原件可过期 }
+        mapping: { $ref: '#/components/schemas/Mapping' }
+        strategy: { $ref: '#/components/schemas/Strategy' }
+        observed_at: { type: string, format: date-time }
+        valid_until: { type: string, format: date-time }
+        report:
+          oneOf:
+            - { type: 'null' }
+            - type: object
+              additionalProperties: false
+              required: [catalog_digest, catalog_complete, active_count, covered_count, sample_ids, empty_examples, limited_count, changes, feature_stats, scene_reports]
+              properties:
+                catalog_digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                catalog_complete: { type: boolean }
+                scene_reports:
+                  type: array
+                  minItems: 1
+                  maxItems: 4
+                  items: { $ref: '#/components/schemas/SceneReport' }
+                subject_count: { type: integer, minimum: 0 }
+                nonempty_subjects: { type: integer, minimum: 0 }
+                matched_subjects: { type: integer, minimum: 0 }
+                active_count: { type: integer, minimum: 0 }
+                covered_count: { type: integer, minimum: 0 }
+                sample_ids: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/Id' }, description: 代表性种子，包含候选充足和候选较少的样例 }
+                empty_examples: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/Id' } }
+                limited_count: { type: integer, minimum: 0 }
+                training: { $ref: '#/components/schemas/TrainingReport' }
+                feature_stats:
+                  type: array
+                  maxItems: 16
+                  description: 每个已选特征一行，覆盖整份目录。未选择时返回空数组
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [key, valid, missing, clipped, uses]
+                    properties:
+                      key: { $ref: '#/components/schemas/FeatureKey' }
+                      valid: { type: integer, minimum: 0 }
+                      missing: { type: integer, minimum: 0 }
+                      numeric_range: { $ref: '#/components/schemas/NumericRange', description: 对至少有一个有效值的数值特征返回，用于换表对照 }
+                      clipped: { type: integer, minimum: 0, description: higher 或 lower 超出确认区间而截断的行数 }
+                      uses:
+                        type: array
+                        uniqueItems: true
+                        items: { type: string, enum: [recall, rank, group] }
+                changes:
+                  type: array
+                  description: 相对于构建开始时的正式目录，每种变化一项
+                  maxItems: 3
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [kind, count, sample_ids]
+                    properties:
+                      kind: { type: string, enum: [added, removed, status_changed] }
+                      count: { type: integer, minimum: 0 }
+                      sample_ids: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/Id' } }
+        error: { oneOf: [ { $ref: '#/components/schemas/Error' }, { type: 'null' } ] }
+      allOf:
+        - if: { properties: { status: { const: ready } } }
+          then: { properties: { progress: { const: 100 }, report: { type: object }, error: { type: 'null' } } }
+          else: { properties: { report: { type: 'null' } } }
+        - if: { properties: { status: { const: failed } } }
+          then: { properties: { error: { type: object } } }
+          else: { properties: { error: { type: 'null' } } }
+    Live:
+      type: object
+      additionalProperties: false
+      required: [enabled, generation, active_id, previous_id, catalog_id, valid_until]
+      properties:
+        enabled: { type: boolean }
+        generation: { $ref: '#/components/schemas/Generation' }
+        active_id: { $ref: '#/components/schemas/NullableId' }
+        previous_id: { $ref: '#/components/schemas/NullableId' }
+        catalog_id: { $ref: '#/components/schemas/NullableId' }
+        valid_until: { type: [string, 'null'], format: date-time }
+        projection_invalidated:
+          type: boolean
+          description: Spark 工作区整批失效时为 true。需更换合规输入并重新训练、审批及发布。
+    Query:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [subject_id]
+          properties:
+            subject_id: { $ref: '#/components/schemas/Id' }
+            scene: { $ref: '#/components/schemas/SceneName', default: default }
+            top_k: { $ref: '#/components/schemas/TopK' }
+        - type: object
+          additionalProperties: false
+          required: [interest_tags]
+          properties:
+            interest_tags:
+              type: array
+              minItems: 1
+              maxItems: 64
+              uniqueItems: true
+              items: { type: string, minLength: 1, maxLength: 128 }
+            scene: { $ref: '#/components/schemas/SceneName', default: default }
+            top_k: { $ref: '#/components/schemas/TopK' }
+        - type: object
+          additionalProperties: false
+          required: [seed_item_id]
+          properties:
+            seed_item_id: { $ref: '#/components/schemas/Id' }
+            recent_item_ids: false
+            scene: { $ref: '#/components/schemas/SceneName', default: default }
+            top_k: { $ref: '#/components/schemas/TopK' }
+        - type: object
+          additionalProperties: false
+          required: [recent_item_ids]
+          properties:
+            seed_item_id: false
+            recent_item_ids:
+              description: 当前会话的内容编号，按新到旧排列。仅用于这一次请求。
+              type: array
+              minItems: 1
+              maxItems: 5
+              uniqueItems: true
+              items: { $ref: '#/components/schemas/Id' }
+            scene: { $ref: '#/components/schemas/SceneName', default: default }
+            top_k: { $ref: '#/components/schemas/TopK' }
+    TopK: { type: integer, minimum: 1, maximum: 20, default: 6 }
+    Result:
+      type: object
+      additionalProperties: false
+      required: [build_id, generation, items, shortfall_reason]
+      properties:
+        scene: { $ref: '#/components/schemas/SceneName', description: 兼容省略时为 default，命名场景必须返回 }
+        request_id: { $ref: '#/components/schemas/Id', description: 仅已开启反馈且已记录候选的业务请求返回 }
+        build_id: { $ref: '#/components/schemas/Id' }
+        generation: { $ref: '#/components/schemas/Generation' }
+        items:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [item_id, rank, reason]
+            properties:
+              item_id: { $ref: '#/components/schemas/Id' }
+              rank: { type: integer, minimum: 1, maximum: 20 }
+              reason: { type: string, enum: [TITLE_SIMILAR, SAME_CATEGORY, SAME_VALUE, SHARED_TAGS, VECTOR_SIMILAR, INTEREST_MATCH, LEARNED_NEXT, OFTEN_NEXT] }
+        shortfall_reason: { enum: [null, SEED_UNAVAILABLE, NO_MATCH, POOL_EXHAUSTED] }

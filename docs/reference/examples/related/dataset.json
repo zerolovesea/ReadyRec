@@ -1,0 +1,10 @@
+{
+  "mode":"materialize",
+  "inputs":[{"name":"items","import_id":"imp_items"}],
+  "outputs":{"catalog":{"from":"items","mapping":{
+    "item_id":"编号","title":"名称","category_id":"栏目","group_id":"展示组",
+    "availability":{"column":"上架","active":"是","inactive":"否"}
+  }}},
+  "observed_at":"2026-12-15T01:00:00Z",
+  "valid_until":"2026-12-22T01:00:00Z"
+}

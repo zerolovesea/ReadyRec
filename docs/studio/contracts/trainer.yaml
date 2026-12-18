@@ -1,0 +1,259 @@
+openapi: 3.1.0
+info: {title: ReadyRec local training, version: '1'}
+servers: [{url: '/v3/projects/{project_id}', variables: {project_id: {default: p_demo}}}]
+paths:
+  /plans:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Config'}
+      responses: {'201': {description: Frozen plan and digest}, '422': {description: Invalid configuration}}
+  /runs:
+    get:
+      responses: {'200': {description: Experiment histories}}
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_id,plan_digest]
+              properties:
+                plan_id: {type: string}
+                plan_digest: {type: string}
+              additionalProperties: false
+      responses: {'202': {description: Run accepted}, '409': {description: Version conflict}}
+  /model-drafts:
+    get:
+      responses: {'200': {description: Saved configurations}}
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Config'}
+      responses: {'201': {description: Immutable configuration draft}}
+  /runs/{id}:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses: {'200': {description: Current run and metadata}}
+  /runs/{id}/metrics:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses: {'200': {description: Per-series metric history}}
+  /runs/{id}/logs:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses: {'200': {description: Local execution messages}}
+  /searches:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_id,plan_digest]
+              properties:
+                plan_id: {type: string}
+                plan_digest: {type: string}
+              additionalProperties: false
+      responses: {'202': {description: Parent run with bounded tuning trials}}
+  /searches/{id}/trials:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses: {'200': {description: Child runs and validation histories}}
+  /comparisons:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [baseline_id,candidate_id]
+              properties:
+                baseline_id: {type: string}
+                candidate_id: {type: string}
+              additionalProperties: false
+      responses: {'201': {description: Paired evaluation and percentile interval}, '422': {description: Incompatible evaluation cohorts}}
+  /runs/{id}/cancel:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    post:
+      responses: {'200': {description: Cancelling}}
+  /model-versions/{id}/approval:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    put:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision,reason,digest,revision]
+              properties:
+                decision: {enum: [approved, rejected, revoked]}
+                reason: {type: string}
+                digest: {type: string}
+                revision: {type: integer}
+              additionalProperties: false
+      responses: {'200': {description: Decision bound to model digest}}
+  /model-versions/{id}:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses: {'200': {description: Model metadata}}
+  /model-versions/{id}/compatibility:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    post:
+      requestBody: {$ref: '#/components/requestBodies/ReplayInput'}
+      responses: {'200': {description: Compatible feature signature}, '422': {description: Feature signature mismatch}}
+  /model-versions/{id}/replays:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses: {'200': {description: Isolated trial history}}
+  /model-versions/{id}/replay:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    post:
+      requestBody: {$ref: '#/components/requestBodies/ReplayInput'}
+      responses: {'200': {description: Isolated frozen-model evaluation}}
+components:
+  requestBodies:
+    ReplayInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [feature_version]
+            properties:
+              feature_version: {type: string}
+            additionalProperties: false
+  parameters:
+    id: {name: id, in: path, required: true, schema: {type: string}}
+  schemas:
+    Config:
+      type: object
+      required: [name,version_name,feature_version,algorithm,params]
+      properties:
+        name: {type: string}
+        version_name: {type: string}
+        feature_version: {type: string}
+        algorithm: {enum: [popular,content,itemcf,hybrid,rank_lr,rank_fm,logistic,fm,linear,variance,correlation,kmeans,forest_classifier,forest_regressor,isolation_forest]}
+        params: {$ref: '#/components/schemas/Params'}
+      additionalProperties: false
+      examples:
+        - {name: 电影, version_name: v1, feature_version: example, algorithm: popular, params: {top_k: 20, group_limit: 5, pool: 30, timeout: 180}}
+        - name: 评分回归
+          version_name: v1
+          feature_version: example
+          algorithm: forest_regressor
+          params:
+            timeout: 300
+            seed: 42
+            loss: mse
+            forest: {trees: 200, depth: 6, min_leaf: 2, row_fraction: 1, max_samples: 4096, column_fraction: 0.7, bootstrap: true, patience: 0, permutation: false, contamination: 0, review_budget: 0}
+      x-negative-examples:
+        - {name: 电影, version_name: v1, feature_version: example, algorithm: linear, params: {negative_ratio: 4}}
+
+    Params:
+      type: object
+      additionalProperties: false
+      required: [timeout]
+      properties:
+        timeout: {type: integer, minimum: 1, maximum: 3600}
+        top_k: {type: integer, minimum: 0, maximum: 20}
+        group_limit: {type: integer, minimum: 0, maximum: 20}
+        pool: {type: integer, minimum: 0, maximum: 100}
+        routes:
+          type: array
+          items: {enum: [popular, itemcf, content]}
+          maxItems: 3
+          uniqueItems: true
+        forest: {$ref: '#/components/schemas/ForestOptions'}
+        factors: {type: integer, minimum: 0, maximum: 16}
+        clusters: {type: integer, minimum: 0, maximum: 32}
+        epochs: {type: integer, minimum: 0, maximum: 500}
+        learning_rate: {type: number, minimum: 0, maximum: 1}
+        l2: {type: number, minimum: 0, maximum: 10}
+        tolerance: {type: number, minimum: 0, maximum: 1}
+        threshold: {type: number, minimum: 0, exclusiveMaximum: 1}
+        loss: {enum: ['', bce, mae, mse, huber]}
+        positive_weight: {type: number, minimum: 0, maximum: 1000}
+        negative_ratio: {type: integer, minimum: 0, maximum: 100}
+        seed: {type: integer, minimum: 0, maximum: 2147483647}
+        variance: {type: number, minimum: 0}
+        correlation: {type: number, minimum: 0, maximum: 1}
+        selector: {enum: ['', variance, correlation]}
+        huber: {type: number, minimum: 0}
+        intercept: {type: boolean}
+        search:
+          type: object
+          additionalProperties: false
+          required: [method,metric,budget,rates,penalties]
+          properties:
+            method: {enum: [grid, random]}
+            metric: {enum: [loss, auc, rmse]}
+            budget: {type: integer, minimum: 1, maximum: 8}
+            seed: {type: integer, minimum: 0, maximum: 2147483647}
+            rates:
+              type: array
+              minItems: 1
+              maxItems: 8
+              uniqueItems: true
+              items: {type: number, exclusiveMinimum: 0, maximum: 1}
+            penalties:
+              type: array
+              minItems: 1
+              maxItems: 8
+              uniqueItems: true
+              items: {type: number, minimum: 0, maximum: 10}
+
+    ForestOptions:
+      type: object
+      description: See trainer-forests.md for algorithm-specific constraints and evaluation conventions.
+      required: [trees, depth, min_leaf, row_fraction, max_samples, column_fraction]
+      additionalProperties: false
+      properties:
+        trees: {type: integer, minimum: 1, maximum: 500}
+        depth: {type: integer, minimum: 1, maximum: 16}
+        min_leaf: {type: integer, minimum: 1, maximum: 32768}
+        row_fraction: {type: number, exclusiveMinimum: 0, maximum: 1}
+        max_samples: {type: integer, minimum: 2, maximum: 65536}
+        column_fraction: {type: number, exclusiveMinimum: 0, maximum: 1}
+        bootstrap: {type: boolean}
+        patience: {type: integer, minimum: 0, maximum: 499}
+        permutation: {type: boolean}
+        contamination: {type: number, minimum: 0, maximum: 0.5}
+        review_budget: {type: integer, minimum: 0, maximum: 100000}
+
+    ForestReport:
+      type: object
+      required: [built, retained, samples, columns, leaves]
+      properties:
+        built: {type: integer, minimum: 1}
+        retained: {type: integer, minimum: 1}
+        samples: {type: integer, minimum: 2}
+        columns: {type: integer, minimum: 1}
+        leaves: {type: integer, minimum: 1}
+        cutoff: {type: number, minimum: 0, maximum: 1}
+        importance:
+          type: array
+          items:
+            type: object
+            required: [name, gain]
+            properties:
+              name: {type: string}
+              gain: {type: number, minimum: 0, maximum: 1}
+              permutation: {type: number}
+        pr:
+          type: array
+          items:
+            type: object
+            required: [threshold, precision, recall]
+            properties:
+              threshold: {type: number, minimum: 0, maximum: 1}
+              precision: {type: number, minimum: 0, maximum: 1}
+              recall: {type: number, minimum: 0, maximum: 1}

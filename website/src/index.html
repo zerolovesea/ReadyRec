@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="ReadyRec 推荐工作台。关联自己的数据、构建特征、比较模型并交付推荐名单。通过电影推荐案例体验整个流程。">
+  <title>ReadyRec · 用自己的数据搭建推荐流程</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/studio-mark.png">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳至主要内容</a>
+  <header class="mast">
+    <div class="wrap row">
+      <a href="#top" class="brand">{{brand}}</a>
+      <nav class="row" aria-label="主要导航">
+        <a href="#product">工作台预览</a>
+        <a href="#case">电影案例</a>
+        <a href="#compute">运行环境</a>
+        <a href="#docs">文档资源</a>
+      </nav>
+      <div class="row tools">
+        <button type="button" class="icon theme" aria-label="深色模式" aria-pressed="false" title="切换明暗主题">{{moon}}{{sun}}</button>
+        <a class="button primary" href="#launch">打开工作台 {{arrow-up-right}}</a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    {{films}}
+    <section class="hero" aria-labelledby="title">
+      <div class="signal" role="img" aria-label="两次观影记录汇入折纸 R，模型为观众选出三部电影">
+        <canvas id="signal"></canvas>
+        <svg class="still city"><use href="#cover-city"/></svg>
+        <svg class="still sea"><use href="#cover-sea"/></svg>
+        <svg class="still moon"><use href="#cover-sci-fi"/></svg>
+        <svg class="still car"><use href="#cover-adventure"/></svg>
+        <svg class="still forest"><use href="#cover-forest"/></svg>
+      </div>
+      <div class="hero-copy wrap">
+        <h1 id="title">从<span>行为数据</span><br>到<mark>个性化推荐</mark></h1>
+        <p>用 ReadyRec 关联数据、比较模型，<br>为每位用户生成推荐名单。</p>
+        <div class="actions row">
+          <a class="button primary" href="#launch">打开工作台 {{arrow-up-right}}</a>
+          <a href="#case" class="button light">{{play}} 试试电影推荐</a>
+        </div>
+        <noscript>启用 JavaScript 可切换预览和体验案例。</noscript>
+      </div>
+    </section>
+
+    <section id="product" aria-label="产品界面预览">
+      <div class="wrap story">
+        <div class="product-copy">
+          <h2 class="sr">工作台预览</h2>
+          <div role="tablist" aria-label="预览页面" aria-orientation="horizontal" class="chapters">
+            <button role="tab" id="data-tab" aria-controls="data-screen" aria-selected="true">
+              <span>数据关联</span>
+              <span>用观众编号和电影编号关联三张表，核对匹配率和样本。</span>
+            </button>
+            <button role="tab" id="models-tab" aria-controls="models-screen" aria-selected="false" tabindex="-1">
+              <span>模型开发</span>
+              <span>在双塔召回图上选择网络层，在右侧调整隐藏层宽度。</span>
+            </button>
+            <button role="tab" id="runs-tab" aria-controls="runs-screen" aria-selected="false" tabindex="-1">
+              <span>实验对比</span>
+              <span>叠加三个版本的训练曲线，对比损失、召回率和精确率。</span>
+            </button>
+          </div>
+        </div>
+        <div class="preview">
+          <div class="screen" id="preview" role="group" aria-label="工作台截图">
+            <div role="tabpanel" id="data-screen" aria-labelledby="data-tab">
+              <img src="assets/studio-02.png" alt="数据关联画布，按用户和电影编号连接表，查看字段和样本。" width="1440" height="936" fetchpriority="high">
+            </div>
+            <div role="tabpanel" id="models-screen" aria-labelledby="models-tab" hidden>
+              <img src="assets/studio-03.png" alt="双塔召回的第一层已选中，右侧参数栏显示该层宽度为 64 个单元。" width="1440" height="936" loading="lazy">
+            </div>
+            <div role="tabpanel" id="runs-screen" aria-labelledby="runs-tab" hidden>
+              <img src="assets/studio-01.png" alt="实验对比视图，在六张指标曲线上对比 MLP、FM 和 LR，顶部可查看当前训练进度。" width="1440" height="936" loading="lazy">
+            </div>
+          </div>
+          <div class="row product-info">
+            <span>工作台预览 · 模拟数据</span>
+            <button type="button" class="text-link" id="zoom" aria-controls="preview" aria-pressed="false">{{maximize-2}}{{minimize-2}} <span>放大查看</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="case" class="wrap section" aria-labelledby="case-title">
+      <div class="demo">
+        <div>
+          <h2 id="case-title">推荐三部电影</h2>
+          <p>为同一位观众试试热门推荐和内容推荐。案例沿用 MovieLens 100K 的表结构，记录和指标均为模拟值。</p>
+          <div role="tablist" aria-label="电影推荐案例" aria-orientation="vertical" class="steps">
+            <button role="tab" id="join-tab" aria-controls="join" aria-selected="true"><span>01</span>关联三张表</button>
+            <button role="tab" id="model-tab" aria-controls="model" aria-selected="false" tabindex="-1"><span>02</span>选择推荐模型</button>
+            <button role="tab" id="compare-tab" aria-controls="compare" aria-selected="false" tabindex="-1"><span>03</span>比较离线指标</button>
+            <button role="tab" id="receive-tab" aria-controls="receive" aria-selected="false" tabindex="-1"><span>04</span>签收推荐名单</button>
+          </div>
+        </div>
+        <div class="desk">
+          <div class="row desk-top">
+            <span class="row">{{film}} 电影推荐</span>
+            <span class="muted">模拟演示</span>
+          </div>
+          <div role="tabpanel" id="join" aria-labelledby="join-tab">
+            <p>用评分表做主表，按用户编号和电影编号关联。每条评分保留一行。</p>
+            <div class="diagram">
+              <div class="node">
+                <b>{{users-round}} users</b>
+                <code>user_id</code><code>interest_a</code>
+              </div>
+              <div class="node">
+                <b>{{database}} ratings</b>
+                <code>user_id</code><code>movie_id</code><code>rating</code>
+              </div>
+              <div class="node">
+                <b>{{film}} movies</b>
+                <code>movie_id</code><code>genre</code>
+              </div>
+            </div>
+            <div class="row sample">{{circle-check}} 关联样本 <code>U01 · M023 · 科幻 · 5 星</code></div>
+            <button class="button primary next" data-next="model-tab">选择模型 {{arrow-right}}</button>
+          </div>
+          <div role="tabpanel" id="model" aria-labelledby="model-tab" hidden>
+            <p>把 4 星及以上的评分当作正样本，按时间切分数据。为同一位观众选择一种推荐策略。</p>
+            <fieldset>
+              <legend class="sr">选择推荐模型</legend>
+              <label><input type="radio" name="algo" value="popular"><span><strong>热门推荐</strong>按训练集的正反馈热度排序，过滤已看电影。</span>{{chart-no-axes-combined}}</label>
+              <label><input type="radio" name="algo" value="content" checked><span><strong>内容推荐</strong>根据看过的影片类型，为观众匹配相似电影。</span>{{network}}</label>
+            </fieldset>
+            <button class="button primary next" data-next="compare-tab">比较两个模型 {{arrow-right}}</button>
+          </div>
+          <div role="tabpanel" id="compare" aria-labelledby="compare-tab" hidden>
+            <p>同一批测试观众，每人推荐 3 部。召回率衡量找回了多少喜欢的电影，NDCG 还考虑电影排在第几位。</p>
+            <table>
+              <thead><tr><th>模型</th><th>Recall@3</th><th>NDCG@3</th></tr></thead>
+              <tbody>
+                <tr data-algo="popular"><th>热门推荐</th><td>0.281</td><td>0.226</td></tr>
+                <tr data-algo="content"><th>内容推荐</th><td>0.307</td><td>0.261</td></tr>
+              </tbody>
+            </table>
+            <div class="row sample">{{circle-check}} 当前选择 · <span data-selected></span></div>
+            <button class="button primary next" data-next="receive-tab">核对名单 {{arrow-right}}</button>
+          </div>
+          <div role="tabpanel" id="receive" aria-labelledby="receive-tab" hidden>
+            <p><span data-selected></span>为 U01 生成的前 3 项。核对顺序后，在此处模拟签收。演示不会写入外部系统。</p>
+            <table>
+              <thead><tr><th>排名</th><th>电影编号</th><th>类型</th></tr></thead>
+              <tbody id="movie-output"></tbody>
+            </table>
+            <div class="row next">
+              <button class="button light" id="repeat">{{rotate-ccw}} 再试一次</button>
+              <button class="button primary" id="accept">{{file-check-2}} 模拟签收</button>
+              <a class="button primary" id="export" hidden download="readyrec-demo.csv">{{download}} 已签收 · 下载 CSV</a>
+            </div>
+          </div>
+          <div class="sr" role="status" id="feedback"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section compute" id="compute" aria-labelledby="compute-title">
+      <div class="section-intro">
+        <h2 id="compute-title">选择运行环境</h2>
+        <p>先在本机验证一个想法，也可以在已授权的集群运行批处理。</p>
+      </div>
+      <div class="engines">
+        <article>
+          <svg aria-hidden="true" class="circuit" viewBox="0 0 106 70">
+            <path d="M6 12H21L39 26M6 35H40M6 58H21L39 44M100 12H85L67 26M100 35H66M100 58H85L67 44M43 6V25M53 6V25M63 6V25M43 64V45M53 64V45M63 64V45"/>
+            <path d="M6 12H21L39 26M100 58H85L67 44" class="pulse"/>
+            <rect x="36" y="21" width="34" height="28" rx="4" fill="var(--paper)" stroke="currentColor"/>
+            <rect x="43" y="27" width="20" height="16" rx="2" fill="var(--yellow)"/>
+            <circle cx="6" cy="12" r="2.5"/><circle cx="6" cy="35" r="2.5"/><circle cx="6" cy="58" r="2.5"/>
+            <circle cx="100" cy="12" r="2.5"/><circle cx="100" cy="35" r="2.5"/><circle cx="100" cy="58" r="2.5"/>
+          </svg>
+          <h3>本机 CPU</h3>
+          <p>导入 CSV、TXT 或 Excel，在本机训练推荐、分类或回归模型。数据副本、特征和模型保存在工作区。</p>
+          <a class="text-link" href="#launch" id="local-launch">查看启动方法 {{arrow-right}}</a>
+        </article>
+        <article>
+          <svg aria-hidden="true" class="circuit" viewBox="0 0 106 70">
+            <path d="M8 35H24L38 10L67 10L82 35L67 60H38L24 35M24 35H82L98 35M38 10L67 60M38 60L67 10"/>
+            <path d="M8 35H24L38 10L67 10L82 35L98 35" class="pulse"/>
+            <circle cx="8" cy="35" r="3"/><circle cx="98" cy="35" r="3"/>
+            <circle cx="24" cy="35" r="4"/><circle cx="82" cy="35" r="4"/>
+            <circle cx="38" cy="10" r="4"/><circle cx="67" cy="10" r="4"/>
+            <circle cx="38" cy="60" r="4"/><circle cx="67" cy="60" r="4"/>
+            <circle cx="52.5" cy="35" r="6" fill="var(--yellow)"/>
+          </svg>
+          <h3>Spark 集群</h3>
+          <p>通过受信提交端在授权队列运行批处理。按配置将结果保存在集群目录或写入指定 Hive 分区。</p>
+          <a href="#docs" class="text-link">查看交付指南 {{arrow-right}}</a>
+        </article>
+        <article>
+          <svg aria-hidden="true" class="circuit" viewBox="0 0 106 70">
+            <path d="M8 20L37 10L68 35L98 20M8 20L37 35L68 10L98 20M8 20L37 60L68 35L98 50M8 50L37 10L68 10L98 50M8 50L37 60L68 60L98 50M8 50L37 35L68 60L98 20"/>
+            <path d="M8 20L37 35L68 10L98 50" class="pulse"/>
+            <circle cx="8" cy="20" r="3"/><circle cx="8" cy="50" r="3"/>
+            <circle cx="37" cy="10" r="4"/><circle cx="37" cy="35" r="4" fill="var(--yellow)"/><circle cx="37" cy="60" r="4"/>
+            <circle cx="68" cy="10" r="4" fill="var(--yellow)"/><circle cx="68" cy="35" r="4"/><circle cx="68" cy="60" r="4"/>
+            <circle cx="98" cy="20" r="3"/><circle cx="98" cy="50" r="3"/>
+          </svg>
+          <h3>PyTorch GPU</h3>
+          <p>先用 Spark 准备特征，再把训练和批量推理交给获授权的 GPU 节点。可在任务中查看资源使用和训练状态。</p>
+          <a href="#product" class="text-link" data-stage="runs">查看实验对比 {{arrow-right}}</a>
+        </article>
+      </div>
+    </section>
+    <section class="wrap section documents" id="docs" aria-labelledby="docs-title">
+      <div>
+        <h2 id="docs-title">文档与资源</h2>
+        <p>下载操作指南，从准备数据到交付第一份推荐名单。</p>
+      </div>
+      <div>
+        <a href="https://github.com/zerolovesea/ReadyRec" target="_blank" rel="noopener noreferrer">{{code-xml}} 在 GitHub 查看 ReadyRec 源码 {{external-link}}</a>
+        <a href="docs/data.md" download="data.md">{{workflow}} 准备电影评分数据 {{download}}</a>
+        <a href="docs/experiments.md" download="experiments.md">{{flask-conical}} 比较两种电影推荐模型 {{download}}</a>
+        <a href="docs/serving.md" download="serving.md">{{route}} 发布并核对推荐结果 {{download}}</a>
+        <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noreferrer">{{film}} MovieLens 100K 数据集 {{external-link}}</a>
+      </div>
+    </section>
+    <section class="wrap section start" id="launch" aria-labelledby="launch-title">
+      <div>
+        <h2 id="launch-title">打开工作台</h2>
+        <p>从本机项目启动，或前往团队站点。</p>
+      </div>
+      <div>
+        <div class="row tabs" role="tablist" aria-label="启动方式">
+          <button role="tab" id="local-tab" aria-controls="local" aria-selected="true">{{monitor}} 本机启动</button>
+          <button role="tab" id="team-tab" aria-controls="team" aria-selected="false" tabindex="-1">{{users-round}} 团队地址</button>
+          <i aria-hidden="true"></i>
+        </div>
+        <div role="tabpanel" id="local" aria-labelledby="local-tab">
+          <h3>从源码启动</h3>
+          <p>从 <a href="https://github.com/zerolovesea/ReadyRec" target="_blank" rel="noopener noreferrer">GitHub 获取 ReadyRec</a>，准备好 Go 和 Node.js 22.13+，在 macOS 或 Linux 的项目根目录执行以下命令。</p>
+          <div class="row command">
+            {{terminal}} <code id="cmd">scripts/start-studio.command</code>
+            <button class="swap" id="copy" aria-label="复制启动命令">
+              <span>{{copy}} 复制</span><span aria-hidden="true">{{check}} 已复制</span>
+            </button>
+          </div>
+          <p role="status" id="copy-status">首次运行会安装依赖并构建工作台。浏览器打开后，直接选择第一份数据。</p>
+          <details>
+            <summary>如何使用公开的电影样例？ {{plus}}</summary>
+            <p>阅读 <a href="https://files.grouplens.org/datasets/movielens/ml-100k/README" target="_blank" rel="noreferrer">GroupLens 使用条款</a>。按条款获取 <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noreferrer">MovieLens 100K</a>，保留压缩包，在项目根目录运行</p>
+            <code>scripts/start-studio.command -movies /path/to/ml-100k.zip</code>
+            <p>将示例路径替换为本机文件路径。更改启动参数前先停止运行中的工作台。</p>
+          </details>
+        </div>
+        <div role="tabpanel" id="team" aria-labelledby="team-tab" hidden>
+          <h3>前往已有的团队站点</h3>
+          <p>使用管理员提供的 HTTPS 入口。这里只打开指定地址，不探测服务，也不保存地址。请勿粘贴账号、密钥或登录链接。</p>
+          <form id="team-form" novalidate>
+            <label for="address">团队地址</label>
+            <input type="url" id="address" placeholder="https://studio.example.org" autocomplete="off" spellcheck="false" required aria-describedby="address-error">
+            <p id="address-error" role="alert"></p>
+            <button class="button primary" type="submit">打开团队站点 {{arrow-up-right}}</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <div class="row">
+      <a class="brand" href="#top">{{brand}}</a>
+      <button aria-controls="licenses" aria-expanded="false" id="license-toggle">第三方许可 {{chevron-down}}</button>
+      <a href="#top">回到顶部 {{arrow-up}}</a>
+    </div>
+    <div class="legal" id="licenses" hidden>
+      <a href="assets/Lucide-LICENSE.txt" download="Lucide-LICENSE.txt">Lucide Icons {{download}}</a>
+      <a href="assets/IS-LICENSE.txt" download="Instrument-Sans-LICENSE.txt">Instrument Sans {{download}}</a>
+      <a href="assets/mono-LICENSE.txt" download="IBM Plex Mono-LICENSE.txt">IBM Plex Mono {{download}}</a>
+      <a href="https://gsap.com/standard-license/" target="_blank" rel="noreferrer">GSAP + ScrollTrigger {{external-link}}</a>
+    </div>
+  </footer>
+  <script src="assets/gsap.min.js"></script>
+  <script src="assets/ScrollTrigger.min.js"></script>
+  <script src="signal.js"></script>
+  <script src="motion.js"></script>
+</body>
+</html>

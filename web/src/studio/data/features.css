@@ -1,0 +1,237 @@
+.rr .fx-workspace {
+  height: 100%;
+  min-height: 202px;
+  display: grid;
+  grid-template-rows: auto minmax(160px, 1fr);
+  container-type: inline-size;
+  background: var(--paper);
+}
+.rr .fx-guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 8px;
+  background: var(--wash);
+  border-radius: 10px;
+}
+.rr .fx-guide > svg {
+  flex-shrink: 0;
+  width: 12px;
+  color: var(--muted);
+}
+.rr .fx-guide .btn {
+  min-width: 0;
+  min-height: 30px;
+  background: transparent;
+  font-size: 12px;
+  padding: 0 9px;
+  color: var(--muted);
+}
+.rr .fx-guide .btn.selected {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #0000000a;
+}
+.rr .fx-guide .btn.fx-warn {
+  background: var(--select);
+  color: var(--ink);
+}
+.rr .fx-guide span,
+.rr .fx-origin > span,
+.rr .fx-editor .ds-op :is(small, b) {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.rr .fx-editor .ds-op.react-flow__node {
+  border: none;
+  box-shadow:
+    0 1px 9px #0000000c,
+    0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 10px;
+  transition:
+    background 180ms,
+    box-shadow 180ms;
+}
+.rr .fx-editor .ds-op.react-flow__node:hover {
+  background: var(--wash);
+}
+.rr .fx-editor .ds-op.react-flow__node.focused {
+  color: var(--ink);
+  background: var(--select);
+  box-shadow:
+    0 4px 12px #00000008,
+    0 0 0 1px color-mix(in srgb, var(--accent) 48%, transparent);
+}
+.rr .fx-editor .ds-op.focused .react-flow__handle {
+  background: var(--ink);
+  border-color: var(--paper);
+}
+.rr .fx-editor .ds-op button {
+  padding: 12px;
+  height: 66px;
+  gap: 8px;
+  color: inherit;
+}
+.rr .fx-editor .ds-op button svg {
+  flex-shrink: 0;
+}
+.rr .fx-editor .ds-op button small {
+  font-size: 11px;
+}
+.rr .fx-index,
+.rr .fx-editor .ds-op i {
+  font: 500 11px/1.2 var(--mono, monospace);
+  color: var(--muted);
+}
+.rr .fx-editor .ds-op i {
+  align-self: flex-start;
+  margin-left: auto;
+}
+.rr .fx-settings {
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.rr .fx-settings h3 {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.rr .fx-helper {
+  line-height: 1.6;
+  margin-top: -6px;
+}
+.rr .fx-origin,
+.rr .fx-origin > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+.rr .fx-origin svg {
+  flex-shrink: 0;
+}
+.rr .fx-origin .btn {
+  margin-left: auto;
+}
+.rr :is(.fx-origin, .fx-fields) .btn {
+  font-size: 12px;
+  min-height: 27px;
+  padding: 2px 7px;
+}
+.rr .fx-origin .btn svg {
+  width: 12px;
+}
+.rr .fx-counts {
+  width: 100%;
+  max-width: 440px;
+  display: grid;
+  gap: 9px;
+}
+.rr .fx-counts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+}
+.rr .fx-counts i {
+  height: 5px;
+  background: var(--ink);
+  border-radius: 5px;
+}
+.rr .fx-counts i:nth-child(2) {
+  background: var(--accent);
+}
+.rr .fx-counts i:nth-child(3) {
+  background: var(--muted);
+}
+.rr .fx-counts span {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.rr .fx-counts b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+.rr .fx-next {
+  gap: 8px;
+}
+.rr .fx-review {
+  max-width: 620px;
+  overflow-wrap: anywhere;
+}
+.rr .fx-review b {
+  font-weight: 530;
+}
+.rr .fx-fields td:nth-child(3) {
+  min-width: 186px;
+}
+.rr .fx-fields tr:hover td {
+  background: var(--wash);
+}
+@container (max-width: 390px) {
+  .rr .fx-guide .btn svg {
+    display: none;
+  }
+  .rr .fx-guide .btn {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 650px) {
+  .rr .fx-editor .ds-tabs small {
+    display: none;
+  }
+  .rr .fx-editor .ds-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .rr .fx-editor .ds-tabs .btn {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rr .fx-inspect,
+  .rr .fx-review,
+  .rr .fx-fields,
+  .rr .fx-split {
+    animation: ds-arrive 210ms var(--ease) backwards;
+  }
+  .rr .fx-editor .ds-op.focused button svg {
+    animation: fx-icon 300ms var(--ease);
+  }
+  .rr .fx-counts i {
+    animation: fx-fill 380ms var(--ease);
+    transform-origin: left center;
+    transition: width 220ms var(--ease);
+  }
+  .rr .fx-path .react-flow__edge-path {
+    stroke-dasharray: 4 4;
+    animation: fx-signal 680ms linear 2;
+  }
+  .rr .fx-loading {
+    animation: fx-pending 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes fx-signal {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@keyframes fx-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fx-icon {
+  35% {
+    transform: scale(1.14);
+  }
+}
+@keyframes fx-pending {
+  from {
+    opacity: 0.58;
+  }
+}

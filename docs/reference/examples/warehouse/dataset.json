@@ -1,0 +1,13 @@
+{
+  "mode":"materialize",
+  "inputs":[
+    {"name":"tracks","source_id":"lake","relation":"tracks","batch_id":"b_20261214","columns":["item_id","category_id","active"]},
+    {"name":"plays","source_id":"compute","relation":"plays","batch_id":"b_20261214","columns":["event_id","session_id","item_id","event_time"]}
+  ],
+  "outputs":{
+    "catalog":{"from":"tracks","mapping":{"item_id":"item_id","category_id":"category_id","availability":{"column":"active","active":"Y","inactive":"N"}}},
+    "events":{"from":"plays","mapping":{"event_id":"event_id","session_id":"session_id","item_id":"item_id","event_time":"event_time"}}
+  },
+  "observed_at":"2026-12-15T00:00:00Z",
+  "valid_until":"2026-12-22T00:00:00Z"
+}

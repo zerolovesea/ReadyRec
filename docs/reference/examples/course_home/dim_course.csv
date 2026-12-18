@@ -1,0 +1,8 @@
+course_id,title,category,tags,price,duration,status
+C001,Python 入门,编程,"Python,基础",99,120,1
+C002,SQL 基础,数据库,"SQL,基础",69,90,1
+C003,Pandas 数据分析,编程,"Python,数据分析",129,180,1
+C004,SQL 窗口函数,数据库,"SQL,数据分析",89,100,1
+C005,Git 实战,开发工具,"Git,工程",59,80,1
+C006,数据可视化,数据分析,"数据分析,可视化,报表",99,150,1
+C007,Python 高级编程,编程,"Python,进阶",159,200,0

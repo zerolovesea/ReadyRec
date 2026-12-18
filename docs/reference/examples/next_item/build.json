@@ -1,0 +1,25 @@
+{
+  "import_id": "imp_demo_catalog",
+  "mapping": {
+    "item_id": "内容编号",
+    "category_id": "栏目",
+    "availability": {"all_public": true}
+  },
+  "observed_at": "2026-12-15T01:00:00Z",
+  "valid_until": "2026-12-22T01:00:00Z",
+  "strategy": {
+    "recall": ["next_item_v1", "category"],
+    "merge": "round_robin",
+    "max_per_group": null
+  },
+  "training": {
+    "events_import_id": "imp_demo_events",
+    "mapping": {
+      "event_id": "事件编号",
+      "session_id": "匿名会话",
+      "item_id": "内容编号",
+      "event_time": "发生时间"
+    },
+    "device": "cpu"
+  }
+}

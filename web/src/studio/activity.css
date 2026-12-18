@@ -1,0 +1,240 @@
+.rr .rr-pulse {
+  position: relative;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  flex-shrink: 1;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 9px;
+  background: var(--paper);
+}
+.rr .rr-pulse[aria-expanded='true'] {
+  background: var(--select);
+  color: var(--blue);
+}
+.rr .rr-pulse[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.rr .rr-pulse > svg:first-child {
+  color: var(--blue);
+}
+.rr .rr-pulse svg:last-child {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.25s var(--ease);
+}
+.rr .rr-pulse-job {
+  max-width: 150px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--ink);
+  padding-left: 4px;
+}
+.rr-run-state {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.rr-run-state[data-live='true'] {
+  color: var(--blue);
+}
+.rr-run-state[data-live='true']::before {
+  content: '';
+  display: inline-block;
+  margin-right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.rr-run-state[data-failed='true'] {
+  color: var(--bad);
+}
+.rr .rr-reading {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.rr-reading b {
+  color: var(--ink);
+  display: inline-block;
+  animation: rr-show 200ms var(--ease);
+}
+.rr .rr-trace {
+  width: 86px;
+  height: 26px;
+  color: var(--blue);
+}
+.rr .rr-pulse .rr-trace {
+  width: 66px;
+  height: 21px;
+}
+.rr-jobs {
+  padding: 8px 22px 12px;
+  overflow: auto;
+  max-height: 30dvh;
+  background: var(--wash);
+  animation: rr-show 0.18s var(--ease);
+  flex: none;
+}
+.rr-activity-list {
+  container-type: inline-size;
+}
+.rr-activity-item {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 16px;
+  padding: 9px 0;
+  border-radius: 8px;
+}
+.rr .rr-activity-name {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 4px 7px;
+}
+.rr-activity-name > span {
+  min-width: 0;
+  display: grid;
+  flex: 1;
+}
+.rr .rr-activity-name > span b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rr .rr-activity-name svg:last-child {
+  color: var(--muted);
+}
+.rr .rr-next-metric {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 5px 7px;
+}
+.rr .rr-next-metric button.rr-select {
+  font-size: 12px;
+  max-width: 132px;
+  border: 0;
+  padding: 4px 6px;
+  gap: 4px;
+  background: var(--soft);
+}
+.rr .rr-activity-item .rr-pin[aria-pressed='true'] {
+  background: var(--select);
+}
+.rr-jobs .rr-activity-list {
+  padding: 0 8px;
+  margin-top: 8px;
+  background: var(--paper);
+  border-radius: 10px;
+}
+.rr-run-track {
+  position: absolute;
+  height: 2px;
+  inset: auto 6px 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--select);
+}
+.rr-run-track i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease);
+}
+.rr-no-tasks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  background: var(--wash);
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+.rr-no-tasks > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.rr-no-tasks p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.rr-no-tasks button {
+  margin-left: auto;
+}
+@container (width < 610px) {
+  .rr-activity-item {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .rr .rr-next-metric {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .rr .rr-activity-name {
+    min-width: 110px;
+  }
+}
+@container (width < 270px) {
+  .rr .rr-next-metric .rr-trace {
+    display: none;
+  }
+  .rr .rr-next-metric {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 1180px) {
+  .rr .rr-pulse :is(.rr-pulse-job, .rr-trace) {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .rr .rr-pulse .rr-reading {
+    display: none;
+  }
+  .rr .rr-top {
+    gap: 7px;
+  }
+}
+@media (max-width: 800px) {
+  .rr .rr-pulse .rr-run-state {
+    display: none;
+  }
+  .rr .rr-pulse {
+    gap: 4px;
+    flex: none;
+    padding: 0 5px;
+  }
+  .rr .rr-jobs {
+    padding: 8px 12px;
+  }
+}
+@media (max-width: 500px) {
+  .rr-jobs > .row small,
+  .rr .rr-pulse svg:last-child {
+    display: none;
+  }
+  .rr .rr-top {
+    gap: 3px !important;
+  }
+  .rr .rr-pulse {
+    font-size: 11px;
+  }
+  .rr .rr-top .icon-btn {
+    min-width: 27px;
+  }
+}
+@media (max-width: 345px) {
+  .rr .rr-pulse .rr-pulse-label {
+    display: none;
+  }
+}

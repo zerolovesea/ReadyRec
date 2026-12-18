@@ -1,0 +1,22 @@
+{
+  "mode": "materialize",
+  "inputs": [
+    {"name": "first", "import_id": "imp_first"},
+    {"name": "second", "import_id": "imp_second"}
+  ],
+  "steps": [
+    {"op": "append", "name": "all_events", "left": "first", "right": "second"}
+  ],
+  "outputs": {
+    "catalog": {"from_dataset_id": "ds_tracks"},
+    "events": {
+      "from": "all_events",
+      "mapping": {
+        "event_id": "事件编号", "session_id": "匿名会话",
+        "item_id": "内容编号", "event_time": "发生时间"
+      }
+    }
+  },
+  "observed_at": "2026-12-15T01:00:00Z",
+  "valid_until": "2026-12-22T01:00:00Z"
+}

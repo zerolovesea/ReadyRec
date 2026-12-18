@@ -1,0 +1,5 @@
+{
+  "scene":"detail","build_id":"b_audio","generation":1,"request_id":"rq_01",
+  "items":[{"item_id":"B","rank":1,"reason":"SHARED_TAGS"},{"item_id":"C","rank":2,"reason":"SHARED_TAGS"}],
+  "shortfall_reason":null
+}

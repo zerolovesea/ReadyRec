@@ -1,0 +1,38 @@
+{
+  "mode": "materialize",
+  "inputs": [
+    {"name":"catalog","import_id":"imp_catalog"},
+    {"name":"links","import_id":"imp_links"},
+    {"name":"topics","import_id":"imp_topics"},
+    {"name":"people","import_id":"imp_people"}
+  ],
+  "steps": [
+    {
+      "op":"lookup","name":"named","left":"links","right":"topics",
+      "left_on":["主题码"],"right_on":["代码"],"missing":"fail",
+      "value":"名称","as":"主题"
+    },
+    {
+      "op":"collect_set","name":"enriched","left":"catalog","right":"named",
+      "left_on":["资源号"],"right_on":["资源号"],"missing":"keep",
+      "value":"主题","as":"主题集合"
+    }
+  ],
+  "outputs": {
+    "catalog": {
+      "from":"enriched",
+      "mapping": {
+        "item_id":"资源号","title":"名称",
+        "availability":{"column":"在播","active":"是","inactive":"否"},
+        "features":[{"key":"topics","column":"主题集合","kind":"tags",
+                     "extract":{"mode":"json_array","on_unmapped":"keep"}}]
+      }
+    },
+    "subjects": {
+      "from":"people","subject_id":"访客号","column":"兴趣",
+      "extract":{"mode":"single","dictionary":{"睡前":"助眠"},"on_unmapped":"keep"}
+    }
+  },
+  "observed_at":"2026-12-15T01:00:00Z",
+  "valid_until":"2026-12-22T01:00:00Z"
+}

@@ -1,0 +1,411 @@
+.rr .ds-entry.hc-entry > div,
+.rr .hc-entry .ds-connect,
+.rr .rr-page .ds-connect:has(.hc) {
+  width: min(100%, 1056px);
+}
+.rr .hc {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.rr .hc small {
+  line-height: 1.6;
+}
+.rr .hc-path {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding-block: 4px 14px;
+}
+.rr .hc-path ol {
+  display: grid;
+  grid-template-columns: 0.78fr 1.3fr 1.2fr 1.05fr;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+}
+.rr .hc-path li {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rr .hc-path li div {
+  min-width: 0;
+}
+.rr .hc-path li small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rr .hc-path li b {
+  font-weight: 565;
+}
+.rr .hc-path li:not(:last-child)::after {
+  content: '';
+  flex: 1 0 14px;
+  height: 10px;
+  margin-inline: 5px 15px;
+  background:
+    linear-gradient(42deg, transparent 41%, currentColor 42% 55%, transparent 56%) right top / 6px 5px
+      no-repeat,
+    linear-gradient(-42deg, transparent 41%, currentColor 42% 55%, transparent 56%) right bottom / 6px 5px
+      no-repeat,
+    radial-gradient(circle, currentColor 0.8px, transparent 1px) left center / 5px 4px repeat-x;
+  color: var(--muted);
+}
+.rr .hc-path .btn {
+  background: var(--wash);
+}
+.rr .hc-input {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.rr .hc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 31%);
+  gap: clamp(22px, 4cqi, 46px);
+  align-items: start;
+}
+.rr .hc .hc-source {
+  gap: 20px;
+  padding-top: 8px;
+}
+.rr .hc-heading b,
+.rr b.hc-heading {
+  font-size: 15px;
+  font-weight: 600;
+}
+.rr .hc .hc-range {
+  margin-top: -10px;
+}
+.rr .hc-range b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.rr .hc-catalog[data-single='true'] {
+  grid-template-columns: minmax(140px, 32%) minmax(0, 1fr);
+}
+.rr .hc .hc-picker,
+.rr .hc-nopart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  align-content: start;
+}
+.rr .hc-picker:only-child {
+  grid-column: 1/-1;
+}
+.rr .hc-label {
+  justify-content: space-between;
+}
+.rr .hc-picker .row {
+  flex-wrap: nowrap;
+}
+.rr .hc input[type='search'] {
+  min-width: 0;
+  flex: 1 1 110px;
+  width: auto;
+  background: var(--wash);
+  border-color: transparent;
+}
+.rr .hc input[type='search']:focus-visible {
+  border-color: var(--muted);
+}
+.rr .hc .hc-picker input {
+  flex: 1 1 0;
+}
+.rr .hc-catalog[data-single='true'] .hc-picker:first-child button.rr-select {
+  background: var(--wash);
+  border-color: transparent;
+  color: var(--ink);
+  opacity: 1;
+}
+.rr .hc-catalog[data-single='true'] .hc-picker:first-child button.rr-select svg {
+  display: none;
+}
+.rr .hc-nopart span {
+  padding-block: 9px;
+}
+.rr .hc-partition {
+  margin-top: -7px;
+}
+.rr .hc .hc-field-tools b small {
+  margin-inline-start: 5px;
+  font-weight: 450;
+}
+.rr .hc-fields,
+.rr .hc-preview {
+  max-height: min(260px, 36dvh);
+  overflow: auto;
+  scrollbar-width: thin;
+  background: var(--wash);
+  border-radius: 10px;
+}
+.rr .hc-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(246px, 100%), 1fr));
+  gap: 4px;
+  padding: 6px;
+}
+.rr .hc-fields label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  cursor: pointer;
+  padding: 9px;
+  border-radius: 7px;
+  transition: background 140ms;
+}
+.rr .hc-fields label:hover {
+  background: var(--soft);
+}
+.rr .hc-fields label:has(input:checked) {
+  background: var(--select);
+  color: var(--ink);
+}
+.rr .hc-fields label:has(input:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+.rr .hc-fields label span {
+  flex: 1;
+  font-size: 13px;
+}
+.rr .hc-fields label small {
+  text-align: right;
+  max-width: 45%;
+}
+.rr .hc-next {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rr .hc-next svg {
+  flex-shrink: 0;
+  color: var(--ink);
+}
+.rr .hc-preview .ds-table th {
+  top: 0;
+}
+.rr .hc .hc-manifest {
+  position: sticky;
+  top: 16px;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--wash);
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+}
+.rr .hc .hc-manifest > .btn,
+.rr .hc .hc-projection .btn.primary {
+  min-height: 37px;
+}
+.rr .hc-manifest .hc-list {
+  min-height: 110px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.rr .hc-list {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+}
+.rr .hc-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  border-radius: 10px;
+  background: var(--paper);
+  padding: 13px;
+}
+.rr .hc-source .hc-item {
+  background: var(--wash);
+  padding: 17px;
+}
+.rr .hc .hc-alias {
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+.rr .hc-alias strong {
+  min-width: 0;
+}
+.rr .hc-alias small {
+  flex-shrink: 0;
+  color: var(--ink);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--select);
+}
+.rr .hc-alias .icon-btn {
+  margin-left: auto;
+}
+.rr .hc-item-actions {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.rr .hc-item-actions .btn {
+  margin-left: auto;
+  font-size: 12px;
+  min-height: 28px;
+  padding: 0 8px;
+}
+.rr .hc-item details {
+  min-width: 0;
+}
+.rr .hc-item summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 530;
+  padding: 6px 0;
+}
+.rr .hc-item details > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rr .hc-item details span {
+  padding: 2px 6px;
+  font-size: 12px;
+  background: var(--soft);
+  border-radius: 4px;
+}
+.rr .hc-budget,
+.rr .hc-facts {
+  display: grid;
+  gap: 6px;
+}
+.rr .hc-budget b {
+  font-weight: 570;
+  font-size: 12px;
+}
+.rr .hc-facts span {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+.rr .hc-facts b {
+  text-align: right;
+}
+.rr .hc-loading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: var(--wash);
+  border-radius: 9px;
+}
+.rr .hc-manifest .hc-loading {
+  background: var(--paper);
+}
+.rr .hc-loading span {
+  display: block;
+  color: var(--ink);
+}
+.rr .hc-loading [role='timer'] {
+  color: var(--ink);
+  font-weight: 550;
+}
+@container (max-width: 860px) {
+  .rr .hc-path {
+    display: grid;
+    gap: 10px;
+    padding-bottom: 0;
+  }
+  .rr .hc-path .btn {
+    justify-self: end;
+  }
+  .rr .hc-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .rr .hc .hc-manifest {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .rr .hc-manifest .hc-list {
+    max-height: 50dvh;
+  }
+}
+@container (max-width: 600px) {
+  .rr .hc-path ol {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .rr .hc-path li:not(:last-child)::after {
+    display: none;
+  }
+  .rr .hc-path li div {
+    flex: 1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+  .rr .hc-path li small {
+    text-align: right;
+  }
+  .rr .hc-path li {
+    position: relative;
+  }
+  .rr .hc-path li + li::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    left: 8px;
+    height: 9px;
+    border-left: 1px dotted var(--muted);
+  }
+}
+@container (max-width: 535px) {
+  .rr .hc .ds-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rr .hc .hc-field-tools b {
+    width: 100%;
+  }
+  .rr .hc .hc-manifest {
+    padding: 16px;
+  }
+}
+@media (max-width: 620px) {
+  .rr .ds-entry.hc-entry {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rr .hc-path li,
+  .rr .hc-item,
+  .rr .hc-preview,
+  .rr .hc-next,
+  .rr .hc-item details > div,
+  .rr .hc-projection {
+    animation: ds-arrive 220ms var(--ease) backwards;
+  }
+  .rr .hc-path li:nth-child(2) {
+    animation-delay: 65ms;
+  }
+  .rr .hc-path li:nth-child(3) {
+    animation-delay: 130ms;
+  }
+  .rr .hc-path li:nth-child(4) {
+    animation-delay: 195ms;
+  }
+  .rr .hc-loading .spin {
+    animation: hc-spin 1s linear infinite;
+  }
+}
+@keyframes hc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

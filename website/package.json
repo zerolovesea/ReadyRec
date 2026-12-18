@@ -1,0 +1,14 @@
+{
+  "name": "readyrec-website",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "pack:html": "node scripts/pack.cjs",
+    "check": "node scripts/build.cjs --check && node --check public/signal.js && node --check public/motion.js && node scripts/check.cjs",
+    "pages": "npm run build && npm run check && node scripts/pages.cjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/instrument-sans": "5.3.1",
+    "lucide-static": "1.91.0"
+  }
+}

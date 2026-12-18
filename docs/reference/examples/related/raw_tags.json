@@ -1,0 +1,34 @@
+{
+  "import_id": "imp_groups",
+  "mapping": {
+    "item_id": "资源编号",
+    "availability": {"column": "上线", "active": "是", "inactive": "否"},
+    "features": [
+      {
+        "key": "topics",
+        "column": "运营分组",
+        "kind": "tags",
+        "extract": {
+          "mode": "split",
+          "separators": ["，", "｜", ";"],
+          "leaf_after": ">",
+          "dictionary": {
+            "钢琴": "钢琴",
+            "钢琴曲": "钢琴",
+            "助眠": "助眠",
+            "睡前": "助眠",
+            "未分类": null
+          },
+          "on_unmapped": "review"
+        }
+      }
+    ]
+  },
+  "observed_at": "2026-12-15T01:00:00Z",
+  "valid_until": "2026-12-22T01:00:00Z",
+  "strategy": {
+    "recall": [{"feature": "topics"}],
+    "merge": "priority",
+    "max_per_group": null
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/*
+!dist/.keep
+src/api/v[12].ts
+output/
+.playwright-cli/
+src/api/check*.js
+src/api/check*.d.ts

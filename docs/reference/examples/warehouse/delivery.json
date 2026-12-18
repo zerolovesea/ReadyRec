@@ -1,0 +1,5 @@
+{
+  "sink_id":"detail_hive","mode":"replace_partition","by":"item",
+  "scene":"default","top_k":3,"business_date":"2026-12-14",
+  "build_id":"b_14","expected_generation":1
+}

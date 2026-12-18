@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "database": "tmp",
+      "prefix": "sample_readyrec_retail_",
+      "columns": ["buyer_id", "sku_id", "units", "unit_price", "event_time", "batch_day", "department"],
+      "preview": true,
+      "materialize": true,
+      "train": true
+    }
+  ]
+}

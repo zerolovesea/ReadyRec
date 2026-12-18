@@ -1,0 +1,5 @@
+[
+  {"name":"next_mlp","version":1,"params":{}},
+  {"name":"next_mlp","version":1,"params":{"hidden":[96,48],"activation":"gelu","dropout":0.1}},
+  {"name":"next_dot","version":1,"params":{"dim":64}}
+]

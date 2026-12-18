@@ -1,0 +1,2789 @@
+openapi: 3.1.1
+info:
+  title: ReadyRec 课程批处理
+  version: 0.16.0
+security:
+- AdminToken: []
+paths:
+  /v2/datasets:
+    post:
+      operationId: createDataset
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      responses:
+        '202':
+          description: Dataset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Prepare'
+  /v2/datasets/{id}:
+    get:
+      operationId: readDataset
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      responses:
+        '200':
+          description: Dataset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v2/datasets/{id}/cancel:
+    post:
+      operationId: cancelDataset
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      responses:
+        '200':
+          description: Dataset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v2/models:
+    post:
+      operationId: createModel
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      responses:
+        '202':
+          description: Model
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Fit'
+  /v2/models/{id}:
+    get:
+      operationId: readModel
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      responses:
+        '200':
+          description: Model
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v2/models/{id}/cancel:
+    post:
+      operationId: cancelModel
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      responses:
+        '200':
+          description: Model
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v2/predictions:
+    post:
+      operationId: createBuild
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      responses:
+        '202':
+          description: Build
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Build'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Predict'
+  /v2/builds/{id}:
+    get:
+      operationId: readBuild
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      responses:
+        '200':
+          description: Build
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Build'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v2/builds/{id}/cancel:
+    post:
+      operationId: cancelBuild
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      responses:
+        '200':
+          description: Build
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Build'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v2/deliveries:
+    post:
+      operationId: createDelivery
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      responses:
+        '202':
+          description: Delivery
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliverySpec'
+  /v2/deliveries/{id}:
+    get:
+      operationId: readDelivery
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      responses:
+        '200':
+          description: Delivery
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v2/deliveries/{id}/preview:
+    get:
+      operationId: previewHive
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      responses:
+        '200':
+          description: HivePreview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HivePreview'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: 只读复核当前代次已签收的 Hive 分区，返回固定 SQL 和最多十行结果。
+  /v2/models/{id}/approval:
+    put:
+      operationId: reviewModel
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      responses:
+        '200':
+          description: Model
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+  /v2/workspace:
+    get:
+      operationId: workspace
+      parameters: []
+      responses:
+        '200':
+          description: Workspace
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v2/live:
+    put:
+      operationId: changeLive
+      parameters: []
+      responses:
+        '200':
+          description: Live
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Live'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeLive'
+  /v2/blocks:
+    put:
+      operationId: changeBlocks
+      parameters: []
+      responses:
+        '200':
+          description: Live
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Live'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Block'
+      description: Spark 仅接受主体撤回或重新授权。首次撤回要求主体存在于当前受信的主体、历史或行为表。撤回使旧数据、模型、名单和交付失效，保留可查证回执。重新授权只对之后采集的数据生效。代次过期返回
+        409，同一代次重复确认相同状态不推进代次。主体未知或操作越权返回 403。
+  /v2/previews:
+    post:
+      operationId: preview
+      parameters: []
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/List'
+        default:
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preview'
+components:
+  securitySchemes:
+    AdminToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Plan_time:
+      type: string
+      format: date-time
+    Plan_model_ref:
+      description: 由所在字段决定召回或排序用途。实现、任务数与参数必须再经受信目录校验
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - version
+      - params
+      properties:
+        name:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,31}$
+        version:
+          type: integer
+          minimum: 1
+        params:
+          type: object
+          maxProperties: 32
+    Plan_scene:
+      type: object
+      additionalProperties: false
+      required:
+      - recall
+      - ranker
+      - utility
+      - fallback
+      - pool_size
+      properties:
+        recall:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/Plan_model_ref'
+            - enum:
+              - popular
+              - content
+              - transition_count
+              - item_cf
+              - bpr_mf
+              - two_tower
+              - gru
+              - sasrec
+              - recbole_gru4rec
+              - recbole_sasrec
+              - recbole_bert4rec
+              - hier_gru
+              - semantic_id
+        recall_limits:
+          description: 逐路截断，位置与 recall 对齐。省略时各路使用 pool_size
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            type: integer
+            minimum: 1
+            maximum: 200
+        fallback_limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+        exclude_seen:
+          type: boolean
+          default: false
+        max_per_group:
+          type: integer
+          minimum: 1
+          maximum: 20
+        ranker:
+          oneOf:
+          - $ref: '#/components/schemas/Plan_model_ref'
+          - enum:
+            - none
+            - lr
+            - fm
+            - lightgbm
+            - xgboost
+            - deepfm
+            - din
+            - shared_bottom
+            - mmoe
+            - ple
+        reranker:
+          enum:
+          - none
+          - llm_rerank
+          default: none
+        share_group:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,31}$
+        utility:
+          type: object
+          propertyNames:
+            enum:
+            - click
+            - study
+            - complete
+            - dismiss
+            - conversion
+          additionalProperties:
+            type: number
+            minimum: -10
+            maximum: 10
+        fallback:
+          enum:
+          - empty
+          - content
+          - popular
+        pool_size:
+          type: integer
+          minimum: 1
+          maximum: 200
+      allOf:
+      - if:
+          properties:
+            ranker:
+              const: none
+        then:
+          properties:
+            utility:
+              maxProperties: 0
+      - if:
+          properties:
+            ranker:
+              enum:
+              - lr
+              - fm
+              - lightgbm
+              - xgboost
+              - deepfm
+              - din
+        then:
+          properties:
+            utility:
+              minProperties: 1
+              maxProperties: 1
+      - if:
+          properties:
+            ranker:
+              enum:
+              - shared_bottom
+              - mmoe
+              - ple
+        then:
+          properties:
+            utility:
+              minProperties: 2
+    Plan:
+      title: ReadyRec 离线模型计划，不接受为 v1 构建请求
+      type: object
+      additionalProperties: false
+      required:
+      - format
+      - dataset_id
+      - history
+      - split
+      - tasks
+      - scenes
+      - delivery
+      - seed
+      properties:
+        format:
+          const: 2
+        dataset_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        seed:
+          type: integer
+          minimum: 0
+        delivery:
+          enum:
+          - batch
+          - local_online
+        history:
+          type: object
+          additionalProperties: false
+          required:
+          - scope
+          - max_sessions
+          - max_items
+          - gap_minutes
+          properties:
+            scope:
+              enum:
+              - session
+              - subject
+            max_sessions:
+              type: integer
+              minimum: 1
+              maximum: 20
+            max_items:
+              type: integer
+              minimum: 1
+              maximum: 200
+            gap_minutes:
+              type: integer
+              minimum: 1
+              maximum: 1440
+          if:
+            properties:
+              scope:
+                const: session
+          then:
+            properties:
+              max_sessions:
+                const: 1
+        split:
+          type: object
+          additionalProperties: false
+          required:
+          - train_end
+          - valid_end
+          - test_end
+          - complete_through
+          properties:
+            train_end:
+              $ref: '#/components/schemas/Plan_time'
+            valid_end:
+              $ref: '#/components/schemas/Plan_time'
+            test_end:
+              $ref: '#/components/schemas/Plan_time'
+            complete_through:
+              $ref: '#/components/schemas/Plan_time'
+        tasks:
+          type: object
+          maxProperties: 4
+          propertyNames:
+            enum:
+            - click
+            - study
+            - complete
+            - dismiss
+            - conversion
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required:
+            - window_s
+            - loss_weight
+            properties:
+              window_s:
+                type: integer
+                minimum: 1
+              loss_weight:
+                type: number
+                exclusiveMinimum: 0
+        scenes:
+          type: object
+          minProperties: 1
+          maxProperties: 4
+          propertyNames:
+            pattern: ^[a-z][a-z0-9_]{0,31}$
+          additionalProperties:
+            $ref: '#/components/schemas/Plan_scene'
+    Prepare:
+      type: object
+      additionalProperties: false
+      required:
+      - source
+      - features
+      - samples
+      - execution
+      properties:
+        source:
+          type: object
+          additionalProperties: false
+          required:
+          - driver
+          - relations
+          - window_days
+          - as_of
+          - batch_id
+          - valid_until
+          - domain
+          - entity
+          - event_key
+          - evidence
+          - grant_ref
+          - watermark_ref
+          properties:
+            driver:
+              type: string
+              enum:
+              - spark_sql
+              - hive
+              - hdfs
+              - local
+            relations:
+              type: object
+              additionalProperties: false
+              required:
+              - subjects
+              - catalog
+              - interactions
+              properties:
+                subjects:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - id
+                  - tags
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    id:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    tags:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                catalog:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - id
+                  - tags
+                  - group
+                  - state
+                  - active
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    id:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    tags:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    group:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    state:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    active:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                interactions:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - id
+                  - subject
+                  - item
+                  - action
+                  - time
+                  - scene
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    id:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    subject:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    item:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    action:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    time:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    session:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    scene:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    available_at:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                bindings:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - number
+                  - subject
+                  - instance
+                  - start
+                  - stop
+                  - known
+                  - revision
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    number:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    subject:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    instance:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    start:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    stop:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    known:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    revision:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                signals:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - entity
+                  - feature
+                  - start
+                  - known
+                  - revision
+                  - value
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    entity:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    feature:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    start:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    stop:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    known:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    revision:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    value:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                catalog_history:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - item
+                  - start
+                  - stop
+                  - known
+                  - revision
+                  - state
+                  - tags
+                  - group
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    item:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    start:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    stop:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    known:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    revision:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    state:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    tags:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    group:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                subject_history:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - subject
+                  - start
+                  - stop
+                  - known
+                  - revision
+                  - tags
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    subject:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    start:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    stop:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    known:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    revision:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    tags:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+            window_days:
+              type: integer
+              minimum: 1
+              maximum: 3650
+            as_of:
+              type: string
+              format: date-time
+            batch_id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              pattern: ^[a-zA-Z0-9_.-]+$
+            valid_until:
+              type: string
+              format: date-time
+            domain:
+              type: string
+              minLength: 1
+              maxLength: 128
+              pattern: ^[a-zA-Z0-9_.-]+$
+            entity:
+              type: string
+              enum:
+              - subject
+              - number_instance
+            event_key:
+              type: string
+              enum:
+              - subject
+              - number
+            evidence:
+              type: string
+              enum:
+              - historical
+              - snapshot
+              - fixture
+            grant_ref:
+              type: string
+              minLength: 1
+              maxLength: 128
+              pattern: ^[a-zA-Z0-9_.-]+$
+            watermark_ref:
+              type: string
+              minLength: 1
+              maxLength: 128
+              pattern: ^[a-zA-Z0-9_.-]+$
+        features:
+          type: array
+          items:
+            oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+              - name
+              - op
+              - source
+              - column
+              - separator
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[a-zA-Z0-9_.-]+$
+                op:
+                  type: string
+                  enum:
+                  - split_set
+                source:
+                  type: string
+                  enum:
+                  - subjects
+                  - catalog
+                column:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                separator:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+            - type: object
+              additionalProperties: false
+              required:
+              - name
+              - op
+              - source
+              - by
+              - action
+              - days
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[a-zA-Z0-9_.-]+$
+                op:
+                  type: string
+                  enum:
+                  - count
+                source:
+                  type: string
+                  enum:
+                  - interactions
+                by:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 128
+                  minItems: 1
+                  maxItems: 3
+                action:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                days:
+                  type: integer
+                  minimum: 1
+                  maximum: 3650
+            - type: object
+              additionalProperties: false
+              required:
+              - name
+              - op
+              - source
+              - by
+              - action
+              - days
+              - column
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[a-zA-Z0-9_.-]+$
+                op:
+                  type: string
+                  enum:
+                  - count_distinct
+                source:
+                  type: string
+                  enum:
+                  - interactions
+                by:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 128
+                  minItems: 1
+                  maxItems: 3
+                action:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                days:
+                  type: integer
+                  minimum: 1
+                  maximum: 3650
+                column:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+            - type: object
+              additionalProperties: false
+              required:
+              - name
+              - op
+              - source
+              - by
+              - column
+              - time
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[a-zA-Z0-9_.-]+$
+                op:
+                  type: string
+                  enum:
+                  - sequence
+                source:
+                  type: string
+                  enum:
+                  - interactions
+                by:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 128
+                  minItems: 1
+                  maxItems: 3
+                column:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                time:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+            - type: object
+              additionalProperties: false
+              required:
+              - name
+              - op
+              - inputs
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[a-zA-Z0-9_.-]+$
+                op:
+                  type: string
+                  enum:
+                  - jaccard
+                inputs:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 128
+                    pattern: ^[a-zA-Z0-9_.-]+$
+                  minItems: 2
+                  maxItems: 2
+            - type: object
+              additionalProperties: false
+              required:
+              - name
+              - op
+              - source
+              - feature
+              - mode
+              - ttl_s
+              - missing
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[a-zA-Z0-9_.-]+$
+                op:
+                  type: string
+                  enum:
+                  - as_of
+                source:
+                  type: string
+                  enum:
+                  - signals
+                feature:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[a-zA-Z0-9_.-]+$
+                mode:
+                  type: string
+                  enum:
+                  - state
+                  - latest
+                  - exact
+                ttl_s:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                missing:
+                  type: string
+                  enum:
+                  - mask
+                  - fail
+          minItems: 1
+          maxItems: 256
+        samples:
+          type: object
+          additionalProperties: false
+          required:
+          - positive
+          - dedup
+          - keep
+          - anchor
+          - history_scenes
+          - exclude_scenes
+          properties:
+            positive:
+              type: array
+              items:
+                type: string
+                minLength: 1
+                maxLength: 128
+              minItems: 1
+              maxItems: 8
+              uniqueItems: true
+            dedup:
+              type: array
+              items:
+                type: string
+                minLength: 1
+                maxLength: 128
+              minItems: 3
+              maxItems: 3
+            keep:
+              type: string
+              enum:
+              - first
+            anchor:
+              type: string
+              enum:
+              - window_start
+            history_scenes:
+              type: array
+              items:
+                type: string
+                pattern: ^[a-z][a-z0-9_]{0,31}$
+              minItems: 1
+              maxItems: 4
+              uniqueItems: true
+            exclude_scenes:
+              type: array
+              items:
+                type: string
+                pattern: ^[a-z][a-z0-9_]{0,31}$
+              minItems: 1
+              maxItems: 4
+              uniqueItems: true
+        execution:
+          type: object
+          additionalProperties: false
+          required:
+          - features
+          - fit
+          - score
+          - buckets
+          - budget_ref
+          properties:
+            features:
+              type: string
+              enum:
+              - go
+              - spark
+            fit:
+              type: string
+              enum:
+              - go
+              - spark
+              - native
+              - ai
+            score:
+              type: string
+              enum:
+              - go
+              - spark
+              - ai
+              - native
+            buckets:
+              type: integer
+              minimum: 1
+              maximum: 65536
+            budget_ref:
+              type: string
+              minLength: 1
+              maxLength: 128
+              pattern: ^[a-zA-Z0-9_.-]+$
+    DeliverySpec:
+      type: object
+      additionalProperties: false
+      required:
+      - sink_id
+      - mode
+      - by
+      - scene
+      - top_k
+      - business_date
+      - build_id
+      - expected_generation
+      properties:
+        sink_id:
+          $ref: '#/components/schemas/Id'
+        mode:
+          $ref: '#/components/schemas/WriteMode'
+        by:
+          enum:
+          - item
+          - subject
+        scene:
+          $ref: '#/components/schemas/SceneName'
+        top_k:
+          $ref: '#/components/schemas/TopK'
+        business_date:
+          type: string
+          format: date
+        build_id:
+          $ref: '#/components/schemas/Id'
+        expected_generation:
+          $ref: '#/components/schemas/Generation'
+        hive_date_format:
+          enum:
+          - yyyyMMdd
+          - yyyy-MM-dd
+    Delivery:
+      type: object
+      additionalProperties: false
+      required:
+      - delivery_id
+      - spec
+      - status
+      properties:
+        delivery_id:
+          $ref: '#/components/schemas/Id'
+        spec:
+          $ref: '#/components/schemas/DeliverySpec'
+        status:
+          enum:
+          - pending
+          - staging
+          - committing
+          - unknown
+          - committed
+          - failed
+          - invalidated
+        row_count:
+          type: integer
+          minimum: 0
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        receipt:
+          type: string
+          minLength: 1
+        error_code:
+          type: string
+      allOf:
+      - if:
+          properties:
+            status:
+              enum:
+              - committing
+              - unknown
+              - committed
+        then:
+          required:
+          - row_count
+          - digest
+      - if:
+          properties:
+            status:
+              const: committed
+        then:
+          required:
+          - receipt
+    WriteMode:
+      enum:
+      - replace_partition
+      - append
+      - upsert
+    Generation:
+      type: integer
+      minimum: 0
+    SceneName:
+      type: string
+      pattern: ^[a-z][a-z0-9_]{0,31}$
+    TopK:
+      type: integer
+      minimum: 1
+      maximum: 20
+      default: 6
+    Id:
+      type: string
+      minLength: 1
+      maxLength: 128
+      pattern: ^[^\s\x00-\x1f\x7f](?:[^\x00-\x1f\x7f]*[^\s\x00-\x1f\x7f])?$
+    Live:
+      type: object
+      additionalProperties: false
+      required:
+      - enabled
+      - generation
+      - active_id
+      - previous_id
+      - catalog_id
+      - valid_until
+      properties:
+        enabled:
+          type: boolean
+        generation:
+          $ref: '#/components/schemas/Generation'
+        active_id:
+          $ref: '#/components/schemas/NullableId'
+        previous_id:
+          $ref: '#/components/schemas/NullableId'
+        catalog_id:
+          $ref: '#/components/schemas/NullableId'
+        valid_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        projection_invalidated:
+          type: boolean
+          description: Spark 工作区整批失效时为 true。需更换合规输入并重新训练、审批及发布。
+    NullableId:
+      oneOf:
+      - $ref: '#/components/schemas/Id'
+      - type: 'null'
+    Column:
+      type: string
+      minLength: 1
+      maxLength: 256
+    FeatureKey:
+      type: string
+      pattern: ^[a-z][a-z0-9_]{0,31}$
+      description: 由界面生成的稳定键。列重命名经确认后沿用原键。服务端按键验重
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - issues
+      properties:
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+          examples:
+          - CATALOG_REQUIRED
+          - INVALID_RECIPE
+          - JOIN_NOT_UNIQUE
+          - BUDGET_EXCEEDED
+          - SCHEMA_CHANGED
+          - BUSY
+          - STALE_GENERATION
+          - INVALID_MAPPING
+          - DUPLICATE_ID
+          - EXPIRED
+          - UNKNOWN_FEATURE
+          - FEATURE_TYPE_MISMATCH
+          - INVALID_FEATURE_VALUE
+          - TAG_REVIEW_REQUIRED
+          - VECTOR_BUDGET_EXCEEDED
+          - TRAINING_UNAVAILABLE
+          - EVENTS_REQUIRED
+          - INSUFFICIENT_PAIRS
+          - TRAINING_FAILED
+          - INVALID_ARTIFACT
+          - MODEL_UNAVAILABLE
+          - INVALID_MODEL_SPEC
+          - INVALID_MODEL_PARAMS
+          - MODEL_SIGNATURE_MISMATCH
+          - RETRAIN_REQUIRED
+        message:
+          type: string
+          minLength: 1
+        issue_count:
+          type: integer
+          minimum: 0
+          description: 校验失败时返回实际问题总数
+        issues:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - fix
+            properties:
+              input:
+                $ref: '#/components/schemas/FeatureKey'
+              step:
+                $ref: '#/components/schemas/FeatureKey'
+              scene:
+                $ref: '#/components/schemas/SceneName'
+              row:
+                type: integer
+                minimum: 1
+              column:
+                $ref: '#/components/schemas/Column'
+              fix:
+                type: string
+                minLength: 1
+    ChangeLive:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - action
+        - build_id
+        - expected_generation
+        - confirmed_catalog_digest
+        properties:
+          action:
+            type: string
+            const: publish
+          confirmed_catalog_digest:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+            description: 人工确认完整目录时回传已审核的摘要
+          build_id:
+            $ref: '#/components/schemas/Id'
+          expected_generation:
+            $ref: '#/components/schemas/Generation'
+      - type: object
+        additionalProperties: false
+        required:
+        - action
+        - expected_generation
+        properties:
+          action:
+            type: string
+            enum:
+            - rollback
+            - disable
+            - resume
+          expected_generation:
+            $ref: '#/components/schemas/Generation'
+    Block:
+      type: object
+      additionalProperties: false
+      required:
+      - blocked
+      - expected_generation
+      oneOf:
+      - required:
+        - item_id
+        properties:
+          scope:
+            const: item
+          subject_id: false
+      - required:
+        - subject_id
+        - scope
+        properties:
+          scope:
+            const: subject
+          item_id: false
+      properties:
+        scope:
+          type: string
+          enum:
+          - item
+          - subject
+          default: item
+        subject_id:
+          $ref: '#/components/schemas/Id'
+        item_id:
+          $ref: '#/components/schemas/Id'
+        blocked:
+          type: boolean
+        expected_generation:
+          $ref: '#/components/schemas/Generation'
+    Fit:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - plan
+      - training_cutoff
+      properties:
+        kind:
+          type: string
+          enum:
+          - experiment
+          - production
+        plan:
+          $ref: '#/components/schemas/Plan'
+        evaluation_k:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 20
+        training_cutoff:
+          type: string
+          format: date-time
+        baseline_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+      allOf:
+      - if:
+          properties:
+            kind:
+              const: experiment
+        then:
+          not:
+            required:
+            - baseline_id
+    Predict:
+      type: object
+      additionalProperties: false
+      required:
+      - model_id
+      - dataset_id
+      - as_of
+      - scenes
+      - top_k
+      properties:
+        model_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        dataset_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        as_of:
+          type: string
+          format: date-time
+        scenes:
+          type: array
+          items:
+            type: string
+            pattern: ^[a-z][a-z0-9_]{0,31}$
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 20
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+      - action
+      - digest
+      - expected_generation
+      properties:
+        action:
+          type: string
+          enum:
+          - approve
+          - revoke
+        digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        expected_generation:
+          $ref: '#/components/schemas/Generation'
+    Preview:
+      type: object
+      additionalProperties: false
+      required:
+      - build_id
+      - scene
+      - subject_id
+      - top_k
+      properties:
+        build_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        scene:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,31}$
+        subject_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 20
+    List:
+      type: object
+      additionalProperties: false
+      required:
+      - build_id
+      - items
+      - reasons
+      properties:
+        build_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - item_id
+            - rank
+            - reason
+            properties:
+              item_id:
+                type: string
+                minLength: 1
+                maxLength: 128
+              rank:
+                type: integer
+                minimum: 1
+                maximum: 20
+              reason:
+                type: string
+                enum:
+                - ITEM_CF
+                - INTEREST_MATCH
+                - POPULAR
+                - PERSONALIZED
+          minItems: 0
+          maxItems: 20
+        reasons:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          minItems: 0
+          maxItems: 256
+    Coverage:
+      type: object
+      additionalProperties: false
+      required:
+      - scene
+      - processed
+      - nonempty
+      - empty
+      - short
+      - cold
+      - rows
+      properties:
+        scene:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,31}$
+        processed:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        nonempty:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        empty:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        short:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        cold:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        rows:
+          type: integer
+          minimum: 0
+    Strategy:
+      type: object
+      additionalProperties: false
+      required:
+      - algorithm
+      - top_k
+      - max_sessions
+      - max_items
+      - max_per_group
+      - pool_size
+      - cf_limit
+      - content_limit
+      - fallback_limit
+      properties:
+        algorithm:
+          type: string
+          enum:
+          - hybrid
+          - item_cf
+          - content
+          - popular
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 20
+        max_sessions:
+          type: integer
+          minimum: 1
+          maximum: 5
+        max_items:
+          type: integer
+          minimum: 1
+          maximum: 20
+        max_per_group:
+          type: integer
+          minimum: 1
+          maximum: 20
+        pool_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        cf_limit:
+          type: integer
+          minimum: 0
+          maximum: 100
+        content_limit:
+          type: integer
+          minimum: 0
+          maximum: 50
+        fallback_limit:
+          type: integer
+          minimum: 1
+          maximum: 30
+    Dataset:
+      type: object
+      additionalProperties: false
+      required:
+      - dataset_id
+      - status
+      - stage
+      - progress
+      properties:
+        dataset_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        status:
+          type: string
+          enum:
+          - running
+          - ready
+          - failed
+          - cancelled
+          - invalidated
+        stage:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        error:
+          $ref: '#/components/schemas/Error'
+        digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        feature_digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        source:
+          type: object
+          additionalProperties: false
+          required:
+          - driver
+          - relations
+          - window_days
+          - as_of
+          - batch_id
+          - valid_until
+          - domain
+          - entity
+          - event_key
+          - evidence
+          - grant_ref
+          - watermark_ref
+          properties:
+            driver:
+              type: string
+              enum:
+              - spark_sql
+              - hive
+              - hdfs
+              - local
+            relations:
+              type: object
+              additionalProperties: false
+              required:
+              - subjects
+              - catalog
+              - interactions
+              properties:
+                subjects:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - id
+                  - tags
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    id:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    tags:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                catalog:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - id
+                  - tags
+                  - group
+                  - state
+                  - active
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    id:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    tags:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    group:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    state:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    active:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                interactions:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - id
+                  - subject
+                  - item
+                  - action
+                  - time
+                  - scene
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    id:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    subject:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    item:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    action:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    time:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    session:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    scene:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    available_at:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                bindings:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - number
+                  - subject
+                  - instance
+                  - start
+                  - stop
+                  - known
+                  - revision
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    number:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    subject:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    instance:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    start:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    stop:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    known:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    revision:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                signals:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - entity
+                  - feature
+                  - start
+                  - known
+                  - revision
+                  - value
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    entity:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    feature:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    start:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    stop:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    known:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    revision:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    value:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                catalog_history:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - item
+                  - start
+                  - stop
+                  - known
+                  - revision
+                  - state
+                  - tags
+                  - group
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    item:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    start:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    stop:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    known:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    revision:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    state:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    tags:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    group:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                subject_history:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - table
+                  - subject
+                  - start
+                  - stop
+                  - known
+                  - revision
+                  - tags
+                  properties:
+                    table:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    subject:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    start:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    stop:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    known:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    revision:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    tags:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+            window_days:
+              type: integer
+              minimum: 1
+              maximum: 3650
+            as_of:
+              type: string
+              format: date-time
+            batch_id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              pattern: ^[a-zA-Z0-9_.-]+$
+            valid_until:
+              type: string
+              format: date-time
+            domain:
+              type: string
+              minLength: 1
+              maxLength: 128
+              pattern: ^[a-zA-Z0-9_.-]+$
+            entity:
+              type: string
+              enum:
+              - subject
+              - number_instance
+            event_key:
+              type: string
+              enum:
+              - subject
+              - number
+            evidence:
+              type: string
+              enum:
+              - historical
+              - snapshot
+              - fixture
+            grant_ref:
+              type: string
+              minLength: 1
+              maxLength: 128
+              pattern: ^[a-zA-Z0-9_.-]+$
+            watermark_ref:
+              type: string
+              minLength: 1
+              maxLength: 128
+              pattern: ^[a-zA-Z0-9_.-]+$
+        issues:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          minItems: 0
+          maxItems: 256
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+      allOf:
+      - if:
+          properties:
+            status:
+              const: ready
+        then:
+          required:
+          - digest
+          - feature_digest
+          - counts
+          - source
+          properties:
+            progress:
+              const: 100
+      - if:
+          properties:
+            status:
+              const: failed
+        then:
+          required:
+          - error
+        else:
+          not:
+            required:
+            - error
+    Model:
+      type: object
+      additionalProperties: false
+      required:
+      - model_id
+      - status
+      - stage
+      - progress
+      properties:
+        model_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        status:
+          type: string
+          enum:
+          - running
+          - ready
+          - failed
+          - cancelled
+          - invalidated
+        stage:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        error:
+          $ref: '#/components/schemas/Error'
+        strategy:
+          $ref: '#/components/schemas/Strategy'
+        dataset_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        approval:
+          type: string
+          enum:
+          - pending
+          - approved
+          - revoked
+        kind:
+          type: string
+          enum:
+          - experiment
+          - production
+        digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        training_cutoff:
+          type: string
+          format: date-time
+        baseline_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        training_digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        feature_digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        artifact_counts:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+        report:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required:
+            - eligible
+            - unreachable
+            - unknown
+            - immature
+            - ambiguous
+            - without_target
+            - metrics
+            properties:
+              eligible:
+                type: integer
+                minimum: 0
+                maximum: 2147483647
+              unreachable:
+                type: integer
+                minimum: 0
+                maximum: 2147483647
+              unknown:
+                type: integer
+                minimum: 0
+                maximum: 2147483647
+              immature:
+                type: integer
+                minimum: 0
+                maximum: 2147483647
+              ambiguous:
+                type: integer
+                minimum: 0
+                maximum: 2147483647
+              without_target:
+                type: integer
+                minimum: 0
+                maximum: 2147483647
+              metrics:
+                type: object
+                additionalProperties:
+                  type: number
+      allOf:
+      - if:
+          properties:
+            status:
+              const: ready
+        then:
+          required:
+          - dataset_id
+          - kind
+          - approval
+          - digest
+          - training_cutoff
+          - training_digest
+          - feature_digest
+          - report
+          properties:
+            progress:
+              const: 100
+      - if:
+          properties:
+            status:
+              const: failed
+        then:
+          required:
+          - error
+        else:
+          not:
+            required:
+            - error
+    Build:
+      type: object
+      additionalProperties: false
+      required:
+      - build_id
+      - status
+      - stage
+      - progress
+      properties:
+        build_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        status:
+          type: string
+          enum:
+          - running
+          - ready
+          - failed
+          - cancelled
+          - invalidated
+        stage:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        error:
+          $ref: '#/components/schemas/Error'
+        strategy:
+          $ref: '#/components/schemas/Strategy'
+        dataset_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        model_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        catalog_digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        catalog_complete:
+          type: boolean
+        coverage:
+          type: array
+          items:
+            $ref: '#/components/schemas/Coverage'
+          minItems: 1
+          maxItems: 4
+        failed_buckets:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 2147483647
+          minItems: 0
+          maxItems: 65536
+      allOf:
+      - if:
+          properties:
+            status:
+              const: ready
+        then:
+          required:
+          - dataset_id
+          - model_id
+          - catalog_digest
+          - catalog_complete
+          - coverage
+          properties:
+            progress:
+              const: 100
+      - if:
+          properties:
+            status:
+              const: failed
+        then:
+          required:
+          - error
+        else:
+          not:
+            required:
+            - error
+    HiveTarget:
+      type: object
+      additionalProperties: false
+      required:
+      - sink_id
+      - database
+      - table
+      - columns
+      - partitions
+      - date_formats
+      - max_k
+      properties:
+        sink_id:
+          $ref: '#/components/schemas/Id'
+        database:
+          $ref: '#/components/schemas/Id'
+        table:
+          $ref: '#/components/schemas/Id'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          minItems: 7
+          maxItems: 7
+          uniqueItems: true
+          description: 依次映射 query_key、item_id、rank、reason、build_id、generation、valid_until
+        partitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          minItems: 3
+          maxItems: 3
+          uniqueItems: true
+          description: 依次映射业务日、场景、交付号
+        date_formats:
+          type: array
+          items:
+            type: string
+            enum:
+            - yyyyMMdd
+            - yyyy-MM-dd
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+        max_k:
+          $ref: '#/components/schemas/TopK'
+    HivePreview:
+      type: object
+      additionalProperties: false
+      required:
+      - delivery_id
+      - row_count
+      - sql
+      - rows
+      properties:
+        delivery_id:
+          $ref: '#/components/schemas/Id'
+        row_count:
+          type: integer
+          minimum: 1
+        sql:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        rows:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+              maxLength: 1024
+            minItems: 7
+            maxItems: 7
+          minItems: 1
+          maxItems: 10
+    SparkWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - prepare
+      - plan
+      - sink_id
+      - purpose
+      - queue
+      - business_date
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        prepare:
+          $ref: '#/components/schemas/Prepare'
+        plan:
+          $ref: '#/components/schemas/Plan'
+        sink_id:
+          $ref: '#/components/schemas/Id'
+        purpose:
+          type: string
+          enum:
+          - recommendation
+          - public_replay
+        queue:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[a-zA-Z0-9_.-]+$
+        business_date:
+          type: string
+          format: date
+        hive_targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/HiveTarget'
+          minItems: 0
+          maxItems: 256
+    Workspace:
+      type: object
+      additionalProperties: false
+      required:
+      - live
+      - publishable_id
+      - pending_delivery_ids
+      - recent_deliveries
+      - recent_jobs
+      properties:
+        spark:
+          $ref: '#/components/schemas/SparkWorkspace'
+        live:
+          $ref: '#/components/schemas/Live'
+        publishable_id:
+          $ref: '#/components/schemas/NullableId'
+        pending_delivery_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[a-zA-Z0-9_.-]+$
+          minItems: 0
+          maxItems: 1024
+        recent_deliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Delivery'
+          minItems: 0
+          maxItems: 20
+        recent_jobs:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - kind
+            - id
+            - status
+            properties:
+              kind:
+                type: string
+                enum:
+                - datasets
+                - models
+                - builds
+              id:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[a-zA-Z0-9_.-]+$
+              status:
+                type: string
+                enum:
+                - running
+                - ready
+                - failed
+                - cancelled
+                - invalidated
+          minItems: 0
+          maxItems: 20

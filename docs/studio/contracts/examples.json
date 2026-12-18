@@ -1,0 +1,4 @@
+{
+ "Flow":{"valid":{"kind":"data","nodes":[{"id":"ratings","kind":"table"}],"edges":[]},"invalid":{"kind":"data","nodes":[],"edges":[]}},
+ "Manifest":{"valid":{"id":"s1","sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","rows":1},"invalid":{"id":"s1","sha256":"abc","rows":-1}}
+}

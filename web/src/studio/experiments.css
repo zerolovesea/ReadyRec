@@ -1,0 +1,448 @@
+.rr .ex .side-title small {
+  background: var(--soft);
+  padding: 0 5px;
+  border-radius: 4px;
+  color: var(--ink);
+}
+.ex-tools {
+  display: grid;
+  gap: 10px;
+  margin: 0 12px 12px;
+}
+.ex-modes {
+  display: flex;
+  background: var(--soft);
+  padding: 2px;
+  border-radius: 6px;
+}
+.rr .ex-modes .btn {
+  flex: 1;
+  min-height: 28px;
+  color: var(--muted);
+}
+.rr .ex-modes .on {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #0002;
+}
+.rr .ex-tools .row button {
+  background: var(--soft);
+}
+.rr .ex-tools .row button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--select);
+}
+.ex-search {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: 1;
+  min-width: 125px;
+}
+.rr .ex-search svg {
+  position: absolute;
+  left: 9px;
+  stroke-width: 1.6;
+  width: 15px;
+  color: var(--muted);
+}
+.rr .ex-search input:not([type='checkbox']) {
+  width: 100%;
+  padding-left: 30px;
+}
+.rr .ex-head,
+.rr .ex-row {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  white-space: nowrap;
+  gap: 2px;
+  padding: 0 6px;
+}
+.rr .ex-head {
+  background: var(--wash);
+  font-size: 12px;
+}
+.rr .ex-head input {
+  margin: 0 5px;
+}
+.rr .ex-row {
+  user-select: none;
+  transition: background 160ms ease-out;
+}
+.rr .ex-row:hover,
+.rr .ex-row.picked {
+  background: var(--wash);
+}
+.rr .ex-row.sel {
+  background: var(--select);
+}
+.rr .ex-row .icon-btn,
+.rr .ex-head .icon-btn {
+  color: var(--blue);
+  min-width: 24px;
+}
+.ex-row .icon-btn svg,
+.ex-head .icon-btn svg {
+  width: 15px;
+}
+.rr .ex-pick {
+  width: 24px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  flex-shrink: 0;
+}
+.ex-pick i {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 36%, var(--line));
+  border-radius: 4px;
+  background: var(--paper);
+  transition:
+    background 140ms,
+    border-color 140ms,
+    box-shadow 140ms;
+}
+.ex-pick:hover i {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 11%, transparent);
+}
+.ex-row.sel .ex-pick i {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--paper);
+}
+.ex-pick svg {
+  height: 12px;
+  width: 12px;
+}
+.rr .ex-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
+  text-align: left;
+  height: 30px;
+  font-size: 12.5px;
+  padding: 0 3px;
+}
+.rr .ex-row .ex-name:hover {
+  background: transparent;
+}
+.ex-name span {
+  height: 12px;
+  width: 12px;
+  border-radius: 50%;
+  background: #c3c4c8;
+  flex-shrink: 0;
+}
+.ex-name i {
+  height: 6px;
+  width: 6px;
+  background: var(--good);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.rr .ex-row.off :is(.icon-btn, .ex-name) {
+  color: var(--muted);
+}
+.ex .rr-main {
+  container-type: inline-size;
+}
+.rr .ex-current {
+  padding: 12px 16px 4px;
+  overflow-wrap: anywhere;
+}
+.rr .ex-current strong::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.rr .ex-input {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  color: var(--muted);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.rr .ex-input:hover {
+  background: var(--select);
+  color: var(--ink);
+}
+.ex-body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+}
+.ex-group {
+  padding: 2px 16px 18px;
+}
+.ex-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 42px;
+  margin-left: -9px;
+}
+.ex-title > button[aria-expanded] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px;
+}
+.ex-title > button[draggable] {
+  cursor: grab;
+}
+.ex-grid {
+  display: grid;
+  gap: 14px;
+}
+.ex-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ex-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ex-grid.cols-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.metric-chart {
+  container-type: inline-size;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--paper);
+  height: clamp(214px, calc((100dvh - 228px) / 2), 368px);
+  padding: 14px 10px 9px;
+}
+.rr .metric-chart.detail-chart {
+  height: clamp(260px, 42vh, 480px);
+}
+.chart-title {
+  text-align: center;
+  line-height: 21px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 17px;
+}
+.rr .chart-title .icon-btn {
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  opacity: 0;
+}
+.metric-chart:is(:hover, :focus-within) .chart-title .icon-btn {
+  opacity: 1;
+}
+.chart-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1px 9px;
+  font-size: 11px;
+  padding: 7px 0;
+  min-height: 36px;
+}
+.chart-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+}
+.chart-legend > span::before {
+  content: '';
+  width: 11px;
+  height: 2px;
+  background: currentColor;
+}
+.plot-host {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.plot-host .uplot {
+  position: absolute;
+  inset: 0;
+}
+.plot-empty {
+  position: absolute;
+  inset: 50% 0 auto;
+  text-align: center;
+  color: var(--muted);
+}
+.plot-tip {
+  position: absolute;
+  z-index: 2;
+  background: var(--paper);
+  pointer-events: none;
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 20px #14233d12;
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 8px 10px;
+  top: 60px;
+  max-width: 95%;
+}
+.plot-tip .row {
+  gap: 6px;
+  line-height: 21px;
+}
+.ex-empty {
+  max-width: 420px;
+  width: calc(100% - 24px);
+  margin: 12vh auto;
+}
+.ex-table {
+  max-height: 29vh;
+  overflow: auto;
+}
+.ex-table th {
+  position: sticky;
+  top: 0;
+}
+.plot-directory {
+  position: sticky;
+  bottom: 44%;
+  margin-left: auto;
+  height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.rr .plot-directory button {
+  width: 26px;
+  height: 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  padding-right: 4px;
+  position: relative;
+}
+.rr .plot-directory button:hover {
+  background: transparent;
+}
+.plot-directory i {
+  display: block;
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--muted);
+  transform-origin: right;
+  transition: transform 200ms var(--ease);
+}
+.plot-directory button:hover i {
+  background: var(--blue);
+}
+.plot-directory span {
+  position: absolute;
+  right: 38px;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: var(--paper);
+  box-shadow: 0 4px 16px #11203315;
+}
+@container (max-width:756px) {
+  .ex-grid.cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:591px) {
+  .ex-grid.cols-3,
+  .ex-grid.cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.plot-step {
+  position: absolute;
+  bottom: 35px;
+  right: 28px;
+  font-size: 10px;
+  background: var(--paper);
+  color: var(--muted);
+  pointer-events: none;
+}
+.chart-legend > span > span {
+  color: var(--ink);
+}
+.chart-legend .plot-key-compact {
+  display: none;
+}
+@container (max-width: 255px) {
+  .chart-legend {
+    padding: 3px 0;
+    min-height: 25px;
+    gap: 1px 8px;
+  }
+  .chart-legend .plot-key {
+    display: none;
+  }
+  .chart-legend .plot-key-compact {
+    display: block;
+  }
+}
+.metric-chart:not(:has(.plot-host:is(:hover, :focus-visible))) .plot-tip {
+  visibility: hidden;
+}
+.rr .plot-directory button {
+  background: transparent;
+}
+
+.rr .ex-inline-settings {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.25fr;
+  gap: 18px;
+  align-items: start;
+}
+.rr .ex .rr-bar .btn[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--select);
+}
+@media (max-width: 810px) {
+  .rr .ex .rr-bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 6px;
+    gap: 5px;
+  }
+  .rr .ex .rr-bar > .btn.primary:last-child {
+    position: static;
+    box-shadow: none;
+    margin-left: auto;
+  }
+  .rr .ex .rr-bar .btn:not(.icon-btn) > svg {
+    display: none;
+  }
+  .rr .ex-inline-settings {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+@media (max-width: 490px) {
+  .rr .ex .rr-bar .ex-search {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

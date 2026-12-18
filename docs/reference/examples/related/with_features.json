@@ -1,0 +1,24 @@
+{
+  "import_id": "imp_audio",
+  "mapping": {
+    "item_id": "音频编号",
+    "group_id": "创作者编号",
+    "availability": {"column": "上线", "active": "是", "inactive": "否"},
+    "features": [
+      {"key": "topics", "column": "内容标签", "kind": "tags", "separator": "|"},
+      {"key": "quality", "column": "质量分", "kind": "number", "unit": "0–1"},
+      {"key": "author", "column": "创作者编号", "kind": "category"},
+      {"key": "duration", "column": "时长秒", "kind": "number", "unit": "秒"},
+      {"key": "published", "column": "发布时间", "kind": "time"},
+      {"key": "audio", "column": "内容向量", "kind": "vector", "dimension": 2, "encoder": "audio-demo-v1"}
+    ]
+  },
+  "observed_at": "2026-12-15T01:00:00Z",
+  "valid_until": "2026-12-22T01:00:00Z",
+  "strategy": {
+    "recall": [{"feature": "topics"}],
+    "merge": "priority",
+    "rank": [{"feature": "quality", "mode": "higher", "min": 0, "max": 1, "weight": 1}],
+    "max_per_group": 1
+  }
+}

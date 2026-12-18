@@ -1,0 +1,539 @@
+@media (max-width: 1024px) {
+  .layout {
+    width: calc(100% - 72px);
+    margin-top: 50px;
+  }
+  .dock {
+    gap: 2px;
+  }
+  .dock button {
+    padding-inline: 15px;
+  }
+  .pipeline {
+    padding: 38px 12px;
+  }
+  .pipeline span {
+    padding: 10px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .ops-reports {
+    gap: 32px;
+  }
+  .steps {
+    gap: 10px;
+  }
+  .steps button {
+    gap: 6px;
+  }
+  .login-frame {
+    grid-template-columns: 1fr 1fr;
+  }
+  .login {
+    padding: 0 32px;
+  }
+  .station span {
+    font-size: 13px;
+  }
+  .stats > :last-child {
+    margin-right: 3%;
+  }
+}
+@media (max-width: 760px) {
+  .console {
+    --dock-offset: max(env(safe-area-inset-bottom, 0px), 14px);
+    --reserved: calc(var(--dock-offset) + 82px);
+  }
+  .bar {
+    padding: 18px 16px 0;
+  }
+  .workspace,
+  .wide {
+    display: none;
+  }
+  .compact {
+    display: inline;
+  }
+  .bar .tools {
+    gap: 0;
+  }
+  .bar .leave {
+    min-width: 40px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .layout {
+    width: calc(100% - 40px);
+    margin-top: 32px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  h3 {
+    font-size: 16px;
+  }
+  .info {
+    font-size: 12px;
+  }
+  .entry {
+    padding: 42px 26px 24px;
+    gap: 34px;
+  }
+  .entry .brand {
+    font-size: 22px;
+  }
+  .login-frame {
+    max-width: 460px;
+    display: block;
+    padding: 25px 0 23px;
+  }
+  .intro h1 {
+    font-size: 24px;
+  }
+  .intro p {
+    font-size: 13px;
+    margin: 7px 0 10px;
+  }
+  .login {
+    margin: 20px 20px 0;
+    padding: 6px 0 0;
+  }
+  .login h2 {
+    display: none;
+  }
+  .login label {
+    margin: 13px 0 5px;
+  }
+  .login .primary {
+    margin-top: 16px;
+  }
+  .login-theme {
+    top: 12px;
+    right: 12px;
+  }
+  .entry-footer {
+    font-size: 12px;
+  }
+  .intro .station span {
+    display: none;
+  }
+  .intro .sequence {
+    max-width: 300px;
+  }
+  .intro .station img {
+    max-width: 90px;
+  }
+  .station .wire {
+    width: 23%;
+    left: -11%;
+  }
+  .intro .station .wire {
+    top: 50%;
+  }
+  .station span {
+    font-size: 12px;
+  }
+  .sequence .quiet {
+    padding-inline: 0;
+  }
+  .first-run .station span svg {
+    display: none;
+  }
+  .dock {
+    width: max-content;
+    max-width: calc(100% - 22px);
+    padding: 5px;
+    gap: 0;
+    border-radius: 17px;
+  }
+  .dock button {
+    flex-direction: column;
+    padding: 6px 8px;
+    gap: 4px;
+    flex: 1 1 auto;
+    font-weight: 480;
+    border-radius: 12px;
+    height: 55px;
+    width: clamp(40px, 13vw, 70px);
+    min-height: 50px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .dock button svg {
+    height: 18px;
+    width: 18px;
+  }
+  .first-run {
+    margin-top: 22px;
+    min-height: clamp(366px, 57vh, 450px);
+    gap: 32px;
+  }
+  .first-run h2 {
+    font-size: 20px;
+  }
+  .first-run p {
+    font-size: 14px;
+  }
+  .summary-line {
+    margin-top: 20px;
+    gap: 8px 14px;
+    padding-top: 12px;
+  }
+  .summary-line span,
+  .summary-line button {
+    font-size: 12px;
+  }
+  .title,
+  .title .tools {
+    gap: 8px;
+  }
+  .title .tools {
+    flex-wrap: wrap;
+  }
+  .title button {
+    font-size: 13px;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .title .tools button.quiet {
+    font-size: 0;
+    gap: 0;
+    padding: 6px;
+  }
+  .title .tools button.quiet svg {
+    width: 18px;
+    height: 18px;
+  }
+  .title .caption {
+    font-size: 12px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 34px 0 0;
+    gap: 25px 10px;
+  }
+  .stats .quiet,
+  .stats .metric {
+    gap: 6px;
+    padding-right: 0;
+  }
+  .stats button::before {
+    left: -10px;
+    width: 6px;
+    height: 6px;
+  }
+  .stats b {
+    font-size: clamp(24px, 6.5vw, 32px);
+  }
+  .stats span {
+    font-size: 13px;
+  }
+  .timeline figcaption {
+    font-size: 12px;
+  }
+  .timeline {
+    margin-top: 30px;
+  }
+  .axis small,
+  .xlabels {
+    font-size: 11px;
+  }
+  .xlabels:not(.bars) span:not(:first-child, :last-child) {
+    display: none;
+  }
+  .hint {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+  .hint b {
+    font-size: 16px;
+  }
+  .goals {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .goals button,
+  .routes .choice {
+    padding: 12px;
+    gap: 9px;
+    height: 70px;
+    font-size: 14px;
+  }
+  .goals button svg {
+    width: 19px;
+  }
+  .routes {
+    grid-template-columns: 1fr;
+  }
+  .route .choice small {
+    font-size: 12px;
+  }
+  .choices button {
+    padding: 8px 10px;
+  }
+  .steps {
+    margin: 18px 0 24px;
+    padding-bottom: 15px;
+    gap: 2px 12px;
+  }
+  .steps button {
+    gap: 6px;
+    font-size: 13px;
+    padding: 2px 0;
+  }
+  .steps button > svg {
+    display: none;
+  }
+  .steps button span {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+  .steps.steps-many {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .steps.steps-many button {
+    justify-content: flex-start;
+  }
+  .pipeline {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 30px 12px;
+    margin: 20px 0;
+  }
+  .pipeline > div > svg {
+    display: none;
+  }
+  .pipeline span {
+    font-size: 13px;
+    height: 48px;
+  }
+  .pipeline > div {
+    gap: 5px;
+  }
+  .version-summary {
+    margin: 24px 0;
+    padding: 15px;
+    gap: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .version-summary > svg {
+    display: none;
+  }
+  .version-summary b {
+    font-size: 16px;
+  }
+  .version-summary .trailing {
+    margin: 0;
+  }
+  .version-summary span {
+    font-size: 14px;
+  }
+  .log-row,
+  .log-row:not(.caption) {
+    grid-template-columns: 1.15fr 1fr auto;
+    gap: 8px;
+    padding: 14px 8px;
+    font-size: 14px;
+  }
+  .log-row:not(.caption) code {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .log-row.caption span:nth-child(2) {
+    display: none;
+  }
+  .log-row span:nth-child(3) {
+    font-size: 13px;
+  }
+  .ops-reports {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin: 24px 0;
+  }
+  .ops-reports .timeline + small {
+    margin-top: 46px;
+  }
+  .job-head {
+    grid-template-columns: 1fr auto;
+    gap: 13px;
+  }
+  .job-head .meter {
+    grid-row: 2;
+    grid-column: 1/-1;
+    gap: 2px;
+  }
+  .job-head strong {
+    font-size: 17px;
+  }
+  .grid-scroll {
+    max-height: 310px;
+  }
+  th,
+  td {
+    padding: 12px 10px;
+    font-size: 14px;
+  }
+  th:first-child,
+  td:first-child {
+    max-width: 40vw;
+  }
+  .actions {
+    margin-top: 16px;
+  }
+  input,
+  .rr-select,
+  textarea {
+    font-size: 16px;
+  }
+  .rr-select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .upload {
+    padding: 20px;
+    min-height: 170px;
+  }
+  .template-upload {
+    min-height: 110px;
+  }
+  .upload span {
+    font-size: 13px;
+  }
+  .query button {
+    min-height: 45px;
+  }
+  .fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .title:has(.caption) {
+    position: relative;
+    margin-bottom: 55px;
+  }
+  .title .tools .caption {
+    position: absolute;
+    top: 48px;
+    left: 0;
+  }
+}
+@media (max-width: 420px) {
+  .title .tools {
+    flex-wrap: nowrap;
+  }
+  .steps {
+    gap: 2px 9px;
+  }
+  .steps button {
+    gap: 4px;
+  }
+  .summary-line > button + span {
+    display: none;
+  }
+  .dock button {
+    padding-inline: 3px;
+  }
+  .goals button {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .goals button svg {
+    height: 17px;
+    width: 17px;
+  }
+  .layout {
+    width: calc(100% - 34px);
+  }
+  .first-run {
+    min-height: 340px;
+  }
+  .entry {
+    padding-inline: 20px;
+  }
+  .entry .intro {
+    padding-inline: 12px;
+  }
+  .info {
+    gap: 5px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 355px) {
+  .goals {
+    grid-template-columns: 1fr;
+  }
+  .goals button {
+    height: 54px;
+  }
+  .steps button {
+    font-size: 12px;
+  }
+  .bar > .tools .icon {
+    min-width: 32px;
+    width: 32px;
+  }
+  .login {
+    margin-inline: 12px;
+  }
+  .sequence span {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (min-width: 761px) and (max-height: 1000px) {
+  .layout:has(.workflow:not([hidden])) {
+    margin-top: clamp(24px, 4vh, 40px);
+  }
+  .steps {
+    margin: 16px 0 20px;
+    padding-bottom: 14px;
+  }
+  .template-upload {
+    min-height: 92px;
+    padding: 14px;
+    gap: 5px;
+  }
+  .workflow .actions {
+    margin-top: 12px;
+    padding-top: 14px;
+  }
+  .workflow .pipeline {
+    padding-block: 32px;
+    margin: 10px 0 22px;
+  }
+  .workflow .warning {
+    padding-block: 10px;
+  }
+  .workflow details {
+    margin-block: 12px;
+  }
+  .workflow details:not([open]) + details {
+    margin-top: -12px;
+  }
+  .workflow details summary {
+    min-height: 43px;
+  }
+  .workflow .routes .choice {
+    height: 72px;
+  }
+  .workflow h2:first-child {
+    margin-top: 0;
+  }
+}

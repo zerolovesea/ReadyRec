@@ -1,0 +1,234 @@
+{
+  "name": "number_instance_home",
+  "scene": "home",
+  "goal": "next_unseen_study",
+  "top_k": 20,
+  "source": {
+    "driver": "spark_sql",
+    "relations": {
+      "subjects": {
+        "table": "active_instances",
+        "id": "instance_key",
+        "tags": "interest_tags"
+      },
+      "catalog": {
+        "table": "dim_course",
+        "id": "course_id",
+        "tags": "tags",
+        "group": "category",
+        "state": "status",
+        "active": "1"
+      },
+      "interactions": {
+        "table": "number_events",
+        "id": "event_id",
+        "subject": "number_alias",
+        "item": "course_id",
+        "action": "behavior",
+        "time": "event_time",
+        "session": "session_id",
+        "scene": "scene",
+        "available_at": "arrived_at"
+      },
+      "subject_history": {
+        "table": "instance_versions",
+        "subject": "instance_key",
+        "start": "effective",
+        "stop": "until",
+        "known": "published",
+        "revision": "revision",
+        "tags": "interest_tags"
+      },
+      "catalog_history": {
+        "table": "course_versions",
+        "item": "course_id",
+        "start": "effective",
+        "stop": "until",
+        "known": "published",
+        "revision": "revision",
+        "tags": "tags",
+        "group": "category",
+        "state": "status"
+      },
+      "bindings": {
+        "table": "number_assignment",
+        "number": "number_alias",
+        "subject": "owner_key",
+        "instance": "instance_key",
+        "start": "effective",
+        "stop": "until",
+        "known": "arrived_at",
+        "revision": "revision"
+      },
+      "signals": {
+        "table": "instance_score_history",
+        "entity": "instance_key",
+        "feature": "metric",
+        "start": "measured_at",
+        "known": "arrived_at",
+        "revision": "revision",
+        "value": "reading"
+      }
+    },
+    "window_days": 90,
+    "as_of": "2026-12-01T00:00:00+08:00",
+    "batch_id": "instances_20261201",
+    "domain": "course",
+    "entity": "number_instance",
+    "event_key": "number",
+    "evidence": "historical",
+    "grant_ref": "course_use",
+    "watermark_ref": "home_watermarks",
+    "valid_until": "2026-12-02T06:00:00+08:00"
+  },
+  "features": [
+    {
+      "name": "interests",
+      "op": "split_set",
+      "source": "subjects",
+      "column": "interest_tags",
+      "separator": ","
+    },
+    {
+      "name": "topics",
+      "op": "split_set",
+      "source": "catalog",
+      "column": "tags",
+      "separator": ","
+    },
+    {
+      "name": "user_study_7d",
+      "op": "count",
+      "source": "interactions",
+      "by": [
+        "number_alias"
+      ],
+      "action": "study",
+      "days": 7
+    },
+    {
+      "name": "learner_count_30d",
+      "op": "count_distinct",
+      "source": "interactions",
+      "by": [
+        "course_id"
+      ],
+      "column": "number_alias",
+      "action": "study",
+      "days": 30
+    },
+    {
+      "name": "study_history",
+      "op": "sequence",
+      "source": "interactions",
+      "by": [
+        "number_alias",
+        "session_id"
+      ],
+      "column": "course_id",
+      "time": "event_time"
+    },
+    {
+      "name": "tag_similarity",
+      "op": "jaccard",
+      "inputs": [
+        "interests",
+        "topics"
+      ]
+    },
+    {
+      "name": "recent_score",
+      "op": "as_of",
+      "feature": "score",
+      "source": "signals",
+      "mode": "latest",
+      "ttl_s": 7200,
+      "missing": "mask"
+    }
+  ],
+  "samples": {
+    "positive": [
+      "study",
+      "complete"
+    ],
+    "dedup": [
+      "number_alias",
+      "session_id",
+      "course_id"
+    ],
+    "keep": "first",
+    "anchor": "window_start",
+    "history_scenes": [
+      "home"
+    ],
+    "exclude_scenes": [
+      "home"
+    ]
+  },
+  "model_plan": {
+    "format": 2,
+    "dataset_id": "ds_course_001",
+    "history": {
+      "scope": "subject",
+      "max_sessions": 5,
+      "max_items": 20,
+      "gap_minutes": 30
+    },
+    "split": {
+      "train_end": "2026-11-15T00:00:00+08:00",
+      "valid_end": "2026-11-22T00:00:00+08:00",
+      "test_end": "2026-11-29T00:00:00+08:00",
+      "complete_through": "2026-12-01T00:00:00+08:00"
+    },
+    "tasks": {},
+    "scenes": {
+      "home": {
+        "recall": [
+          {
+            "name": "item_cf",
+            "version": 1,
+            "params": {
+              "unit": "subject"
+            }
+          },
+          "content"
+        ],
+        "recall_limits": [
+          100,
+          50
+        ],
+        "ranker": "none",
+        "utility": {},
+        "fallback": "popular",
+        "fallback_limit": 30,
+        "pool_size": 100,
+        "exclude_seen": true,
+        "max_per_group": 5
+      }
+    },
+    "delivery": "batch",
+    "seed": 42
+  },
+  "schedule": {
+    "zone": "Asia/Shanghai",
+    "refresh_at": "02:00",
+    "features": "after_refresh",
+    "fit": "daily",
+    "score": "after_features_and_model",
+    "publish": "manual",
+    "deliver": "after_publish"
+  },
+  "output": {
+    "sink_id": "instance_home_hive",
+    "mode": "replace_partition",
+    "business_date": "2026-12-01",
+    "by": "subject"
+  },
+  "execution": {
+    "features": "spark",
+    "fit": "spark",
+    "score": "spark",
+    "buckets": 256,
+    "budget_ref": "warehouse_batch"
+  }
+}

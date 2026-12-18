@@ -1,0 +1,99 @@
+<svg width="0" height="0" class="film-source" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sea" x2=".2" y2="1">
+      <stop stop-color="#e2e0c9"/><stop offset=".5" stop-color="#83bcb3"/><stop offset="1" stop-color="#1a4649"/>
+    </linearGradient>
+    <linearGradient id="dusk" x2=".1" y2="1">
+      <stop stop-color="#8b87ab"/><stop offset=".43" stop-color="#efb4a0"/><stop offset=".76" stop-color="#f3d0a2"/><stop offset="1" stop-color="#b66e53"/>
+    </linearGradient>
+    <linearGradient id="desert" x2=".2" y2="1">
+      <stop stop-color="#b43a1e"/><stop offset=".62" stop-color="#ffaf59"/><stop offset="1" stop-color="#f6d097"/>
+    </linearGradient>
+    <linearGradient id="night-sky" x2="0" y2="1">
+      <stop stop-color="#0c2235"/><stop offset=".62" stop-color="#547796"/><stop offset="1" stop-color="#f7b487"/>
+    </linearGradient>
+    <linearGradient id="forest-air" x2="0" y2="1">
+      <stop stop-color="#c6ccb8"/><stop offset=".5" stop-color="#f0e7ce"/><stop offset="1" stop-color="#568681"/>
+    </linearGradient>
+    <radialGradient id="moonlight">
+      <stop offset=".36" stop-color="#fffbd4" stop-opacity=".66"/><stop offset="1" stop-color="#fffad1" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <rect id="emulsion" width="180" height="120" filter="url(#grain)" opacity=".28" style="mix-blend-mode:overlay"/>
+    <path id="pine" d="M0 0L3 15 1 14 6 29 3 28 8 43 5 42 10 55 3 54 3 61H-2V53L-10 55 -6 42 -9 43 -4 30 -7 31 -1 13 -3 14Z"/>
+    <g id="trees">
+      <use href="#pine"/><use href="#pine" x="12" y="14"/><use href="#pine" x="23" y="9"/>
+      <use href="#pine" x="29" y="19"/><use href="#pine" x="38" y="4"/>
+      <use href="#pine" x="44" y="-9"/><use href="#pine" x="56" y="11"/><use href="#pine" x="64" y="16"/>
+    </g>
+    <symbol id="cover-sea" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#sea)"/>
+      <path d="M0 54Q40 63 82 37T180 18V120H0Z" fill="#669a96"/>
+      <path d="M0 64C45 84 110 -27 150 30C92 9 74 81 180 84V120H0Z" fill="#276a6a"/>
+      <path d="M0 83Q35 72 65 43T112 28Q90 32 72 51T0 91ZM0 101C44 117 76 63 81 52Q73 93 33 120H0Z" fill="#124857"/>
+      <path d="M0 57C40 77 98 2 131 16Q151 23 151 37Q143 26 137 32Q133 24 116 30L121 26Q78 29 61 72L62 62 38 80 42 73Q24 78 0 69Z" fill="#e9efd9"/>
+      <path d="M0 105Q29 112 49 101T110 94Q140 97 180 80V87Q140 108 110 100T47 109Q20 123 0 115Z" fill="#c4dbc6"/>
+      <path d="M102 77Q131 81 161 64Q137 85 102 77Z" fill="#ece0bd"/>
+      <g fill="#191f23">
+        <circle cx="122" cy="54" r="3"/>
+        <path d="M122 56L128 54 132 60 140 59 139 61 129 63 126 59 130 68 138 71 136 73 126 71 120 74 112 75 120 70 123 66 121 61 112 65 108 64 118 59Z"/>
+      </g>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-city" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#dusk)"/>
+      <circle cx="115" cy="58" r="20" fill="#ffe6ad"/>
+      <path d="M0 39L27 62L52 65L78 72L132 61L180 48V120H0Z" fill="#ad7970"/>
+      <path d="M0 73H22V54H31V70H49V61H67V79H104V59H112V77H129V69H134V48H150V54H165V73H180V120H0Z" fill="#594656"/>
+      <path d="M0 94H27V84H62V74H81V90H116V87H147V78H180V120H0Z" fill="#362d3a"/>
+      <path d="M5 88H173M4 96H173M8 105H171" stroke="#ec975f" stroke-width="2" stroke-dasharray="2 8 1 12 6 11"/>
+      <path fill="#1e222d" d="M0 104L58 94L101 105L180 101V120H0ZM2 0H10V120H2ZM159 0H167V120H159Z"/>
+      <path d="M49 103L54 76Q59 67 70 66L69 60Q66 57 67 48Q69 40 76 41Q84 40 84 47L88 53L85 54Q85 62 80 60L81 66Q91 66 95 72L102 101Z" fill="#1c1b29"/>
+      <path d="M86 52L83 47Q78 35 70 43M80 60L81 66Q89 64 96 75" stroke="#f1b388" fill="none"/>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-sci-fi" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#night-sky)"/>
+      <circle cx="112" cy="43" r="60" fill="url(#moonlight)"/>
+      <circle cx="112" cy="43" r="24" fill="#fdf9d7"/>
+      <path d="M0 85L19 76 34 78 53 60 66 70 78 61 115 83 130 66 150 73 180 59V120H0Z" fill="#426079"/>
+      <path d="M53 60L38 78 48 73 54 74 52 69 63 72ZM78 61L95 77 82 69 80 72 74 65ZM130 66L116 84 137 72Z" fill="#e4dacf"/>
+      <path d="M0 72L23 62 50 81 71 76 103 90 143 70 156 73 180 57V120H0Z" fill="#1c354b"/>
+      <path d="M0 82L37 92 63 91 98 102 135 85 180 74V120H0Z" fill="#091925"/>
+      <path d="M28 38L90 6M94 106L95 88 100 106" stroke="#eae7d3" stroke-width="1.3"/>
+      <circle cx="96" cy="86" r="3" fill="#fbefd4"/>
+      <path d="M28 40H46M2 18H35M120 12H161M53 59H87" stroke="white" stroke-dasharray="1 8 1 18"/>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-adventure" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#desert)"/>
+      <circle cx="66" cy="50" r="34" fill="#ffe9b4"/>
+      <path d="M0 93L42 47 50 45 54 26 61 25 67 51 71 53 79 41 81 42 92 82 143 44 154 45 180 21V120H0Z" fill="#d97638"/>
+      <path d="M0 91L18 68 27 61 32 48 37 48 39 58 53 76 95 82 128 66 135 34 148 33 151 44 159 44 180 74V120H0Z" fill="#a64526"/>
+      <path d="M0 72Q26 74 50 84T121 82L180 67V120H0Z" fill="#4a2826"/>
+      <path d="M2 120Q75 92 107 92Q140 92 120 80Q143 94 114 97L62 120Z" fill="#bd6d45"/>
+      <path d="M67 103V97L72 96 76 90H89L92 94 97 96 98 103H94V106H90V103H76V106H72V103Z" fill="#231d22"/>
+      <path d="M70 99H75M89 99H94" stroke="#ff603c" stroke-width="2"/>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-forest" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#forest-air)"/>
+      <path d="M0 27L79 54 122 35 180 41V120H0Z" fill="#819b8e" opacity=".5"/>
+      <path d="M0 37L35 53 99 67 140 42 180 21V120H0Z" fill="#43726c" opacity=".68"/>
+      <use href="#trees" x="0" y="35" fill="#294d50"/>
+      <use href="#trees" x="127" y="28" fill="#284f4e"/>
+      <path d="M0 85L92 71 180 89V120H0Z" fill="#172f34"/>
+      <use href="#trees" x="-3" y="54" fill="#172f34"/>
+      <use href="#trees" x="131" y="49" fill="#172f34"/>
+      <path d="M0 93L180 87V120H0Z" fill="#688786"/>
+      <path d="M34 103L145 100M7 113L84 110" stroke="#d4d3b0"/>
+      <path d="M77 83V62L89 52 102 66V82Z" fill="#c66040"/>
+      <path d="M74 64L90 52 100 67 110 69" fill="none" stroke="#1e3638" stroke-width="4"/>
+      <path d="M81 68H86V74H81ZM90 68H96V80H90Z" fill="#f4d783"/>
+      <use href="#emulsion"/>
+    </symbol>
+  </defs>
+</svg>

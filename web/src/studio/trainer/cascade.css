@@ -1,0 +1,122 @@
+.rr .fit-cascade .react-flow__node {
+  width: 202px;
+}
+.rr .fit-cascade .react-flow__node.fit-cap {
+  border-style: dashed;
+  border-color: var(--line);
+  background: var(--paper);
+}
+.rr .fit-cascade .react-flow__node:not(.fit-cap) .react-flow__handle {
+  width: 11px;
+  height: 11px;
+  transition:
+    background 130ms var(--ease),
+    border-color 130ms var(--ease);
+}
+.rr .fit-cascade .react-flow__handle:hover,
+.rr .fit-cascade .rr-fit-focused .react-flow__handle {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.rr .fit-cascade .fit-link {
+  cursor: pointer;
+}
+.rr .fit-cascade .fit-link:hover .react-flow__edge-path {
+  stroke-width: 2px !important;
+}
+.rr .fit-cascade .fit-link-fixed {
+  pointer-events: none;
+}
+.rr .fit-step {
+  padding: 6px 8px 9px 13px;
+  display: grid;
+  gap: 3px;
+}
+.rr .fit-step .row {
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+.rr .fit-step strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 13px;
+  flex: 1;
+}
+.rr .fit-step small {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rr .fit-step .flow-gpu {
+  color: var(--blue);
+}
+.rr .fit-step button {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  padding: 0;
+  min-height: 24px;
+  width: 24px;
+}
+.rr .fit-step button:is(:hover, :focus-visible) {
+  background: var(--select);
+  color: var(--blue);
+}
+.rr .fit-step button.flow-remove:is(:hover, :focus-visible) {
+  background: var(--wash);
+  color: var(--bad);
+}
+.rr .fit-cascade .fit-wire {
+  padding: 6px 12px;
+  justify-content: center;
+  background: var(--wash);
+}
+.rr .fit-cascade-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--wash);
+}
+.rr .fit-cascade-hint small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rr .fit-cascade-hint small:last-child {
+  white-space: nowrap;
+}
+.rr .flow-index {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  min-height: 30px;
+  height: auto;
+}
+.rr .flow-index span:first-child {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.rr .fit-cascade .fit-branches {
+  gap: 4px;
+}
+.rr .fit-cascade .fit-branches .btn {
+  padding-inline: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rr .fit-step,
+  .rr .fit-wire {
+    animation: rr-show 160ms var(--ease);
+  }
+  .rr .fit-step button svg {
+    transition: transform 150ms var(--ease);
+  }
+  .rr .fit-step button:hover svg {
+    transform: translateY(1px);
+  }
+}

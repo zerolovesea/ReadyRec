@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="ReadyRec 推荐工作台。关联自己的数据、构建特征、比较模型并交付推荐名单。通过电影推荐案例体验整个流程。">
+  <title>ReadyRec · 用自己的数据搭建推荐流程</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/studio-mark.png">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳至主要内容</a>
+  <header class="mast">
+    <div class="wrap row">
+      <a href="#top" class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="154" height="32" viewBox="0 0 154 32" fill="#161615" fill-rule="evenodd" role="img" aria-label="ReadyRec">
+  <g class="rr-symbol"><path d="M3 9a7 7 0 0 1 7-7h9.4a10.2 10.2 0 0 1 4.1 19.54L30 30h-9.25L8.5 14.2h10.8a2.6 2.6 0 1 0 0-5.2Z"/>
+    <circle cx="8" cy="24.8" r="5.2" fill="#FAC908"/></g>
+  <g transform="translate(39 7.25) scale(.128)">
+    <path transform="translate(0)" d="M0 0H60C90 0 109 17 109 45C109 65 97 81 78 87L111 136H77L47 90H30V136H0Z M30 26V65H58C71 65 79 58 79 45C79 33 71 26 58 26Z"/>
+    <path transform="translate(110)" d="M105 94H28C31 108 40 116 55 116C66 116 73 112 79 104L103 113C95 129 77 138 54 138C22 138 0 116 0 85C0 54 22 31 53 31C85 31 106 53 106 84C106 87 106 91 105 94ZM28 75H79C77 61 67 53 53 53C40 53 31 61 28 75Z"/>
+    <path transform="translate(222)" d="M79 46C72 36 60 31 46 31C20 31 0 53 0 85C0 116 20 138 46 138C60 138 72 132 79 122V136H107V33H79Z M54 56C69 56 80 68 80 85C80 101 69 113 54 113C39 113 28 101 28 85C28 68 39 56 54 56Z"/>
+    <path transform="translate(340)" d="M79 46C72 36 60 31 46 31C20 31 0 53 0 85C0 116 20 138 46 138C60 138 72 132 79 122V136H107V0H79Z M54 56C69 56 80 68 80 85C80 101 69 113 54 113C39 113 28 101 28 85C28 68 39 56 54 56Z"/>
+    <path transform="translate(457)" d="M0 33H31L56 103L81 33H111L70 139C60 163 49 171 25 171H13V148H23C33 148 38 146 42 137L43 134Z"/>
+    <path transform="translate(575)" d="M0 0H60C90 0 109 17 109 45C109 65 97 81 78 87L111 136H77L47 90H30V136H0Z M30 26V65H58C71 65 79 58 79 45C79 33 71 26 58 26Z"/>
+    <path transform="translate(685)" d="M105 94H28C31 108 40 116 55 116C66 116 73 112 79 104L103 113C95 129 77 138 54 138C22 138 0 116 0 85C0 54 22 31 53 31C85 31 106 53 106 84C106 87 106 91 105 94ZM28 75H79C77 61 67 53 53 53C40 53 31 61 28 75Z"/>
+    <path transform="translate(796)" d="M104 67L78 74C74 63 66 56 54 56C39 56 28 68 28 85C28 101 39 113 54 113C66 113 74 107 78 96L104 103C97 125 79 138 54 138C23 138 0 116 0 85C0 54 23 31 54 31C79 31 97 45 104 67Z"/>
+  </g>
+</svg></a>
+      <nav class="row" aria-label="主要导航">
+        <a href="#product">工作台预览</a>
+        <a href="#case">电影案例</a>
+        <a href="#compute">运行环境</a>
+        <a href="#docs">文档资源</a>
+      </nav>
+      <div class="row tools">
+        <button type="button" class="icon theme" aria-label="深色模式" aria-pressed="false" title="切换明暗主题"><svg aria-hidden="true" focusable="false" class="lucide lucide-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /> </svg><svg aria-hidden="true" focusable="false" class="lucide lucide-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></button>
+        <a class="button primary" href="#launch">打开工作台 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <svg width="0" height="0" class="film-source" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sea" x2=".2" y2="1">
+      <stop stop-color="#e2e0c9"/><stop offset=".5" stop-color="#83bcb3"/><stop offset="1" stop-color="#1a4649"/>
+    </linearGradient>
+    <linearGradient id="dusk" x2=".1" y2="1">
+      <stop stop-color="#8b87ab"/><stop offset=".43" stop-color="#efb4a0"/><stop offset=".76" stop-color="#f3d0a2"/><stop offset="1" stop-color="#b66e53"/>
+    </linearGradient>
+    <linearGradient id="desert" x2=".2" y2="1">
+      <stop stop-color="#b43a1e"/><stop offset=".62" stop-color="#ffaf59"/><stop offset="1" stop-color="#f6d097"/>
+    </linearGradient>
+    <linearGradient id="night-sky" x2="0" y2="1">
+      <stop stop-color="#0c2235"/><stop offset=".62" stop-color="#547796"/><stop offset="1" stop-color="#f7b487"/>
+    </linearGradient>
+    <linearGradient id="forest-air" x2="0" y2="1">
+      <stop stop-color="#c6ccb8"/><stop offset=".5" stop-color="#f0e7ce"/><stop offset="1" stop-color="#568681"/>
+    </linearGradient>
+    <radialGradient id="moonlight">
+      <stop offset=".36" stop-color="#fffbd4" stop-opacity=".66"/><stop offset="1" stop-color="#fffad1" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <rect id="emulsion" width="180" height="120" filter="url(#grain)" opacity=".28" style="mix-blend-mode:overlay"/>
+    <path id="pine" d="M0 0L3 15 1 14 6 29 3 28 8 43 5 42 10 55 3 54 3 61H-2V53L-10 55 -6 42 -9 43 -4 30 -7 31 -1 13 -3 14Z"/>
+    <g id="trees">
+      <use href="#pine"/><use href="#pine" x="12" y="14"/><use href="#pine" x="23" y="9"/>
+      <use href="#pine" x="29" y="19"/><use href="#pine" x="38" y="4"/>
+      <use href="#pine" x="44" y="-9"/><use href="#pine" x="56" y="11"/><use href="#pine" x="64" y="16"/>
+    </g>
+    <symbol id="cover-sea" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#sea)"/>
+      <path d="M0 54Q40 63 82 37T180 18V120H0Z" fill="#669a96"/>
+      <path d="M0 64C45 84 110 -27 150 30C92 9 74 81 180 84V120H0Z" fill="#276a6a"/>
+      <path d="M0 83Q35 72 65 43T112 28Q90 32 72 51T0 91ZM0 101C44 117 76 63 81 52Q73 93 33 120H0Z" fill="#124857"/>
+      <path d="M0 57C40 77 98 2 131 16Q151 23 151 37Q143 26 137 32Q133 24 116 30L121 26Q78 29 61 72L62 62 38 80 42 73Q24 78 0 69Z" fill="#e9efd9"/>
+      <path d="M0 105Q29 112 49 101T110 94Q140 97 180 80V87Q140 108 110 100T47 109Q20 123 0 115Z" fill="#c4dbc6"/>
+      <path d="M102 77Q131 81 161 64Q137 85 102 77Z" fill="#ece0bd"/>
+      <g fill="#191f23">
+        <circle cx="122" cy="54" r="3"/>
+        <path d="M122 56L128 54 132 60 140 59 139 61 129 63 126 59 130 68 138 71 136 73 126 71 120 74 112 75 120 70 123 66 121 61 112 65 108 64 118 59Z"/>
+      </g>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-city" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#dusk)"/>
+      <circle cx="115" cy="58" r="20" fill="#ffe6ad"/>
+      <path d="M0 39L27 62L52 65L78 72L132 61L180 48V120H0Z" fill="#ad7970"/>
+      <path d="M0 73H22V54H31V70H49V61H67V79H104V59H112V77H129V69H134V48H150V54H165V73H180V120H0Z" fill="#594656"/>
+      <path d="M0 94H27V84H62V74H81V90H116V87H147V78H180V120H0Z" fill="#362d3a"/>
+      <path d="M5 88H173M4 96H173M8 105H171" stroke="#ec975f" stroke-width="2" stroke-dasharray="2 8 1 12 6 11"/>
+      <path fill="#1e222d" d="M0 104L58 94L101 105L180 101V120H0ZM2 0H10V120H2ZM159 0H167V120H159Z"/>
+      <path d="M49 103L54 76Q59 67 70 66L69 60Q66 57 67 48Q69 40 76 41Q84 40 84 47L88 53L85 54Q85 62 80 60L81 66Q91 66 95 72L102 101Z" fill="#1c1b29"/>
+      <path d="M86 52L83 47Q78 35 70 43M80 60L81 66Q89 64 96 75" stroke="#f1b388" fill="none"/>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-sci-fi" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#night-sky)"/>
+      <circle cx="112" cy="43" r="60" fill="url(#moonlight)"/>
+      <circle cx="112" cy="43" r="24" fill="#fdf9d7"/>
+      <path d="M0 85L19 76 34 78 53 60 66 70 78 61 115 83 130 66 150 73 180 59V120H0Z" fill="#426079"/>
+      <path d="M53 60L38 78 48 73 54 74 52 69 63 72ZM78 61L95 77 82 69 80 72 74 65ZM130 66L116 84 137 72Z" fill="#e4dacf"/>
+      <path d="M0 72L23 62 50 81 71 76 103 90 143 70 156 73 180 57V120H0Z" fill="#1c354b"/>
+      <path d="M0 82L37 92 63 91 98 102 135 85 180 74V120H0Z" fill="#091925"/>
+      <path d="M28 38L90 6M94 106L95 88 100 106" stroke="#eae7d3" stroke-width="1.3"/>
+      <circle cx="96" cy="86" r="3" fill="#fbefd4"/>
+      <path d="M28 40H46M2 18H35M120 12H161M53 59H87" stroke="white" stroke-dasharray="1 8 1 18"/>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-adventure" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#desert)"/>
+      <circle cx="66" cy="50" r="34" fill="#ffe9b4"/>
+      <path d="M0 93L42 47 50 45 54 26 61 25 67 51 71 53 79 41 81 42 92 82 143 44 154 45 180 21V120H0Z" fill="#d97638"/>
+      <path d="M0 91L18 68 27 61 32 48 37 48 39 58 53 76 95 82 128 66 135 34 148 33 151 44 159 44 180 74V120H0Z" fill="#a64526"/>
+      <path d="M0 72Q26 74 50 84T121 82L180 67V120H0Z" fill="#4a2826"/>
+      <path d="M2 120Q75 92 107 92Q140 92 120 80Q143 94 114 97L62 120Z" fill="#bd6d45"/>
+      <path d="M67 103V97L72 96 76 90H89L92 94 97 96 98 103H94V106H90V103H76V106H72V103Z" fill="#231d22"/>
+      <path d="M70 99H75M89 99H94" stroke="#ff603c" stroke-width="2"/>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-forest" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="url(#forest-air)"/>
+      <path d="M0 27L79 54 122 35 180 41V120H0Z" fill="#819b8e" opacity=".5"/>
+      <path d="M0 37L35 53 99 67 140 42 180 21V120H0Z" fill="#43726c" opacity=".68"/>
+      <use href="#trees" x="0" y="35" fill="#294d50"/>
+      <use href="#trees" x="127" y="28" fill="#284f4e"/>
+      <path d="M0 85L92 71 180 89V120H0Z" fill="#172f34"/>
+      <use href="#trees" x="-3" y="54" fill="#172f34"/>
+      <use href="#trees" x="131" y="49" fill="#172f34"/>
+      <path d="M0 93L180 87V120H0Z" fill="#688786"/>
+      <path d="M34 103L145 100M7 113L84 110" stroke="#d4d3b0"/>
+      <path d="M77 83V62L89 52 102 66V82Z" fill="#c66040"/>
+      <path d="M74 64L90 52 100 67 110 69" fill="none" stroke="#1e3638" stroke-width="4"/>
+      <path d="M81 68H86V74H81ZM90 68H96V80H90Z" fill="#f4d783"/>
+      <use href="#emulsion"/>
+    </symbol>
+  </defs>
+</svg>
+
+    <section class="hero" aria-labelledby="title">
+      <div class="signal" role="img" aria-label="两次观影记录汇入折纸 R，模型为观众选出三部电影">
+        <canvas id="signal"></canvas>
+        <svg class="still city"><use href="#cover-city"/></svg>
+        <svg class="still sea"><use href="#cover-sea"/></svg>
+        <svg class="still moon"><use href="#cover-sci-fi"/></svg>
+        <svg class="still car"><use href="#cover-adventure"/></svg>
+        <svg class="still forest"><use href="#cover-forest"/></svg>
+      </div>
+      <div class="hero-copy wrap">
+        <h1 id="title">从<span>行为数据</span><br>到<mark>个性化推荐</mark></h1>
+        <p>用 ReadyRec 关联数据、比较模型，<br>为每位用户生成推荐名单。</p>
+        <div class="actions row">
+          <a class="button primary" href="#launch">打开工作台 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></a>
+          <a href="#case" class="button light"><svg aria-hidden="true" focusable="false" class="lucide lucide-play" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /> </svg> 试试电影推荐</a>
+        </div>
+        <noscript>启用 JavaScript 可切换预览和体验案例。</noscript>
+      </div>
+    </section>
+
+    <section id="product" aria-label="产品界面预览">
+      <div class="wrap story">
+        <div class="product-copy">
+          <h2 class="sr">工作台预览</h2>
+          <div role="tablist" aria-label="预览页面" aria-orientation="horizontal" class="chapters">
+            <button role="tab" id="data-tab" aria-controls="data-screen" aria-selected="true">
+              <span>数据关联</span>
+              <span>用观众编号和电影编号关联三张表，核对匹配率和样本。</span>
+            </button>
+            <button role="tab" id="models-tab" aria-controls="models-screen" aria-selected="false" tabindex="-1">
+              <span>模型开发</span>
+              <span>在双塔召回图上选择网络层，在右侧调整隐藏层宽度。</span>
+            </button>
+            <button role="tab" id="runs-tab" aria-controls="runs-screen" aria-selected="false" tabindex="-1">
+              <span>实验对比</span>
+              <span>叠加三个版本的训练曲线，对比损失、召回率和精确率。</span>
+            </button>
+          </div>
+        </div>
+        <div class="preview">
+          <div class="screen" id="preview" role="group" aria-label="工作台截图">
+            <div role="tabpanel" id="data-screen" aria-labelledby="data-tab">
+              <img src="assets/studio-02.png" alt="数据关联画布，按用户和电影编号连接表，查看字段和样本。" width="1440" height="936" fetchpriority="high">
+            </div>
+            <div role="tabpanel" id="models-screen" aria-labelledby="models-tab" hidden>
+              <img src="assets/studio-03.png" alt="双塔召回的第一层已选中，右侧参数栏显示该层宽度为 64 个单元。" width="1440" height="936" loading="lazy">
+            </div>
+            <div role="tabpanel" id="runs-screen" aria-labelledby="runs-tab" hidden>
+              <img src="assets/studio-01.png" alt="实验对比视图，在六张指标曲线上对比 MLP、FM 和 LR，顶部可查看当前训练进度。" width="1440" height="936" loading="lazy">
+            </div>
+          </div>
+          <div class="row product-info">
+            <span>工作台预览 · 模拟数据</span>
+            <button type="button" class="text-link" id="zoom" aria-controls="preview" aria-pressed="false"><svg aria-hidden="true" focusable="false" class="lucide lucide-maximize-2" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 3h6v6" /> <path d="m21 3-7 7" /> <path d="m3 21 7-7" /> <path d="M9 21H3v-6" /> </svg><svg aria-hidden="true" focusable="false" class="lucide lucide-minimize-2" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="m14 10 7-7" /> <path d="M20 10h-6V4" /> <path d="m3 21 7-7" /> <path d="M4 14h6v6" /> </svg> <span>放大查看</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="case" class="wrap section" aria-labelledby="case-title">
+      <div class="demo">
+        <div>
+          <h2 id="case-title">推荐三部电影</h2>
+          <p>为同一位观众试试热门推荐和内容推荐。案例沿用 MovieLens 100K 的表结构，记录和指标均为模拟值。</p>
+          <div role="tablist" aria-label="电影推荐案例" aria-orientation="vertical" class="steps">
+            <button role="tab" id="join-tab" aria-controls="join" aria-selected="true"><span>01</span>关联三张表</button>
+            <button role="tab" id="model-tab" aria-controls="model" aria-selected="false" tabindex="-1"><span>02</span>选择推荐模型</button>
+            <button role="tab" id="compare-tab" aria-controls="compare" aria-selected="false" tabindex="-1"><span>03</span>比较离线指标</button>
+            <button role="tab" id="receive-tab" aria-controls="receive" aria-selected="false" tabindex="-1"><span>04</span>签收推荐名单</button>
+          </div>
+        </div>
+        <div class="desk">
+          <div class="row desk-top">
+            <span class="row"><svg aria-hidden="true" focusable="false" class="lucide lucide-film" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M7 3v18" /> <path d="M3 7.5h4" /> <path d="M3 12h18" /> <path d="M3 16.5h4" /> <path d="M17 3v18" /> <path d="M17 7.5h4" /> <path d="M17 16.5h4" /> </svg> 电影推荐</span>
+            <span class="muted">模拟演示</span>
+          </div>
+          <div role="tabpanel" id="join" aria-labelledby="join-tab">
+            <p>用评分表做主表，按用户编号和电影编号关联。每条评分保留一行。</p>
+            <div class="diagram">
+              <div class="node">
+                <b><svg aria-hidden="true" focusable="false" class="lucide lucide-users-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 21a8 8 0 0 0-16 0" /> <circle cx="10" cy="8" r="5" /> <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" /> </svg> users</b>
+                <code>user_id</code><code>interest_a</code>
+              </div>
+              <div class="node">
+                <b><svg aria-hidden="true" focusable="false" class="lucide lucide-database" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5v14a9 3 0 0 0 18 0V5" /> <path d="M3 12a9 3 0 0 0 18 0" /> </svg> ratings</b>
+                <code>user_id</code><code>movie_id</code><code>rating</code>
+              </div>
+              <div class="node">
+                <b><svg aria-hidden="true" focusable="false" class="lucide lucide-film" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M7 3v18" /> <path d="M3 7.5h4" /> <path d="M3 12h18" /> <path d="M3 16.5h4" /> <path d="M17 3v18" /> <path d="M17 7.5h4" /> <path d="M17 16.5h4" /> </svg> movies</b>
+                <code>movie_id</code><code>genre</code>
+              </div>
+            </div>
+            <div class="row sample"><svg aria-hidden="true" focusable="false" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" /> </svg> 关联样本 <code>U01 · M023 · 科幻 · 5 星</code></div>
+            <button class="button primary next" data-next="model-tab">选择模型 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /> </svg></button>
+          </div>
+          <div role="tabpanel" id="model" aria-labelledby="model-tab" hidden>
+            <p>把 4 星及以上的评分当作正样本，按时间切分数据。为同一位观众选择一种推荐策略。</p>
+            <fieldset>
+              <legend class="sr">选择推荐模型</legend>
+              <label><input type="radio" name="algo" value="popular"><span><strong>热门推荐</strong>按训练集的正反馈热度排序，过滤已看电影。</span><svg aria-hidden="true" focusable="false" class="lucide lucide-chart-no-axes-combined" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 16v5" /> <path d="M16 14.639V21" /> <path d="M20 10.656V21" /> <path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" /> <path d="M4 18.463V21" /> <path d="M8 14.656V21" /> </svg></label>
+              <label><input type="radio" name="algo" value="content" checked><span><strong>内容推荐</strong>根据看过的影片类型，为观众匹配相似电影。</span><svg aria-hidden="true" focusable="false" class="lucide lucide-network" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect x="16" y="16" width="6" height="6" rx="1" /> <rect x="2" y="16" width="6" height="6" rx="1" /> <rect x="9" y="2" width="6" height="6" rx="1" /> <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" /> <path d="M12 12V8" /> </svg></label>
+            </fieldset>
+            <button class="button primary next" data-next="compare-tab">比较两个模型 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /> </svg></button>
+          </div>
+          <div role="tabpanel" id="compare" aria-labelledby="compare-tab" hidden>
+            <p>同一批测试观众，每人推荐 3 部。召回率衡量找回了多少喜欢的电影，NDCG 还考虑电影排在第几位。</p>
+            <table>
+              <thead><tr><th>模型</th><th>Recall@3</th><th>NDCG@3</th></tr></thead>
+              <tbody>
+                <tr data-algo="popular"><th>热门推荐</th><td>0.281</td><td>0.226</td></tr>
+                <tr data-algo="content"><th>内容推荐</th><td>0.307</td><td>0.261</td></tr>
+              </tbody>
+            </table>
+            <div class="row sample"><svg aria-hidden="true" focusable="false" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" /> </svg> 当前选择 · <span data-selected></span></div>
+            <button class="button primary next" data-next="receive-tab">核对名单 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /> </svg></button>
+          </div>
+          <div role="tabpanel" id="receive" aria-labelledby="receive-tab" hidden>
+            <p><span data-selected></span>为 U01 生成的前 3 项。核对顺序后，在此处模拟签收。演示不会写入外部系统。</p>
+            <table>
+              <thead><tr><th>排名</th><th>电影编号</th><th>类型</th></tr></thead>
+              <tbody id="movie-output"></tbody>
+            </table>
+            <div class="row next">
+              <button class="button light" id="repeat"><svg aria-hidden="true" focusable="false" class="lucide lucide-rotate-ccw" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> </svg> 再试一次</button>
+              <button class="button primary" id="accept"><svg aria-hidden="true" focusable="false" class="lucide lucide-file-check-2" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M10.5 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v6" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m14 20 2 2 4-4" /> </svg> 模拟签收</button>
+              <a class="button primary" id="export" hidden download="readyrec-demo.csv"><svg aria-hidden="true" focusable="false" class="lucide lucide-download" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /> </svg> 已签收 · 下载 CSV</a>
+            </div>
+          </div>
+          <div class="sr" role="status" id="feedback"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section compute" id="compute" aria-labelledby="compute-title">
+      <div class="section-intro">
+        <h2 id="compute-title">选择运行环境</h2>
+        <p>先在本机验证一个想法，也可以在已授权的集群运行批处理。</p>
+      </div>
+      <div class="engines">
+        <article>
+          <svg aria-hidden="true" class="circuit" viewBox="0 0 106 70">
+            <path d="M6 12H21L39 26M6 35H40M6 58H21L39 44M100 12H85L67 26M100 35H66M100 58H85L67 44M43 6V25M53 6V25M63 6V25M43 64V45M53 64V45M63 64V45"/>
+            <path d="M6 12H21L39 26M100 58H85L67 44" class="pulse"/>
+            <rect x="36" y="21" width="34" height="28" rx="4" fill="var(--paper)" stroke="currentColor"/>
+            <rect x="43" y="27" width="20" height="16" rx="2" fill="var(--yellow)"/>
+            <circle cx="6" cy="12" r="2.5"/><circle cx="6" cy="35" r="2.5"/><circle cx="6" cy="58" r="2.5"/>
+            <circle cx="100" cy="12" r="2.5"/><circle cx="100" cy="35" r="2.5"/><circle cx="100" cy="58" r="2.5"/>
+          </svg>
+          <h3>本机 CPU</h3>
+          <p>导入 CSV、TXT 或 Excel，在本机训练推荐、分类或回归模型。数据副本、特征和模型保存在工作区。</p>
+          <a class="text-link" href="#launch" id="local-launch">查看启动方法 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /> </svg></a>
+        </article>
+        <article>
+          <svg aria-hidden="true" class="circuit" viewBox="0 0 106 70">
+            <path d="M8 35H24L38 10L67 10L82 35L67 60H38L24 35M24 35H82L98 35M38 10L67 60M38 60L67 10"/>
+            <path d="M8 35H24L38 10L67 10L82 35L98 35" class="pulse"/>
+            <circle cx="8" cy="35" r="3"/><circle cx="98" cy="35" r="3"/>
+            <circle cx="24" cy="35" r="4"/><circle cx="82" cy="35" r="4"/>
+            <circle cx="38" cy="10" r="4"/><circle cx="67" cy="10" r="4"/>
+            <circle cx="38" cy="60" r="4"/><circle cx="67" cy="60" r="4"/>
+            <circle cx="52.5" cy="35" r="6" fill="var(--yellow)"/>
+          </svg>
+          <h3>Spark 集群</h3>
+          <p>通过受信提交端在授权队列运行批处理。按配置将结果保存在集群目录或写入指定 Hive 分区。</p>
+          <a href="#docs" class="text-link">查看交付指南 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /> </svg></a>
+        </article>
+        <article>
+          <svg aria-hidden="true" class="circuit" viewBox="0 0 106 70">
+            <path d="M8 20L37 10L68 35L98 20M8 20L37 35L68 10L98 20M8 20L37 60L68 35L98 50M8 50L37 10L68 10L98 50M8 50L37 60L68 60L98 50M8 50L37 35L68 60L98 20"/>
+            <path d="M8 20L37 35L68 10L98 50" class="pulse"/>
+            <circle cx="8" cy="20" r="3"/><circle cx="8" cy="50" r="3"/>
+            <circle cx="37" cy="10" r="4"/><circle cx="37" cy="35" r="4" fill="var(--yellow)"/><circle cx="37" cy="60" r="4"/>
+            <circle cx="68" cy="10" r="4" fill="var(--yellow)"/><circle cx="68" cy="35" r="4"/><circle cx="68" cy="60" r="4"/>
+            <circle cx="98" cy="20" r="3"/><circle cx="98" cy="50" r="3"/>
+          </svg>
+          <h3>PyTorch GPU</h3>
+          <p>先用 Spark 准备特征，再把训练和批量推理交给获授权的 GPU 节点。可在任务中查看资源使用和训练状态。</p>
+          <a href="#product" class="text-link" data-stage="runs">查看实验对比 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /> </svg></a>
+        </article>
+      </div>
+    </section>
+    <section class="wrap section documents" id="docs" aria-labelledby="docs-title">
+      <div>
+        <h2 id="docs-title">文档与资源</h2>
+        <p>下载操作指南，从准备数据到交付第一份推荐名单。</p>
+      </div>
+      <div>
+        <a href="https://github.com/zerolovesea/ReadyRec" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" focusable="false" class="lucide lucide-code-xml" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="m18 16 4-4-4-4" /> <path d="m6 8-4 4 4 4" /> <path d="m14.5 4-5 16" /> </svg> 在 GitHub 查看 ReadyRec 源码 <svg aria-hidden="true" focusable="false" class="lucide lucide-external-link" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /> </svg></a>
+        <a href="docs/data.md" download="data.md"><svg aria-hidden="true" focusable="false" class="lucide lucide-workflow" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect width="8" height="8" x="3" y="3" rx="2" /> <path d="M7 11v4a2 2 0 0 0 2 2h4" /> <rect width="8" height="8" x="13" y="13" rx="2" /> </svg> 准备电影评分数据 <svg aria-hidden="true" focusable="false" class="lucide lucide-download" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /> </svg></a>
+        <a href="docs/experiments.md" download="experiments.md"><svg aria-hidden="true" focusable="false" class="lucide lucide-flask-conical" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /> </svg> 比较两种电影推荐模型 <svg aria-hidden="true" focusable="false" class="lucide lucide-download" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /> </svg></a>
+        <a href="docs/serving.md" download="serving.md"><svg aria-hidden="true" focusable="false" class="lucide lucide-route" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /> </svg> 发布并核对推荐结果 <svg aria-hidden="true" focusable="false" class="lucide lucide-download" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /> </svg></a>
+        <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noreferrer"><svg aria-hidden="true" focusable="false" class="lucide lucide-film" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M7 3v18" /> <path d="M3 7.5h4" /> <path d="M3 12h18" /> <path d="M3 16.5h4" /> <path d="M17 3v18" /> <path d="M17 7.5h4" /> <path d="M17 16.5h4" /> </svg> MovieLens 100K 数据集 <svg aria-hidden="true" focusable="false" class="lucide lucide-external-link" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /> </svg></a>
+      </div>
+    </section>
+    <section class="wrap section start" id="launch" aria-labelledby="launch-title">
+      <div>
+        <h2 id="launch-title">打开工作台</h2>
+        <p>从本机项目启动，或前往团队站点。</p>
+      </div>
+      <div>
+        <div class="row tabs" role="tablist" aria-label="启动方式">
+          <button role="tab" id="local-tab" aria-controls="local" aria-selected="true"><svg aria-hidden="true" focusable="false" class="lucide lucide-monitor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /> </svg> 本机启动</button>
+          <button role="tab" id="team-tab" aria-controls="team" aria-selected="false" tabindex="-1"><svg aria-hidden="true" focusable="false" class="lucide lucide-users-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 21a8 8 0 0 0-16 0" /> <circle cx="10" cy="8" r="5" /> <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" /> </svg> 团队地址</button>
+          <i aria-hidden="true"></i>
+        </div>
+        <div role="tabpanel" id="local" aria-labelledby="local-tab">
+          <h3>从源码启动</h3>
+          <p>从 <a href="https://github.com/zerolovesea/ReadyRec" target="_blank" rel="noopener noreferrer">GitHub 获取 ReadyRec</a>，准备好 Go 和 Node.js 22.13+，在 macOS 或 Linux 的项目根目录执行以下命令。</p>
+          <div class="row command">
+            <svg aria-hidden="true" focusable="false" class="lucide lucide-terminal" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 19h8" /> <path d="m4 17 6-6-6-6" /> </svg> <code id="cmd">scripts/start-studio.command</code>
+            <button class="swap" id="copy" aria-label="复制启动命令">
+              <span><svg aria-hidden="true" focusable="false" class="lucide lucide-copy" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /> </svg> 复制</span><span aria-hidden="true"><svg aria-hidden="true" focusable="false" class="lucide lucide-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M20 6 9 17l-5-5" /> </svg> 已复制</span>
+            </button>
+          </div>
+          <p role="status" id="copy-status">首次运行会安装依赖并构建工作台。浏览器打开后，直接选择第一份数据。</p>
+          <details>
+            <summary>如何使用公开的电影样例？ <svg aria-hidden="true" focusable="false" class="lucide lucide-plus" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="M12 5v14" /> </svg></summary>
+            <p>阅读 <a href="https://files.grouplens.org/datasets/movielens/ml-100k/README" target="_blank" rel="noreferrer">GroupLens 使用条款</a>。按条款获取 <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noreferrer">MovieLens 100K</a>，保留压缩包，在项目根目录运行</p>
+            <code>scripts/start-studio.command -movies /path/to/ml-100k.zip</code>
+            <p>将示例路径替换为本机文件路径。更改启动参数前先停止运行中的工作台。</p>
+          </details>
+        </div>
+        <div role="tabpanel" id="team" aria-labelledby="team-tab" hidden>
+          <h3>前往已有的团队站点</h3>
+          <p>使用管理员提供的 HTTPS 入口。这里只打开指定地址，不探测服务，也不保存地址。请勿粘贴账号、密钥或登录链接。</p>
+          <form id="team-form" novalidate>
+            <label for="address">团队地址</label>
+            <input type="url" id="address" placeholder="https://studio.example.org" autocomplete="off" spellcheck="false" required aria-describedby="address-error">
+            <p id="address-error" role="alert"></p>
+            <button class="button primary" type="submit">打开团队站点 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg></button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <div class="row">
+      <a class="brand" href="#top"><svg xmlns="http://www.w3.org/2000/svg" width="154" height="32" viewBox="0 0 154 32" fill="#161615" fill-rule="evenodd" role="img" aria-label="ReadyRec">
+  <g class="rr-symbol"><path d="M3 9a7 7 0 0 1 7-7h9.4a10.2 10.2 0 0 1 4.1 19.54L30 30h-9.25L8.5 14.2h10.8a2.6 2.6 0 1 0 0-5.2Z"/>
+    <circle cx="8" cy="24.8" r="5.2" fill="#FAC908"/></g>
+  <g transform="translate(39 7.25) scale(.128)">
+    <path transform="translate(0)" d="M0 0H60C90 0 109 17 109 45C109 65 97 81 78 87L111 136H77L47 90H30V136H0Z M30 26V65H58C71 65 79 58 79 45C79 33 71 26 58 26Z"/>
+    <path transform="translate(110)" d="M105 94H28C31 108 40 116 55 116C66 116 73 112 79 104L103 113C95 129 77 138 54 138C22 138 0 116 0 85C0 54 22 31 53 31C85 31 106 53 106 84C106 87 106 91 105 94ZM28 75H79C77 61 67 53 53 53C40 53 31 61 28 75Z"/>
+    <path transform="translate(222)" d="M79 46C72 36 60 31 46 31C20 31 0 53 0 85C0 116 20 138 46 138C60 138 72 132 79 122V136H107V33H79Z M54 56C69 56 80 68 80 85C80 101 69 113 54 113C39 113 28 101 28 85C28 68 39 56 54 56Z"/>
+    <path transform="translate(340)" d="M79 46C72 36 60 31 46 31C20 31 0 53 0 85C0 116 20 138 46 138C60 138 72 132 79 122V136H107V0H79Z M54 56C69 56 80 68 80 85C80 101 69 113 54 113C39 113 28 101 28 85C28 68 39 56 54 56Z"/>
+    <path transform="translate(457)" d="M0 33H31L56 103L81 33H111L70 139C60 163 49 171 25 171H13V148H23C33 148 38 146 42 137L43 134Z"/>
+    <path transform="translate(575)" d="M0 0H60C90 0 109 17 109 45C109 65 97 81 78 87L111 136H77L47 90H30V136H0Z M30 26V65H58C71 65 79 58 79 45C79 33 71 26 58 26Z"/>
+    <path transform="translate(685)" d="M105 94H28C31 108 40 116 55 116C66 116 73 112 79 104L103 113C95 129 77 138 54 138C22 138 0 116 0 85C0 54 22 31 53 31C85 31 106 53 106 84C106 87 106 91 105 94ZM28 75H79C77 61 67 53 53 53C40 53 31 61 28 75Z"/>
+    <path transform="translate(796)" d="M104 67L78 74C74 63 66 56 54 56C39 56 28 68 28 85C28 101 39 113 54 113C66 113 74 107 78 96L104 103C97 125 79 138 54 138C23 138 0 116 0 85C0 54 23 31 54 31C79 31 97 45 104 67Z"/>
+  </g>
+</svg></a>
+      <button aria-controls="licenses" aria-expanded="false" id="license-toggle">第三方许可 <svg aria-hidden="true" focusable="false" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg></button>
+      <a href="#top">回到顶部 <svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /> </svg></a>
+    </div>
+    <div class="legal" id="licenses" hidden>
+      <a href="assets/Lucide-LICENSE.txt" download="Lucide-LICENSE.txt">Lucide Icons <svg aria-hidden="true" focusable="false" class="lucide lucide-download" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /> </svg></a>
+      <a href="assets/IS-LICENSE.txt" download="Instrument-Sans-LICENSE.txt">Instrument Sans <svg aria-hidden="true" focusable="false" class="lucide lucide-download" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /> </svg></a>
+      <a href="assets/mono-LICENSE.txt" download="IBM Plex Mono-LICENSE.txt">IBM Plex Mono <svg aria-hidden="true" focusable="false" class="lucide lucide-download" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /> </svg></a>
+      <a href="https://gsap.com/standard-license/" target="_blank" rel="noreferrer">GSAP + ScrollTrigger <svg aria-hidden="true" focusable="false" class="lucide lucide-external-link" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /> </svg></a>
+    </div>
+  </footer>
+  <script src="assets/gsap.min.js"></script>
+  <script src="assets/ScrollTrigger.min.js"></script>
+  <script src="signal.js"></script>
+  <script src="motion.js"></script>
+</body>
+</html>

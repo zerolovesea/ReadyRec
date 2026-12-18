@@ -1,0 +1,4 @@
+{
+  "dataset_id":"ds_items",
+  "strategy":{"recall":["title","category"],"merge":"priority","max_per_group":null}
+}

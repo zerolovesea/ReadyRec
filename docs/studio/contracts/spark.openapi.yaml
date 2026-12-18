@@ -1,0 +1,445 @@
+openapi: 3.1.0
+info:
+  title: ReadyRec Studio Spark graph
+  version: 3.0.0
+servers:
+  - url: /v3/projects/{project_id}/spark/graph
+    variables:
+      project_id: {default: p_movies}
+paths:
+  /:
+    get:
+      operationId: getSparkGraph
+      responses:
+        '200':
+          description: 当前项目的授权范围与任务历史
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Graph'}
+  /snapshots/{id}/train:
+    parameters:
+      - {$ref: '#/components/parameters/ID'}
+    post:
+      operationId: trainSparkSnapshot
+      description: Train and evaluate a fixed binary PyTorch MLP on a registered subject-disjoint snapshot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SnapshotTraining'}
+      responses:
+        '200': {$ref: '#/components/responses/Job'}
+        '202': {$ref: '#/components/responses/Job'}
+        '409': {description: 快照已更新、版本名重复或队列占用}
+  /drafts:
+    get:
+      operationId: listSparkDrafts
+      responses:
+        '200':
+          description: Project-scoped Spark settings, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/SparkDraft'}}
+    post:
+      operationId: saveSparkDraft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Proposal'}
+      responses:
+        '201':
+          description: Saved configuration only, without a queue submission or a reserved version name
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SparkDraft'}
+  /plans:
+    post:
+      operationId: prepareSparkPlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Proposal'}
+      responses:
+        '201':
+          description: 固定特征版本、模型参数及资源
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Plan'}
+  /runs:
+    post:
+      operationId: trainSparkGraph
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [plan_id, digest]
+              properties:
+                plan_id: {type: string}
+                digest: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Job'}
+        '202': {$ref: '#/components/responses/Job'}
+        '409': {description: 相同模型版本已存在、队列占用或计划过期}
+        '503': {description: 混合编排提交端连接或启动环境检查失败，或版本登记不可用}
+  /runs/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/ID'}
+    get:
+      operationId: getSparkJob
+      responses:
+        '200': {$ref: '#/components/responses/Job'}
+  /runs/{id}/{action}:
+    parameters:
+      - {$ref: '#/components/parameters/ID'}
+      - name: action
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Action'}
+    post:
+      operationId: changeSparkJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Change'}
+      responses:
+        '200': {$ref: '#/components/responses/Job'}
+        '202': {$ref: '#/components/responses/Job'}
+        '409': {description: 已过期的操作或版本摘要冲突}
+components:
+  parameters:
+    ID: {name: id, in: path, required: true, schema: {type: string}}
+  responses:
+    Job:
+      description: 集群任务和最近的核验状态
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Job'}
+  schemas:
+    Graph:
+      type: object
+      required: [enabled, queue, reason, database, prefix, items]
+      properties:
+        enabled: {type: boolean}
+        queue: {type: string}
+        torch: {$ref: '#/components/schemas/TorchStatus'}
+        snapshots:
+          type: array
+          items: {$ref: '#/components/schemas/TrainingSnapshot'}
+        reason: {type: string}
+        database: {type: string}
+        prefix: {type: string}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Job'}
+    TrainingSnapshot:
+      type: object
+      required: [id, name, feature_date, label_date, columns, folds, positive, negative, app, digest]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        feature_date: {type: string}
+        label_date: {type: string}
+        columns: {type: array, items: {type: string}}
+        folds: {type: object, additionalProperties: {type: integer, minimum: 0}}
+        positive: {type: integer, minimum: 0}
+        negative: {type: integer, minimum: 0}
+        app: {type: string}
+        digest: {type: string}
+    SnapshotTraining:
+      type: object
+      additionalProperties: false
+      required: [digest, version_name, epochs, batch_size, learning_rate]
+      properties:
+        digest: {type: string, minLength: 1}
+        version_name: {type: string, minLength: 1, maxLength: 32}
+        epochs: {type: integer, minimum: 1, maximum: 100}
+        batch_size: {type: integer, minimum: 16, maximum: 1024}
+        learning_rate: {type: number, exclusiveMinimum: 0, maximum: 1}
+    TorchStatus:
+      type: object
+      description: Read-only device status from the configured PyTorch runner. A missing status disables GPU execution.
+      required: [enabled, reason, device, version, memory_mb, free_mb]
+      properties:
+        enabled: {type: boolean}
+        reason: {type: string}
+        device: {type: string}
+        version: {type: string}
+        memory_mb: {type: integer, minimum: 0}
+        free_mb: {type: integer, minimum: 0}
+        code_digest: {type: string}
+        site_digest: {type: string}
+    TorchParams:
+      type: object
+      additionalProperties: false
+      description: Required only for torch_* algorithms. Model-specific controls retain their defaults when not applicable.
+      required: [optimizer, scheduler, batch_size, embedding_dim, dropout, clip, patience, sequence_length, heads, layers, experts, temperature, amp, session_gap_minutes, secondary_version, secondary_weight, utility, scene_index, sampling]
+      properties:
+        optimizer: {enum: [adamw, adam, sgd]}
+        scheduler: {enum: [none, cosine, plateau]}
+        batch_size: {type: integer, minimum: 16, maximum: 1024}
+        embedding_dim: {type: integer, minimum: 4, maximum: 128}
+        dropout: {type: number, minimum: 0, maximum: 0.8}
+        clip: {type: number, minimum: 0, maximum: 10}
+        patience: {type: integer, minimum: 0, maximum: 100}
+        sequence_length: {type: integer, minimum: 2, maximum: 100}
+        heads: {type: integer, minimum: 1, maximum: 8}
+        layers: {type: integer, minimum: 1, maximum: 4}
+        experts: {type: integer, minimum: 2, maximum: 8}
+        temperature: {type: number, minimum: 0.01, maximum: 10}
+        amp: {type: boolean}
+        session_gap_minutes: {type: integer, minimum: 1, maximum: 1440}
+        secondary_version: {type: string}
+        secondary_weight: {type: number, minimum: 0.01, maximum: 10}
+        utility: {type: number, minimum: 0, maximum: 1}
+        scene_index: {type: integer, minimum: -1}
+        sampling: {enum: [observed, uniform, popular]}
+    TorchProgress:
+      type: object
+      description: Measurements for completed epochs as reported by the GPU runner. Absent measurements must not be interpreted as zeros.
+      required: [epochs, best_epoch, device, torch_version]
+      properties:
+        best_epoch: {type: integer, minimum: 0}
+        device: {type: string}
+        torch_version: {type: string}
+        epochs:
+          type: array
+          items:
+            type: object
+            additionalProperties: {type: number}
+    Resources:
+      type: object
+      required: [rows, executors, cores, memory_mb]
+      properties:
+        rows: {type: integer, minimum: 1, maximum: 1800000, description: Hive uses actual feature rows. MovieLens allows 100000 or 1000000 or 1800000. PyTorch only accepts original-size inputs of at most 100000 rows.}
+        executors: {type: integer, enum: [1, 2]}
+        cores: {type: integer, enum: [1, 2]}
+        memory_mb: {type: integer, enum: [1024, 2048]}
+    Proposal:
+      allOf:
+        - {$ref: '#/components/schemas/Resources'}
+        - type: object
+          required: [config]
+          properties:
+            config: {$ref: '#/components/schemas/Config'}
+            cascade: {$ref: '#/components/schemas/Cascade'}
+    GPUInfo:
+      type: object
+      required: [device, version, memory_mb]
+      properties:
+        device: {type: string}
+        version: {type: string}
+        memory_mb: {type: integer, minimum: 1}
+        code_digest: {type: string}
+        site_digest: {type: string}
+        secondary_digest: {type: string}
+    Cascade:
+      type: object
+      additionalProperties: false
+      required: [nodes]
+      properties:
+        nodes:
+          type: array
+          minItems: 2
+          maxItems: 12
+          items: {$ref: '#/components/schemas/CascadeNode'}
+    CascadeNode:
+      type: object
+      additionalProperties: false
+      required: [id, stage, x, y, inputs, weight, limit, diversity, config, executors, cores, memory_mb]
+      properties:
+        id: {type: string, pattern: '^[a-zA-Z][a-zA-Z0-9_]{0,23}$'}
+        stage: {enum: [recall, coarse, rank, rerank]}
+        x: {type: number}
+        y: {type: number}
+        inputs: {type: array, items: {type: string}, uniqueItems: true, maxItems: 11}
+        weight: {type: number, minimum: 0.01, maximum: 100}
+        limit: {type: integer, minimum: 1, maximum: 100}
+        diversity: {type: number, minimum: 0, maximum: 1}
+        config: {$ref: '#/components/schemas/Config'}
+        executors: {type: integer, enum: [1, 2]}
+        cores: {type: integer, enum: [1, 2]}
+        memory_mb: {type: integer, enum: [1024, 2048]}
+    NodeRun:
+      type: object
+      required: [id, state, metrics]
+      properties:
+        id: {type: string}
+        state: {enum: [queued, training, trained, predicting, predicted, failed, cancelled, unknown]}
+        metrics: {type: object, additionalProperties: {type: number}}
+        torch: {$ref: '#/components/schemas/TorchProgress'}
+        app: {type: string}
+        train_app: {type: string}
+        error: {type: string}
+    Config:
+      type: object
+      additionalProperties: false
+      required: [name, version_name, algorithm, feature_version, params]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 40}
+        version_name: {type: string, minLength: 1, maxLength: 32}
+        algorithm: {enum: [popular, content, itemcf, hybrid, rank_lr, logistic, linear, rank_mlp, mlp, fm, rank_fm, kmeans, forest_classifier, forest_regressor, isolation_forest, variance, correlation,
+          torch_mlp, torch_regression, torch_dnn, torch_dot, torch_two_tower, torch_youtube_dnn,
+          torch_gru4rec, torch_sasrec, torch_bert4rec, torch_hgru, torch_deepfm, torch_wide_deep,
+          torch_dcn, torch_din, torch_dien, torch_shared_bottom, torch_mmoe, torch_ple, torch_esmm,
+          torch_multiscene, torch_joint]}
+        feature_version: {type: string, minLength: 1}
+        params:
+          type: object
+          additionalProperties: false
+          required: [top_k, group_limit, pool, timeout, epochs, learning_rate, l2, tolerance, threshold, loss, positive_weight, negative_ratio, seed, variance, correlation, selector, huber, intercept, routes]
+          properties:
+            top_k: {type: integer, minimum: 0, maximum: 20}
+            group_limit: {type: integer, minimum: 0, maximum: 20}
+            pool: {type: integer, minimum: 0, maximum: 100}
+            timeout: {type: integer, minimum: 60, maximum: 3600}
+            epochs: {type: integer, minimum: 0, maximum: 200}
+            learning_rate: {type: number}
+            l2: {type: number}
+            tolerance: {type: number}
+            threshold: {type: number}
+            loss: {type: string}
+            positive_weight: {type: number}
+            negative_ratio: {type: integer}
+            seed: {type: integer}
+            variance: {type: number}
+            correlation: {type: number}
+            selector: {type: string}
+            huber: {type: number}
+            intercept: {type: boolean}
+            routes: {type: array, items: {type: string}}
+            hidden: {type: array, minItems: 1, maxItems: 3, items: {type: integer, minimum: 2, maximum: 256}, description: PyTorch allows up to 256 units per layer. Scala supports up to 128.}
+            torch: {$ref: '#/components/schemas/TorchParams'}
+            forest:
+              type: object
+              required: [trees, depth, min_leaf, row_fraction, max_samples, column_fraction, bootstrap, patience, permutation, contamination, review_budget]
+              properties:
+                trees: {type: integer}
+                depth: {type: integer}
+                min_leaf: {type: integer}
+                row_fraction: {type: number}
+                max_samples: {type: integer}
+                column_fraction: {type: number}
+                bootstrap: {type: boolean}
+                patience: {type: integer}
+                permutation: {type: boolean}
+                contamination: {type: number}
+                review_budget: {type: integer}
+            factors: {type: integer}
+            clusters: {type: integer}
+    SparkDraft:
+      allOf:
+        - {$ref: '#/components/schemas/Proposal'}
+        - type: object
+          required: [id, created_at, feature_name, signature]
+          properties:
+            id: {type: string}
+            created_at: {type: string, format: date-time}
+            hive: {type: boolean}
+            feature_name: {type: string}
+            signature: {type: string}
+    Plan:
+      allOf:
+        - {$ref: '#/components/schemas/Proposal'}
+        - type: object
+          required: [id, digest, feature_name, columns, signature, expires, operators]
+          properties:
+            id: {type: string}
+            digest: {type: string}
+            feature_name: {type: string}
+            hive: {type: boolean}
+            columns: {type: array, items: {type: string}}
+            signature: {type: string}
+            expires: {type: string, format: date-time}
+            input_digest: {type: string}
+            snapshot: {$ref: '#/components/schemas/TrainingSnapshot'}
+            worker_digest: {type: string}
+            site_digest: {type: string}
+            gpu: {$ref: '#/components/schemas/GPUInfo'}
+            node_gpus:
+              type: object
+              additionalProperties: {$ref: '#/components/schemas/GPUInfo'}
+            operators: {type: array, items: {type: string}}
+            folds:
+              type: object
+              required: [train, valid, test]
+              properties:
+                train: {type: integer, minimum: 1}
+                valid: {type: integer, minimum: 0}
+                test: {type: integer, minimum: 0}
+    Action:
+      enum: [approve, reject, predict, publish, deliver, check, cancel, retry, benchmark]
+    Change:
+      type: object
+      additionalProperties: false
+      required: [revision, digest]
+      properties:
+        revision: {type: integer}
+        digest: {type: string}
+        reason: {type: string, maxLength: 300}
+        sink: {enum: [user, detail]}
+        date: {type: string, format: date}
+        scene: {type: string, pattern: '^[a-z][a-z0-9_]{0,31}$'}
+        format: {enum: [yyyyMMdd, yyyy-MM-dd]}
+    Target:
+      type: object
+      required: [sink, database, table, columns, partitions]
+      properties:
+        sink: {enum: [user, detail]}
+        database: {type: string}
+        table: {type: string}
+        columns: {type: array, minItems: 8, maxItems: 8, items: {type: string}}
+        partitions: {type: array, minItems: 3, maxItems: 3, items: {type: string}}
+    Receipt:
+      type: object
+      required: [delivery_id, sql, row_count, subjects, rows, sink, date, scene, format, verified_at]
+      properties:
+        delivery_id: {type: string}
+        sql: {type: string}
+        row_count: {type: integer}
+        subjects: {type: integer}
+        rows: {type: array, items: {type: array, items: {type: string}}}
+        sink: {enum: [user, detail]}
+        date: {type: string}
+        scene: {type: string}
+        format: {enum: [yyyyMMdd, yyyy-MM-dd]}
+        verified_at: {type: string, format: date-time}
+    Job:
+      type: object
+      required: [id, plan, state, revision, digest, created_at, updated_at, error, logs, metrics, applications, targets]
+      properties:
+        id: {type: string}
+        plan: {$ref: '#/components/schemas/Plan'}
+        torch: {$ref: '#/components/schemas/TorchProgress'}
+        state:
+          enum: [training, trained, approved, predicting, predicted, published, writing, delivered, checking, failed, cancelled, unknown, rejected, benchmarking, benchmarked]
+        revision: {type: integer}
+        digest: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        stage: {type: string}
+        phase: {enum: [train, predict, deliver, check, benchmark]}
+        cancel: {type: boolean}
+        error: {type: string}
+        logs: {type: array, items: {type: string}}
+        node_runs: {type: array, items: {$ref: '#/components/schemas/NodeRun'}}
+        metrics: {type: object, additionalProperties: {type: number}}
+        applications: {type: array, items: {type: string}}
+        targets: {type: array, items: {$ref: '#/components/schemas/Target'}}
+        receipt: {$ref: '#/components/schemas/Receipt'}
+        model_digest: {type: string}
+        output_digest: {type: string}
+        decision: {type: string}
+        approved_at: {type: string, format: date-time}
+        generation: {type: integer}
+        benchmarks: {type: array, items: {type: object, additionalProperties: {type: number}}}
+        preview: {type: array, items: {type: array, items: {type: string}}}

@@ -1,0 +1,18 @@
+{
+  "dataset_id": "ds_tracks_with_events",
+  "strategy": {
+    "recall": [
+      "next_item_v1",
+      "category"
+    ],
+    "merge": "round_robin",
+    "max_per_group": null,
+    "next_model": {
+      "name": "next_dot",
+      "version": 1,
+      "params": {
+        "dim": 64
+      }
+    }
+  }
+}

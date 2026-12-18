@@ -1,0 +1,280 @@
+.rr .ds-connect .ds-source-options {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.rr .ds-source-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.rr .ds-source-grid .btn {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 16px;
+  padding: 20px;
+  column-gap: 12px;
+  background: var(--wash);
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 580;
+  text-align: left;
+  white-space: normal;
+}
+.rr .ds-source-grid .btn > svg:first-child {
+  width: 22px;
+  height: 22px;
+}
+.rr .ds-source-grid .btn small {
+  display: block;
+  font-weight: 420;
+  margin-top: 4px;
+}
+.rr .ds-source-grid .btn:enabled:is(:hover, :focus-visible) {
+  background: var(--select);
+}
+.rr .ds-source-grid .btn:last-child {
+  grid-column: 1/-1;
+}
+.rr .ds-source-types {
+  gap: 6px;
+}
+.rr .ds-source-types .btn {
+  background: transparent;
+  color: var(--muted);
+  min-height: 34px;
+}
+.rr .ds-source-types .btn[aria-pressed='true'] {
+  background: transparent;
+  color: var(--ink);
+  font-weight: 580;
+}
+.rr .ds-sql-import fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rr .ds-sql-import fieldset[hidden] {
+  display: none;
+}
+.rr .ds-sql-import .ds-tested {
+  padding: 12px 16px;
+  background: var(--wash);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.rr .ds-tested > svg {
+  color: var(--good);
+}
+.rr .ds-sql-import .ds-db-network {
+  gap: 20px;
+}
+.rr .ds-db-network label,
+.rr .ds-authorize {
+  cursor: pointer;
+  min-height: 32px;
+}
+.rr .ds-authorize {
+  flex-wrap: nowrap;
+}
+.rr .ds-sql-import .ds-source-footer {
+  padding-top: 4px;
+}
+.rr .ds-sql-import small.row {
+  flex-wrap: nowrap;
+}
+.rr .ds-source-body .ds-projection label:has(input:checked) {
+  background: var(--select);
+}
+.rr .ds-sql-import input[type='file'] {
+  width: 100%;
+}
+@container (max-width: 590px) {
+  .rr .ds-source-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rr .ds-source-grid .btn {
+    padding: 15px;
+  }
+  .rr .ds-connect .ds-source-options .btn {
+    padding: 0;
+    gap: 4px;
+    flex-direction: column;
+    min-height: 56px;
+    font-size: 12px;
+  }
+  .rr .ds-source-types {
+    gap: 4px;
+  }
+  .rr .ds-source-types .btn {
+    padding-inline: 8px;
+  }
+  .rr .ds-sql-import .ds-db-network {
+    gap: 4px 14px;
+  }
+}
+@container (max-width: 280px) {
+  .rr .ds-connect .ds-source-options .btn {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rr .ds-source-grid .btn,
+  .rr .ds-source-types,
+  .rr .ds-cloud,
+  .rr .ds-db-network ~ .rr-field {
+    animation: ds-arrive 260ms var(--ease) backwards;
+  }
+  .rr .ds-source-grid .btn:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .rr .ds-source-grid .btn:nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .rr .ds-source-grid .btn:nth-child(4) {
+    animation-delay: 150ms;
+  }
+  .rr .ds-source-grid .btn:nth-child(5) {
+    animation-delay: 200ms;
+  }
+}
+
+.rr .ds-source-grid .btn:last-child {
+  grid-column: auto;
+}
+.rr .ds-source-grid .btn:first-child,
+.rr .ds-drop {
+  grid-column: 1/-1;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 54px minmax(0, 1fr) auto 16px;
+  padding: 32px 26px;
+  align-items: center;
+  background: var(--wash);
+  border-radius: 14px;
+  cursor: pointer;
+  transition:
+    background 0.26s var(--ease),
+    box-shadow 0.23s var(--ease);
+}
+.rr .ds-drop {
+  position: relative;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  min-height: 146px;
+  overflow: hidden;
+}
+.rr .ds-drop b {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.rr .ds-drop small {
+  display: block;
+  margin-top: 4px;
+}
+.rr .ds-drop input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.rr .ds-drop:focus-within {
+  outline: 2px solid var(--blue);
+}
+.rr .ds-drop:hover,
+.rr .ds-connect [data-dragging] {
+  background: var(--select);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.rr .ds-connect [data-dragging] > * {
+  pointer-events: none;
+}
+.rr .ds-import-label {
+  font-size: 13px;
+  font-weight: 540;
+}
+.rr .ds-drop .ds-import-label {
+  padding: 7px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 8px;
+}
+.rr .ds-paper {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 49px;
+}
+.rr .ds-paper svg,
+.rr .ds-drop .ds-file-ready {
+  width: 36px;
+  height: 43px;
+  stroke-width: 1.45;
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  fill: var(--paper);
+  transition: transform 0.38s cubic-bezier(0.15, 1.35, 0.38, 1);
+}
+.rr .ds-drop .ds-file-ready {
+  position: static;
+  color: var(--good);
+  animation: rr-snap 0.3s var(--ease);
+}
+.rr .ds-paper svg:first-child {
+  transform: translate(-4px, 1px) rotate(-12deg);
+  color: var(--muted);
+}
+.rr .ds-paper svg:last-child {
+  transform: translate(7px, 4px) rotate(9deg);
+  fill: var(--accent);
+  color: #181504;
+}
+.rr
+  :is(.ds-drop, .ds-source-grid button):is(:hover, :focus-within, [data-dragging])
+  .ds-paper
+  svg:first-child {
+  transform: translate(-8px, -3px) rotate(-22deg);
+}
+.rr
+  :is(.ds-drop, .ds-source-grid button):is(:hover, :focus-within, [data-dragging])
+  .ds-paper
+  svg:last-child {
+  transform: translate(11px, -2px) rotate(18deg);
+}
+@container (max-width:500px) {
+  .rr .ds-source-grid .btn:first-child,
+  .rr .ds-drop {
+    grid-template-columns: 52px minmax(0, 1fr);
+    padding: 20px 15px;
+    gap: 12px;
+  }
+  .rr .ds-import-label,
+  .rr .ds-source-grid .btn:first-child > svg {
+    display: none;
+  }
+}
+.rr .ds-entry .ds-entry-heading h2 {
+  margin: 0;
+}
+.ds-entry-heading {
+  margin-bottom: 18px;
+}
+.ds-network-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ds-network-row .rr-methods {
+  margin: 0;
+}
+.rr .ds-network-row .rr-methods .btn {
+  min-height: 30px;
+  padding: 5px 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-network-row small {
+    animation: rr-rise 0.25s var(--ease);
+  }
+}

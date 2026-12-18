@@ -1,0 +1,842 @@
+openapi: 3.1.0
+info:
+  title: ReadyRec local data and features
+  version: 3.0.0
+servers:
+  - url: /v3/projects/{project_id}
+    variables:
+      project_id: {default: p_example}
+paths:
+  /hive:
+    get:
+      operationId: getHiveCapabilities
+      responses:
+        '200':
+          description: Registered cluster and local materialization limits
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HiveAccess'}
+  /hive/catalog:
+    post:
+      operationId: browseHive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                database: {type: string}
+                table: {type: string}
+                search: {type: string}
+      responses:
+        '200':
+          description: Granted databases, tables, or table schema and granted partitions
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: '#/components/schemas/HiveList'}
+                  - {$ref: '#/components/schemas/HiveTable'}
+  /hive/preview:
+    post:
+      operationId: previewHive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HiveProjection'}
+      responses:
+        '200':
+          description: Bounded sample of a selected partition and columns
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HiveSample'}
+  /hive/import:
+    post:
+      operationId: freezeHive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [parent_id, tables]
+              properties:
+                parent_id: {type: string}
+                tables: {type: array, minItems: 1, maxItems: 8, items: {$ref: '#/components/schemas/HiveInput'}}
+      responses:
+        '201':
+          description: New pure Hive snapshot of the selected projections with no joins
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Snapshot'}
+        '409': {description: Parent snapshot changed}
+  /connections:
+    get:
+      operationId: listGrants
+      responses:
+        '200': {description: Local materialization allowlist without credentials}
+    post:
+      operationId: loadMovieLens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [driver], properties: {driver: {const: movielens}, parent_id: {type: string}}}
+      responses:
+        '201':
+          description: Verified local MovieLens 100K snapshot
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Snapshot'}
+  /connections/test:
+    post:
+      operationId: testPersonalConnection
+      description: Read column names only. Submit one text part named input containing JSON, with a 128 KiB limit on the entire form.
+      parameters: &importHeaders
+        - {in: header, name: X-Studio-CSRF, required: true, schema: {type: string}}
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, pattern: '^[a-zA-Z0-9_-]{8,128}$'}}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [input]
+              properties:
+                input:
+                  type: string
+                  writeOnly: true
+                  contentMediaType: application/json
+                  contentSchema: {$ref: '#/components/schemas/ConnectionTest'}
+      responses:
+        '200':
+          description: Return this probe unchanged on read within ten minutes, in the same project and session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConnectionProbe'}
+        '422':
+          description: Invalid form, connection, table or column names
+          content: &failure
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportError'}
+        default: &importError
+          description: Studio request or data processing error
+          content: *failure
+  /connections/read:
+    post:
+      operationId: readPersonalConnection
+      description: |
+        Submit one text part named input containing JSON, up to 128 KiB for the entire form.
+        Resend the tested connection and probe with explicit consent to copy the selected columns locally.
+        Reads are limited to 10,000 rows and 10 MiB. Connection credentials are transient.
+      parameters: *importHeaders
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [input]
+              properties:
+                input:
+                  type: string
+                  writeOnly: true
+                  contentMediaType: application/json
+                  contentSchema: {$ref: '#/components/schemas/ConnectionRead'}
+      responses:
+        '201': &importPlan
+          description: Local replacement plan. Confirm with plan_id and digest via POST /snapshots to publish the snapshot.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UpdatePlan'}
+        '404': &missingInput {description: Unknown project or parent snapshot, content: *failure}
+        '422':
+          description: Invalid form, expired or mismatched probe, missing consent, invalid projection or unreadable data
+          content: *failure
+        default: *importError
+  /cloud/plan:
+    post:
+      operationId: planCloudImport
+      description: |
+        Submit separate text fields in a form up to 48 KiB. The signed URL or OAuth token is used for this read only.
+        The local copy is limited to 10 MiB, 100,000 rows, 64 columns and 1,800,000 cells.
+      parameters: *importHeaders
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/CloudImport'}
+      responses:
+        '201': *importPlan
+        '404': *missingInput
+        '422':
+          description: Invalid form, unsupported resource, rejected access or unreadable data
+          content: *failure
+        default: *importError
+  /snapshots/plan:
+    post:
+      operationId: importRegisteredProjection
+      parameters: *importHeaders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [table, source_id, relation, columns]
+              properties:
+                table: {type: string}
+                parent_id: {type: string}
+                independent: &independent
+                  type: boolean
+                  default: false
+                  description: Start with one table and no joins. Use parent_id only to check the current snapshot at confirmation.
+                source_id: {type: string}
+                relation: {type: string}
+                batch_id: {type: string}
+                columns: {type: array, items: {type: string}}
+      responses:
+        '201': *importPlan
+  /flows/{flow_id}/draft:
+    parameters:
+      - {name: flow_id, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getGraphDraft
+      responses:
+        '200': {description: Editable definition with base_revision}
+    patch:
+      operationId: updateGraphDraft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [base_revision]
+              properties:
+                base_revision: {type: integer, minimum: 0}
+                flow: {$ref: '#/components/schemas/Flow'}
+                recipe: {$ref: '#/components/schemas/Recipe'}
+      responses:
+        '200': {description: Updated revision}
+        '409': {description: Stale revision}
+  /uploads:
+    post:
+      operationId: prepareUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [table, mode, length, extension, sha256, parts]
+              properties:
+                table: {type: string}
+                parent_id: {type: string}
+                independent: *independent
+                mode: {type: string, enum: [replace,append,merge]}
+                key: {type: string}
+                delimiter: {type: string}
+                length: {type: integer, minimum: 1, maximum: 10485760}
+                extension: {type: string, enum: [.csv,.txt,.tsv,.xlsx]}
+                sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+                parts:
+                  type: array
+                  maxItems: 10
+                  items: {type: string, pattern: '^[0-9a-f]{64}$'}
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, table, mode]
+              properties:
+                file: {type: string, format: binary}
+                table: {type: string}
+                parent_id: {type: string}
+                independent: &independentForm
+                  type: string
+                  enum: ['true', 'false']
+                  default: 'false'
+                  description: Set to 'true' to start with one table and no joins. Check parent_id only at confirmation.
+                mode: {type: string, enum: [replace,append,merge]}
+                key: {type: string}
+                sha256: {type: string}
+                sheet: {type: string, maxLength: 31}
+                delimiter: {type: string, enum: ['',tab,comma,pipe,semicolon]}
+      responses:
+        '200': &sheetChoice
+          description: Choose one visible sheet before creating a plan. No cells or hidden names are returned.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkbookChoice'}
+        '201':
+          description: Multipart returns a plan. JSON declaration returns missing zero-based part indices.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: '#/components/schemas/UpdatePlan'}
+                  - {$ref: '#/components/schemas/UploadDeclaration'}
+  /uploads/{upload_id}/parts/{part}:
+    parameters:
+      - {name: upload_id, in: path, required: true, schema: {type: string}}
+      - {name: part, in: path, required: true, schema: {type: integer, minimum: 0}}
+    put:
+      operationId: uploadPart
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [part]
+              properties:
+                part: {type: string, format: binary}
+      responses:
+        '200': {description: Validated and persisted 1 MiB part or final remainder}
+  /uploads/{upload_id}/complete:
+    parameters:
+      - {name: upload_id, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: completeUpload
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sheet: {type: string, maxLength: 31}
+      responses:
+        '200': *sheetChoice
+        '201':
+          description: Validated immutable update plan for a separate user confirmation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UpdatePlan'}
+  /snapshots:
+    get:
+      operationId: listSnapshots
+      responses:
+        '200': {description: Project snapshots newest first}
+    post:
+      operationId: confirmUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [plan_id, digest], properties: {plan_id: {type: string}, digest: {type: string}}}
+      responses:
+        '201':
+          description: Sealed snapshot
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Snapshot'}
+        '409': {description: Current snapshot changed}
+  /snapshots/compose:
+    post:
+      operationId: composeSnapshot
+      description: |
+        Reuse sealed tables from this project in the given order. The first table is the base and joins start empty.
+        Table names must be unique ignoring case. Check grants and digests again before publishing.
+        Local tables share a 1,800,000-cell budget. A Hive selection must contain all tables
+        of one Hive snapshot in their original order, with no local tables.
+      parameters: *importHeaders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [parent_id, tables]
+              properties:
+                parent_id: {type: string, minLength: 1, maxLength: 128, description: ID of the current project snapshot}
+                tables:
+                  type: array
+                  minItems: 1
+                  maxItems: 12
+                  uniqueItems: true
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [snapshot_id, name]
+                    properties:
+                      snapshot_id: {type: string, minLength: 1, maxLength: 128}
+                      name: &localTable {type: string, minLength: 1, maxLength: 128, pattern: '^[^./\\\p{Cc}]+$'}
+      responses:
+        '200':
+          description: Identical to the current snapshot
+          content: &snapshotResult
+            application/json:
+              schema: {$ref: '#/components/schemas/Snapshot'}
+        '201':
+          description: New snapshot ready for join editing
+          content: *snapshotResult
+        '404':
+          description: Project or source snapshot not found
+          content: *failure
+        '409':
+          description: Current snapshot changed
+          content: *failure
+        '422':
+          description: Invalid or duplicate table, incomplete Hive selection, revoked grant, damaged data or exceeded budget
+          content: *failure
+        default: *importError
+  /previews:
+    post:
+      operationId: previewJoin
+      requestBody: &flow
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Flow'}
+      responses:
+        '200':
+          description: First rows in snapshot order, schema and full join statistics
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Preview'}
+  /flows:
+    post:
+      operationId: sealJoin
+      requestBody: *flow
+      responses:
+        '201':
+          description: Immutable validated snapshot and join definition
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Snapshot'}
+  /feature-previews:
+    post:
+      operationId: previewFeatures
+      requestBody: &features
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Recipe'}
+      responses:
+        '200':
+          description: Bounded preview and full train statistics
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeatureSummary'}
+  /feature-versions:
+    get:
+      operationId: listFeatureVersions
+      responses:
+        '200': {description: Immutable recipes and input signatures}
+    post:
+      operationId: sealFeatures
+      requestBody: *features
+      responses:
+        '201':
+          description: Named feature version
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeatureVersion'}
+components:
+  schemas:
+    ImportError:
+      type: object
+      required: [code, message, trace_id, issues, retryable]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        trace_id: {type: string}
+        issues: {type: array, items: {}}
+        retryable: {type: boolean}
+    PersonalConnection:
+      type: object
+      additionalProperties: false
+      required: [driver, host, port, database, relation, username, password]
+      properties:
+        driver: {type: string, enum: [mysql, postgres]}
+        provider: {type: string, enum: ['', google, tencent, aliyun]}
+        host: {type: string, minLength: 1, maxLength: 253, description: Hostname or IP address without a port}
+        port: {type: integer, minimum: 1, maximum: 65535}
+        database: {type: string, minLength: 1, maxLength: 128}
+        schema: {type: string, description: Required for PostgreSQL and empty for MySQL}
+        relation: &sqlIdentifier {type: string, pattern: '^[\p{L}_][\p{L}\p{N}_]{0,127}$'}
+        username: {type: string, minLength: 1, maxLength: 128}
+        password: {type: string, writeOnly: true, minLength: 1, maxLength: 4096, description: Up to 4096 bytes}
+        ssh: {type: string, pattern: '^([A-Za-z0-9][A-Za-z0-9_-]{0,62})?$', description: Optional local OpenSSH alias}
+        tls: {type: boolean, description: Required for managed databases and non-local hosts}
+        ca: {type: string, writeOnly: true, maxLength: 65536, description: Optional public CA certificate in PEM format up to 64 KiB}
+      oneOf:
+        - required: [driver, schema]
+          properties:
+            driver: {const: postgres}
+            schema: *sqlIdentifier
+        - required: [driver]
+          properties:
+            driver: {const: mysql}
+            schema: {const: ''}
+      if: {required: [tls], properties: {tls: {const: true}}}
+      else:
+        properties:
+          host: {enum: [localhost, '127.0.0.1', '::1']}
+          provider: {const: ''}
+          ca: {const: ''}
+    ConnectionTest:
+      type: object
+      additionalProperties: false
+      required: [connection]
+      properties:
+        connection: {$ref: '#/components/schemas/PersonalConnection'}
+    ConnectionProbe:
+      type: object
+      additionalProperties: false
+      required: [columns, expires, proof]
+      properties:
+        columns: {type: array, minItems: 1, maxItems: 512, items: *sqlIdentifier}
+        expires: {type: integer, format: int64, description: Expiration in Unix seconds}
+        proof: {type: string, pattern: '^[0-9a-f]{64}$'}
+    ConnectionRead:
+      type: object
+      additionalProperties: false
+      required: [connection, probe, columns, table, authorized]
+      properties:
+        connection: {$ref: '#/components/schemas/PersonalConnection'}
+        probe: {$ref: '#/components/schemas/ConnectionProbe'}
+        columns:
+          type: array
+          description: Chosen subset of the tested columns
+          minItems: 1
+          maxItems: 64
+          uniqueItems: true
+          items: *sqlIdentifier
+        table: *localTable
+        parent_id: {type: string}
+        independent: *independent
+        authorized: {type: boolean, const: true}
+    CloudImport:
+      type: object
+      required: [table]
+      properties:
+        table: *localTable
+        parent_id: {type: string}
+        independent: *independentForm
+        remote: {type: string, description: BigQuery project.dataset.table}
+        columns:
+          type: string
+          description: BigQuery scalar field names separated by commas or whitespace. Empty selects all. Output follows source order.
+      oneOf:
+        - required: [kind, credential]
+          properties:
+            kind: {type: string, const: object}
+            credential:
+              type: string
+              writeOnly: true
+              pattern: '^https://'
+              maxLength: 16384
+              description: Direct OSS, COS, GCS or S3 HTTPS URL for a CSV, TSV or tab-delimited TXT file. Redirects are rejected.
+        - required: [kind, credential, remote]
+          properties:
+            kind: {type: string, const: warehouse}
+            remote: {type: string, pattern: '^[A-Za-z0-9_][A-Za-z0-9_-]{0,127}(\.[A-Za-z0-9_][A-Za-z0-9_-]{0,127}){2}$'}
+            credential:
+              type: string
+              writeOnly: true
+              pattern: '^[^ \r\n\t]+$'
+              maxLength: 8192
+              description: OAuth access token for reading a native BigQuery table and its schema
+    ImportOrigin:
+      type: string
+      description: Source identifier for display. Connection settings and credentials are excluded.
+      enum: [mysql, postgres, google, tencent, aliyun, s3, gcs, oss, cos, warehouse]
+    WorkbookChoice:
+      type: object
+      additionalProperties: false
+      required: [sha256, sheets]
+      properties:
+        sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        sheets:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: string, minLength: 1, maxLength: 31}
+    UploadDeclaration:
+      type: object
+      required: [upload_id, missing]
+      properties:
+        upload_id: {type: string, pattern: '^upload_[0-9a-f]{64}$'}
+        missing: {type: array, items: {type: integer, minimum: 0}}
+    HiveAccess:
+      type: object
+      required: [enabled, reason, cluster, queue, max_rows, max_bytes]
+      properties:
+        enabled: {type: boolean}
+        reason: {type: string}
+        cluster: {type: string}
+        queue: {const: default}
+        max_rows: {type: integer}
+        max_bytes: {type: integer}
+    HiveList:
+      type: object
+      required: [items, truncated]
+      properties:
+        items: {type: array, items: {type: string}}
+        truncated: {type: boolean}
+    HivePartition:
+      type: object
+      additionalProperties: {type: string}
+    HiveTable:
+      type: object
+      required: [columns, partitions, truncated]
+      properties:
+        columns:
+          type: array
+          items:
+            type: object
+            required: [name, type, partition, selectable]
+            properties:
+              name: {type: string}
+              type: {type: string}
+              partition: {type: boolean}
+              selectable: {type: boolean}
+        partitions: {type: array, items: {$ref: '#/components/schemas/HivePartition'}}
+        truncated: {type: boolean}
+    HiveProjection:
+      type: object
+      required: [database, table, partition, columns]
+      properties:
+        database: {type: string}
+        table: {type: string}
+        partition: {$ref: '#/components/schemas/HivePartition'}
+        columns: {type: array, minItems: 1, maxItems: 64, uniqueItems: true, items: {type: string}}
+    HiveInput:
+      allOf:
+        - {$ref: '#/components/schemas/HiveProjection'}
+        - type: object
+          required: [name]
+          properties:
+            name: {type: string, pattern: '^[a-zA-Z_][a-zA-Z0-9_]{0,63}$'}
+    HiveSample:
+      type: object
+      required: [columns, rows, bytes, truncated]
+      properties:
+        columns: {type: array, items: {type: string}}
+        rows: {type: array, items: {type: array, items: {type: string}}}
+        bytes: {type: integer}
+        truncated: {type: boolean}
+    Table:
+      type: object
+      required: [name,rows,columns,kinds,source,digest]
+      properties:
+        name: {type: string}
+        rows: {type: integer, minimum: 1}
+        columns: &strings {type: array, items: {type: string}}
+        kinds: *strings
+        source: {type: string}
+        origin: {$ref: '#/components/schemas/ImportOrigin'}
+        grant:
+          type: object
+          readOnly: true
+          description: Original registry binding of a sealed projection. Hive grants and paths remain private.
+          required: [source_id, relation, batch_id, grant_digest]
+          properties:
+            source_id: {type: string}
+            relation: {type: string}
+            batch_id: {type: string}
+            grant_digest: {type: string}
+        hive:
+          type: object
+          required: [database, table, partition, digest]
+          properties:
+            database: {type: string}
+            table: {type: string}
+            partition: {$ref: '#/components/schemas/HivePartition'}
+            digest: {type: string}
+        sheet: {type: string, maxLength: 31}
+        digest: {type: string}
+    Snapshot:
+      type: object
+      required: [id,name,parent_id,base,tables,joins]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        parent_id: {type: string}
+        base: {type: string}
+        tables: {type: array, items: {$ref: '#/components/schemas/Table'}}
+        joins: {$ref: '#/components/schemas/Flow/properties/joins'}
+    FeatureVersion:
+      type: object
+      required: [id,name,snapshot_id,signature,label_kind,columns,recommendation,rows,recipe]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        signature: {type: string}
+        snapshot_id: {type: string}
+        label_kind: {type: string}
+        columns: *strings
+        recommendation: {type: boolean}
+        hive: {type: boolean}
+        rows: {type: integer}
+        recipe: {$ref: '#/components/schemas/Recipe'}
+    UpdatePlan:
+      type: object
+      required: [plan_id,digest,mode,key,table,original,snapshot,delta,affected]
+      properties:
+        plan_id: {type: string}
+        digest: {type: string}
+        mode: {type: string}
+        key: {type: string}
+        table: {type: string}
+        original: {type: string}
+        origin: {$ref: '#/components/schemas/ImportOrigin'}
+        sheet: {type: string, maxLength: 31}
+        snapshot: {$ref: '#/components/schemas/Snapshot'}
+        affected: &changes {type: [array, 'null'], items: {type: string}}
+        delta:
+          type: object
+          required: [inserted,changed,removed,kept,new_columns,dropped]
+          properties:
+            inserted: {type: integer}
+            changed: {type: integer}
+            removed: {type: integer}
+            kept: {type: integer}
+            new_columns: *changes
+            dropped: *changes
+    Stats:
+      type: object
+      required: [name,missing,distinct,numeric,min,mean,p50,p95,max]
+      properties:
+        name: {type: string}
+        missing: {type: integer}
+        distinct: {type: integer}
+        numeric: {type: boolean}
+        min: {type: number}
+        mean: {type: number}
+        p50: {type: number}
+        p95: {type: number}
+        max: {type: number}
+    Preview:
+      type: object
+      required: [columns,rows,total,stats,checks]
+      properties:
+        columns: *strings
+        rows: {type: array, items: *strings}
+        total: {type: integer}
+        stats: &stats {type: array, items: {$ref: '#/components/schemas/Stats'}}
+        checks:
+          type: array
+          items:
+            type: object
+            required: [input,matched,null_keys,left_duplicates,right_null_keys,output]
+            properties:
+              input: {type: integer}
+              matched: {type: integer}
+              null_keys: {type: integer}
+              left_duplicates: {type: integer}
+              right_null_keys: {type: integer}
+              output: {type: integer}
+    FeatureSummary:
+      type: object
+      required: [stats,columns,values,counts,positive,rows,recommendation]
+      properties:
+        stats: *stats
+        columns: *strings
+        values: {type: array, items: {type: array, items: {type: number}}}
+        counts: {type: object, additionalProperties: {type: integer}}
+        excluded: {type: object, additionalProperties: {type: integer}}
+        sql_plans:
+          type: array
+          items:
+            type: object
+            required: [name, dialect, rows, tree_size]
+            properties:
+              name: {type: string}
+              dialect: {type: string, const: scalar-v1}
+              rows: {type: integer}
+              tree_size: {type: integer}
+        cutoffs: {type: object, additionalProperties: {type: string, format: date-time}}
+        positive: {type: integer}
+        rows: {type: integer}
+        recommendation: {type: boolean}
+    Flow:
+      type: object
+      required: [snapshot_id, base, joins]
+      properties:
+        snapshot_id: {type: string}
+        base: {type: string}
+        joins:
+          type: array
+          items:
+            type: object
+            required: [left, right, key, foreign, kind]
+            properties:
+              left: {type: string}
+              right: {type: string}
+              key: {type: string}
+              foreign: {type: string}
+              kind: {type: string, enum: [left,inner]}
+      examples:
+        - {snapshot_id: snap_demo,base: ratings,joins: [{left: ratings,right: movies,key: movie_id,foreign: movie_id,kind: left}]}
+    Recipe:
+      type: object
+      required: [snapshot_id,label_kind,nodes]
+      properties:
+        name: {type: string}
+        snapshot_id: {type: string}
+        label_kind: {type: string, enum: [binary,regression,none]}
+        label: {type: string}
+        threshold: {type: number}
+        train_percent: {type: integer, minimum: 1, maximum: 98}
+        valid_percent: {type: integer, minimum: 1, maximum: 98}
+        user: {type: string}
+        item: {type: string}
+        group: {type: string}
+        weight: {type: string}
+        time: {type: string}
+        available: {type: string}
+        label_ready: {type: string, description: Optional per-row source completeness timestamp column}
+        label_window_hours: {type: integer, minimum: 0, maximum: 87600}
+        as_of: {type: string, description: Exclusive event cutoff and inclusive final completeness watermark}
+        nodes:
+          type: array
+          items:
+            type: object
+            required: [name,op]
+            properties:
+              name: {type: string}
+              op: {type: string, enum: [number,hash,log,missing,count,mean,sum,cross,bucket,sql]}
+              column: {type: string}
+              from_feature: {type: boolean}
+              other_feature: {type: boolean}
+              other: {type: string}
+              days: {type: integer}
+              width: {type: number}
+              expression:
+                type: string
+                maxLength: 1024
+                description: One numeric scalar on X and optional Y, with named numeric parameters.
+              parameters:
+                type: object
+                maxProperties: 8
+                propertyNames: {pattern: '^[A-Za-z][A-Za-z0-9_]{0,31}$'}
+                additionalProperties: {type: number}
+      examples:
+        - {name: recent, snapshot_id: snap_demo, label_kind: binary, label: rating, threshold: 4, user: user_id, time: timestamp, nodes: [{name: actions_7d, op: count, days: 7}]}
+        - name: scaled
+          snapshot_id: snap_demo
+          label_kind: binary
+          label: rating
+          threshold: 4
+          user: user_id
+          time: timestamp
+          nodes:
+            - {name: actions_7d, op: count, days: 7}
+            - name: weighted_actions
+              op: sql
+              column: actions_7d
+              from_feature: true
+              expression: 'SELECT input.x * :scale FROM input'
+              parameters: {scale: 0.5}
+x-invalid-examples:
+  - {snapshot_id: snap_demo, base: ratings, joins: [{left: ratings,right: ratings,key: movie_id,foreign: movie_id,kind: left}]}
+  - {name: leaking, snapshot_id: snap_demo, label_kind: binary, label: rating, nodes: [{name: future, op: number, column: rating}]}

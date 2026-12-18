@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReadyRec internal Spark job v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "attempt_id",
+    "owner",
+    "owner_id",
+    "phase",
+    "goal",
+    "mode",
+    "scope",
+    "scope_digest",
+    "as_of",
+    "plan_ref",
+    "plan_digest",
+    "input_ref",
+    "input_digest",
+    "grant_digest",
+    "feature_digest",
+    "bucket_count",
+    "buckets",
+    "budget_ref",
+    "budget_digest",
+    "code_digest",
+    "output_ref"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "attempt_id": {
+      "$ref": "#/$defs/id"
+    },
+    "owner": {
+      "type": "string",
+      "enum": [
+        "dataset",
+        "model",
+        "build"
+      ]
+    },
+    "owner_id": {
+      "$ref": "#/$defs/id"
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "prepare",
+        "fit",
+        "predict"
+      ]
+    },
+    "goal": {
+      "type": "string",
+      "enum": [
+        "next_unseen_study",
+        "subject_score"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "production",
+        "experiment"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "full",
+        "subset"
+      ]
+    },
+    "scope_ref": {
+      "$ref": "#/$defs/id"
+    },
+    "scope_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "plan_ref": {
+      "$ref": "#/$defs/id"
+    },
+    "plan_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "input_ref": {
+      "$ref": "#/$defs/id"
+    },
+    "input_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "grant_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "feature_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "model_ref": {
+      "$ref": "#/$defs/id"
+    },
+    "model_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "bucket_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    },
+    "buckets": {
+      "oneOf": [
+        {
+          "const": "all"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bucket"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "maxItems": 65536
+        }
+      ]
+    },
+    "budget_ref": {
+      "$ref": "#/$defs/id"
+    },
+    "budget_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "code_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "output_ref": {
+      "$ref": "#/$defs/id"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bucket": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "scope": {
+            "const": "subset"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "scope_ref"
+        ],
+        "properties": {
+          "phase": {
+            "const": "predict"
+          },
+          "mode": {
+            "const": "experiment"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "scope_ref"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "prepare"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "owner": {
+            "const": "dataset"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "fit"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "owner": {
+            "const": "model"
+          },
+          "buckets": {
+            "const": "all"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "predict"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "model_ref",
+          "model_digest"
+        ],
+        "properties": {
+          "owner": {
+            "const": "build"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "model_ref"
+              ]
+            },
+            {
+              "required": [
+                "model_digest"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "goal": {
+            "const": "subject_score"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "mode": {
+            "const": "experiment"
+          }
+        }
+      }
+    }
+  ]
+}

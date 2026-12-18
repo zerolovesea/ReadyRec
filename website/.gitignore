@@ -1,0 +1,6 @@
+node_modules/
+.playwright-cli/
+output/
+
+# Generated offline page
+design/ReadyRec-v3.html

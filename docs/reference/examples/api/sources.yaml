@@ -1,0 +1,24 @@
+sources:
+  ops_ro:
+    driver: postgres
+    connection_ref: ops_readonly
+    relations:
+      topic_map: {view: reporting.topic_map, columns: ["代码","名称"]}
+  audio_ro:
+    driver: http_json
+    connection_ref: audio_readonly
+    relations:
+      tracks:
+        path: /exports/tracks
+        columns: ["资源号","名称","在播"]
+        page_size: 500
+        max_pages: 30
+        max_decoded_bytes: 10485760
+  local_feedback:
+    driver: feedback
+    relations:
+      plays:
+        scene: detail
+        action: play
+        lookback_hours: 24
+        columns: [event_id,session_id,item_id,event_time]

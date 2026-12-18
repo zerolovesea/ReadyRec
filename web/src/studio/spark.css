@@ -1,0 +1,74 @@
+.rr .sp-content {
+  max-width: 1080px;
+  margin: auto;
+  gap: 16px;
+}
+.sp-content details summary {
+  cursor: pointer;
+  font-weight: 590;
+}
+.sp-content details[open] summary,
+.sp-content details table {
+  margin-bottom: 14px;
+}
+.sp-steps {
+  display: grid;
+  gap: 2px;
+  padding: 0 9px 15px;
+}
+.sp-steps > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 35px;
+  border-radius: 5px;
+  padding: 0 12px;
+}
+.sp-steps svg {
+  width: 14px;
+  height: 14px;
+}
+.sp-steps .selected {
+  background: var(--select);
+  color: var(--blue);
+  font-weight: 560;
+}
+.rr .btn.sp-job {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  background: transparent;
+  height: 36px;
+  padding: 0 16px;
+}
+.sp-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 3fr;
+}
+.sp-scroll {
+  overflow: auto;
+  white-space: nowrap;
+}
+.sp-query {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.rr .sp-query pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.rr .sp-content code {
+  overflow-wrap: anywhere;
+}
+.sp-fields > * {
+  min-width: 0;
+}
+@media (max-width: 680px) {
+  .sp-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

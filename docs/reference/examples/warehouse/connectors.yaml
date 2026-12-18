@@ -1,0 +1,45 @@
+# 仅部署方维护。以下为虚构逻辑名，不含密钥。批次由上游登记。
+sources:
+  lake:
+    driver: hdfs
+    connection_ref: lake_reader
+    relations:
+      tracks: {root_ref: published_tracks, format: parquet, columns: [item_id, category_id, active]}
+  warehouse:
+    driver: hive
+    connection_ref: hs2_reader
+    relations:
+      plays: {view: demo.play_snapshot, partition: dt, columns: [event_id, session_id, item_id, event_time]}
+  compute:
+    driver: spark_sql
+    connection_ref: yarn_gateway
+    relations:
+      plays: {template: plays_v1, source: warehouse.plays, columns: [event_id, session_id, item_id, event_time]}
+batches:
+  b_20261214:
+    observed_at: "2026-12-15T00:00:00Z"
+    sources:
+      lake.tracks: {manifest_ref: tracks_14_v1, rows: 16}
+      warehouse.plays: {dt: "20261214", revision: 1, rows: 640}
+sinks:
+  detail_hive:
+    driver: hive
+    connection_ref: result_writer
+    table: demo.rec_detail
+    modes: [replace_partition]
+    by: [item]
+    scenes: [default]
+    max_k: 20
+    mapping: {query_key: seed_id, item_id: item_id, rank: pos, reason: reason, build_id: build_id, generation: generation, valid_until: valid_until}
+    partition: [dt, scene, delivery_id]
+    allow_empty: false
+  audit_files:
+    driver: hdfs
+    connection_ref: file_writer
+    root_ref: approved_exports
+    format: parquet
+    modes: [append]
+    by: [item]
+    scenes: [default]
+    max_k: 20
+    allow_empty: false

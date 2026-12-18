@@ -1,0 +1,7 @@
+{
+  "dataset_id": "ds_audio",
+  "strategy": {"recall":[{"feature":"topics"}],"interest_feature":"topics","merge":"priority","max_per_group":null},
+  "scenes": {
+    "detail": {"recall":["title",{"feature":"topics"}],"merge":"round_robin","max_per_group":null}
+  }
+}

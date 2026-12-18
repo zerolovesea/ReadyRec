@@ -1,0 +1,226 @@
+openapi: 3.1.0
+info: {title: ReadyRec Studio releases, version: 3.0.0}
+servers:
+  - url: /v3/projects/{project_id}
+    variables:
+      project_id: {default: p_movies}
+paths:
+  /releases:
+    get:
+      responses:
+        '200': {description: 版本与当前路由}
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Plan'}
+      responses:
+        '201': {description: 发布草稿}
+        '422': {description: 配置错误}
+  /releases/{id}/validate:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    post:
+      responses:
+        '200': {description: 封存实际批次与摘要}
+  /releases/{id}/submit:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    post:
+      responses:
+        '200': {description: 冻结待审版本}
+  /releases/{id}/approval:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    put:
+      responses:
+        '200': {description: 审批结果}
+  /releases/{id}/routing:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    put:
+      responses:
+        '200': {description: 切换路由或暂停}
+        '409': {description: 代次冲突}
+  /deliveries:
+    get:
+      responses:
+        '200': {description: 项目交付记录及作废证据}
+    post:
+      responses:
+        '201': {description: 本机签收}
+  /deliveries/{id}/preview:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses:
+        '200': {description: 交付预览}
+  /blocks:
+    put:
+      responses:
+        '200': {description: 主体或物品停用}
+  /feedback:
+    post:
+      responses:
+        '200': {description: 已核对展示与决策}
+  /reports:
+    get:
+      responses:
+        '200': {description: 效果与服务指标}
+    post:
+      responses:
+        '201': {description: 保存指标和刷新配置}
+  /alerts:
+    get:
+      responses:
+        '200': {description: 读取项目规则及其最近一次评估结果、证据和处置历史}
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AlertSpec'}
+      responses:
+        '201': {description: 新建工作区内的告警规则}
+        '422': {description: 规则或监测范围不可用}
+  /alerts/evaluate:
+    post:
+      description: |
+        由服务指标或效果告警页面在刷新时调用。工作台服务每 60 秒评估已启用规则并记录检查时间与状态。服务端按当前 UTC 时刻向前划分互不重叠的左闭右开窗口。
+        每个窗口均满足最少样本且连续严格越界时才开启事件。同一范围的一条规则最多有一条未关闭事件。
+        未达门槛或断流不能证明恢复。最新窗口有足量正常样本时关闭事件，静默期从恢复时刻开始。
+        delivery.v1 按曝光时点归属后续 24 小时内已上报的反馈。点击率及成交曝光率按去重曝光为分母。
+        每次曝光成交额按订单分金额求和后换算成人民币元。延迟按请求耗时毫秒计算，空名单率按请求为分母。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false}
+      responses:
+        '200': {description: 本次评估时点、窗口读数与历史记录，仅限当前项目}
+  /alerts/{id}/ack:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    put:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [incident_id, note]
+              properties:
+                incident_id: {type: string}
+                note: {type: string, minLength: 1}
+      responses:
+        '200': {description: 记录确认时间及处置说明，仍等待恢复}
+        '409': {description: 事件不一致、已关闭或已确认}
+  /alerts/{id}/status:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    put:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled, expected_changed_at]
+              properties:
+                enabled: {type: boolean}
+                expected_changed_at: {type: string, format: date-time}
+                incident_id: {type: string, description: 停用时须指定当前未关闭事件号，无事件时留空}
+      responses:
+        '200': {description: 启用或停用规则，停用事件的关闭原因为 disabled}
+        '409': {description: 状态或当前事件冲突}
+  /deliveries/{id}/download:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses:
+        '200': {description: 当前有效且核对 SHA-256 的文件}
+        '409': {description: 已失效或对象摘要不符}
+  /deliveries/{id}/void:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    put:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [digest, recipient, deadline]
+              dependentRequired: {reference: [evidence], evidence: [reference]}
+              properties:
+                digest: {type: string}
+                recipient: {type: string}
+                deadline: {type: string, format: date}
+                reference: {type: string}
+                evidence: {type: string}
+      responses:
+        '200': {description: 已登记接收方与期限或已补录处置证据}
+        '409': {description: 交付仍生效、摘要不符或已确认}
+  /releases/{id}/preview:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses:
+        '200': {description: 最多十行推荐明细或单目标预测}
+  /releases/{id}/credential:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    post:
+      responses:
+        '200': {description: 已轮换端点凭据，密钥只返回一次}
+  /relation-reports:
+    get:
+      responses:
+        '200': {description: 已保存的表分析视图}
+    post:
+      responses:
+        '201': {description: 保存已通过权限和数据校验的视图}
+  /report-runs:
+    post:
+      responses:
+        '200': {description: 运行快照分析并固定查询摘要}
+  /report-runs/{id}:
+    parameters: [{$ref: '#/components/parameters/id'}]
+    get:
+      responses:
+        '200': {description: 按原始快照及摘要核对结果}
+components:
+  parameters:
+    id: {name: id, in: path, required: true, schema: {type: string}}
+  schemas:
+    AlertSpec:
+      type: object
+      additionalProperties: false
+      required: [name, owner, metric, compare, threshold, minimum, window_minutes, consecutive, cooldown_minutes]
+      properties:
+        name: {type: string, minLength: 1}
+        owner: {type: string, minLength: 1}
+        scene: {type: string, description: 选择本项目已发布的场景，与 release_id 互斥，同时留空表示项目级汇总}
+        release_id: {type: string}
+        metric: {enum: [ctr, conversion_rate, revenue_per_impression, empty_rate, p95_ms, p99_ms]}
+        compare: {enum: [lt, gt]}
+        threshold: {type: number, minimum: 0, maximum: 1000000000, description: 比率采用 0 至 1 的小数}
+        minimum: {type: integer, minimum: 1, maximum: 1000000000}
+        window_minutes: {enum: [1, 5, 15, 60, 1440]}
+        consecutive: {type: integer, minimum: 1, maximum: 12}
+        cooldown_minutes: {type: integer, minimum: 0, maximum: 10080}
+      examples:
+        - {name: 首页点击率, owner: 推荐组, scene: home, metric: ctr, compare: lt, threshold: 0.02, minimum: 500, window_minutes: 5, consecutive: 3, cooldown_minutes: 30}
+      x-invalid:
+        - {name: 无效配置, owner: 推荐组, metric: ctr, compare: lt, threshold: 0.02, minimum: 0, window_minutes: 5, consecutive: 0, cooldown_minutes: 30}
+    Plan:
+      type: object
+      additionalProperties: false
+      required: [name, scene, run_ids, top_k, group_limit, diversity, format, filename, online]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        scene: {type: string, pattern: '^[a-zA-Z][a-zA-Z0-9_-]{0,39}$'}
+        run_ids: {type: array, minItems: 1, maxItems: 6, uniqueItems: true, items: {type: string}}
+        top_k: {type: integer, minimum: 1, maximum: 100}
+        group_limit: {type: integer, minimum: 1, maximum: 100}
+        diversity: {type: number, minimum: 0, maximum: 1}
+        format: {enum: [csv, txt, xlsx, parquet]}
+        filename: {type: string}
+        online: {type: boolean}
+      examples:
+        - {name: 首页发布, scene: home, run_ids: [run_a], top_k: 20, group_limit: 5, diversity: 0.2, format: csv, filename: home, online: true}
+      x-invalid:
+        - {name: 重复, scene: home, run_ids: [run_a, run_a], top_k: 0, group_limit: 5, diversity: 0.2, format: csv, filename: ../home, online: false}

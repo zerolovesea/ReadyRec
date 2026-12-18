@@ -1,0 +1,8 @@
+{
+  "request_id":"rq_01","session_id":"s_87",
+  "events":[
+    {"event_id":"imp_b","item_id":"B","position":1,"action":"impression","event_time":"2026-12-15T02:00:01Z"},
+    {"event_id":"tap_b","item_id":"B","position":1,"action":"click","event_time":"2026-12-15T02:00:04Z"},
+    {"event_id":"play_b","item_id":"B","position":1,"action":"play","event_time":"2026-12-15T02:00:12Z"}
+  ]
+}

@@ -1,0 +1,2 @@
+# Third-party minified bundles are preserved exactly as distributed.
+website/public/assets/*.min.js -diff linguist-vendored
