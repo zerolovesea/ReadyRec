@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const { join, dirname } = require("node:path");
 
@@ -50,6 +51,26 @@ function stage() {
       fs.constants.COPYFILE_EXCL,
     );
   }
+  // Version dependencies first so a changed font also updates the CSS URL.
+  // Keep the same relative paths for both project Pages and custom domains.
+  function version(file, pattern) {
+    const path = join(target, file);
+    const content = fs.readFileSync(path, "utf8");
+    const result = content.replace(pattern, (_, prefix, url, quote) => {
+      assert(files.includes(url), "资源不在发布清单中 " + url);
+      const hash = createHash("sha256")
+        .update(fs.readFileSync(join(target, url)))
+        .digest("hex")
+        .slice(0, 12);
+      return prefix + url + "?v=" + hash + quote;
+    });
+    fs.writeFileSync(path, result);
+  }
+  version("ui.css", /(url\(["'])(assets\/[^"']+)(["'])/g);
+  version(
+    "index.html",
+    /((?:href|src)=["'])((?:assets\/|docs\/)[^"']+|ui\.css|signal\.js|motion\.js)(["'])/g,
+  );
   console.log("已导出 " + files.length + " 个静态文件到 website/output/pages/");
 }
 

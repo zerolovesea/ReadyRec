@@ -2,7 +2,7 @@
 
 用一张交互画布关联数据表，设置模型节点，查看训练曲线，把审核通过的结果交付为文件或提供给查询接口。
 
-[体验官网](https://zerolovesea.github.io/ReadyRec/) · [接入数据](docs/studio/connections.md) · [模型与训练](docs/studio/contracts/training.md) · [部署与推理](docs/studio/serving.md) · [English](#english)
+[体验官网](https://readyrec.work/) · [接入数据](docs/studio/connections.md) · [模型与训练](docs/studio/contracts/training.md) · [部署与推理](docs/studio/serving.md) · [English](#english)
 
 ![在 ReadyRec 画布上将虚构的电影评分关联到观众和影片](website/src/screens/02.png)
 
@@ -52,4 +52,4 @@ scripts/start-studio.command
 
 ReadyRec is a local-first visual workbench for recommendation and machine learning. Connect tables, version features, configure model nodes, compare experiments, and review predictions before delivery. Run `scripts/start-studio.command` from the repository root with Go and Node.js installed. Local CPU training needs no cluster. Spark, Hive, cloud sources and PyTorch require separate configuration.
 
-The [website](https://zerolovesea.github.io/ReadyRec/) is a static interactive demo with fictional movie data. It does not host the workbench or receive your datasets.
+The [website](https://readyrec.work/) is a static interactive demo with fictional movie data. It does not host the workbench or receive your datasets.

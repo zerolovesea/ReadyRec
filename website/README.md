@@ -1,6 +1,6 @@
 # ReadyRec 官网
 
-[查看首页](public/index.html) · [ReadyRec 源码](https://github.com/zerolovesea/ReadyRec)
+[官网](https://readyrec.work/) · [查看首页源码](public/index.html) · [ReadyRec 源码](https://github.com/zerolovesea/ReadyRec)
 
 官网是独立的静态站点。页面演示电影评分关联、模型开发、实验对比和推荐名单交付。案例记录、指标、CSV 和三张工作台截图都使用虚构的电影推荐数据，没有附带 MovieLens 原始记录。浏览器只保存主题偏好。团队地址仅在用户提交时用于打开 HTTPS 页面。
 
@@ -19,6 +19,8 @@ npm run pages
 - `npm run pages` 依次构建和检查，再按[发布清单](scripts/pages.cjs)重建 `output/pages/`。部署时只上传这个目录中的文件。该目录可随时重新生成，请勿在其中保存源文件。
 
 可直接打开 `output/pages/index.html` 查看页面。站内资源使用相对地址，支持项目子路径和独立域名根路径，无需修改资源前缀。
+
+发布脚本根据文件内容给本地脚本、样式、字体、图片和指南的链接添加版本号。浏览器和 CDN 可以继续使用没有变化的文件。字体变化会同时更新引用它的样式链接。
 
 ## GitHub Pages
 
