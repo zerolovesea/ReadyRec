@@ -849,8 +849,30 @@ it('Spark 孤立森林约束采样数量，保留二元标签复核预算及后�
 
 const gpu = { device: 'Test CUDA', version: '2.7', memory_mb: 8192 }
 const torchStatus = { ...gpu, free_mb: 4096, enabled: true, reason: '' }
+it('LLM4Rec 按工作器反馈提示依赖与本地权重，保留编辑和草稿入口', async () => {
+  const user = userEvent.setup()
+  const { props } = create()
+  let ready = false
+  const api: API = async <T,>(path: string, body?: unknown) =>
+    path === root
+      ? ({ ...graph, torch: { ...torchStatus, llm4rec_weights: ready, llm4rec_runtime: ready } } as T)
+      : props.api<T>(path, body)
+  render(<Spark {...props} api={api} id="graph-gpu" />)
+  await user.click(await screen.findByRole('button', { name: 'LLM4Rec' }))
+  const device = within(screen.getByRole('region', { name: 'GPU 执行环境' }))
+  expect((await device.findByRole('alert')).textContent).toMatch(
+    /safetensors.*缺少本地权重.*model\.safetensors/,
+  )
+  expect(screen.getByRole('button', { name: '保存草稿' }).hasAttribute('disabled')).toBe(false)
+  fireEvent.change(screen.getByLabelText('序列长度'), { target: { value: '35' } })
+  ready = true
+  await user.click(device.getByRole('button', { name: '刷新 GPU 环境' }))
+  expect(await device.findByText(/权重可读/)).toBeTruthy()
+  expect(device.queryByRole('alert')).toBeNull()
+  expect((screen.getByLabelText('序列长度') as HTMLInputElement).value).toBe('35')
+})
 it('PyTorch 模型目录按架构绑定完整参数，验证预检环境及所有二级参数', () => {
-  expect(torchKeys).toHaveLength(21)
+  expect(torchKeys).toHaveLength(27)
   for (const key of torchKeys) {
     const m = architecture(key)
     const source = m.regression ? { ...feature, recommendation: false, label_kind: 'regression' } : feature

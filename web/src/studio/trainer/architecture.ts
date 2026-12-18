@@ -9,6 +9,7 @@ export type Layer = {
   // Each group of dots is a separate path, e.g. the two independent towers.
   paths: number[]
   shape: 'unit' | 'vector' | 'tree' | 'gate' | 'rank'
+  pending: boolean
 }
 
 // Counts on the right are exact. The drawing samples large layers to keep the
@@ -25,8 +26,9 @@ export function structure({ algorithm: key, params: p }: Config, grouped = true)
     value: string,
     paths: number[],
     shape: Layer['shape'] = 'unit',
-  ) => rows.push({ parameter, title, value, paths, shape })
-  const dense = (paths: 'single' | 'twin' | 'cross' | 'fm' = 'single') => {
+    pending = false,
+  ) => rows.push({ parameter, title, value, paths, shape, pending })
+  const dense = (paths: 'single' | 'twin' | 'cross' | 'fm' | 'tasks' = 'single') => {
     p.hidden?.forEach((units, i) => {
       // Parallel branches have less width. Downsample before capping so a
       // taper such as 64 → 32 → 16 stays visible in both towers.
@@ -34,11 +36,13 @@ export function structure({ algorithm: key, params: p }: Config, grouped = true)
       const groups =
         paths === 'twin'
           ? [count, count]
-          : paths === 'fm'
-            ? [1, 1, count]
-            : paths === 'cross'
-              ? [1, count]
-              : [count]
+          : paths === 'tasks'
+            ? [count, count, count]
+            : paths === 'fm'
+              ? [1, 1, count]
+              : paths === 'cross'
+                ? [1, count]
+                : [count]
       add(
         `hidden-${i}`,
         (paths === 'twin' ? '双塔' : '隐藏层') + ' ' + (i + 1),
@@ -53,6 +57,7 @@ export function structure({ algorithm: key, params: p }: Config, grouped = true)
     if (!t) return rows
     const a = architecture(key)
     const twin = a.temperature || key === 'torch_esmm'
+    const taskGroups = key === 'torch_stem' || key === 'torch_hinet'
     if (a.temperature)
       add(
         'sequence_length',
@@ -76,17 +81,27 @@ export function structure({ algorithm: key, params: p }: Config, grouped = true)
         t.scene_index < 0 ? '待选择' : '第 ' + (t.scene_index + 1) + ' 列',
         [3],
         'vector',
+        t.scene_index < 0,
       )
     if (a.recommendation) {
       const n = sample(t.embedding_dim, 4)
       add(
         'embedding_dim',
-        a.temperature ? '主体/物品塔' : '特征嵌入',
+        a.temperature
+          ? '主体/物品塔'
+          : key === 'torch_stem'
+            ? '共享/专属嵌入'
+            : key === 'torch_hinet'
+              ? '三路场景融合'
+              : key === 'torch_llm4rec'
+                ? '行为投影'
+                : '特征嵌入',
         show(t.embedding_dim) + ' 维',
-        a.temperature ? [n, n] : [sample(t.embedding_dim)],
+        a.temperature ? [n, n] : taskGroups ? [n, n, n] : [sample(t.embedding_dim)],
         'vector',
       )
     }
+    if (key === 'torch_llm4rec') add('dropout', '软提示投影', 'Drop ' + show(t.dropout), [4], 'gate')
     if (key === 'torch_gru4rec' || key === 'torch_hgru')
       add('dropout', '会话 GRU', 'Drop ' + show(t.dropout), [4], 'gate')
     if (key === 'torch_hgru')
@@ -102,33 +117,47 @@ export function structure({ algorithm: key, params: p }: Config, grouped = true)
     if (a.attention) {
       add(
         'heads',
-        key === 'torch_sasrec' ? '因果注意力' : '双向注意力',
+        key === 'torch_bert4rec' ? '双向注意力' : key === 'torch_hstu' ? '因果聚合' : '因果注意力',
         show(t.heads) + ' 头',
         [Math.max(1, Math.min(8, t.heads || 1))],
         'gate',
       )
-      add('layers', '编码器堆叠', show(t.layers) + ' 层', [Math.max(1, Math.min(4, t.layers || 1))], 'vector')
+      add(
+        'layers',
+        key === 'torch_hstu' ? '门控残差' : '编码器堆叠',
+        show(t.layers) + ' 层',
+        [Math.max(1, Math.min(4, t.layers || 1))],
+        'vector',
+      )
+    }
+    if (key === 'torch_wukong') {
+      const blocks = Math.max(1, Math.min(4, t.layers || 1))
+      add('layers', '交互 / 压缩', show(t.layers) + ' 层', [blocks, blocks], 'gate')
     }
     if (key === 'torch_dcn') add('layers', '交叉 / 深层', show(t.layers) + ' 次交叉', [1, 4], 'gate')
     if (key === 'torch_wide_deep') add('dropout', '线性 / 深层', 'Drop ' + show(t.dropout), [1, 4], 'gate')
     if (key === 'torch_deepfm') add('dropout', '线性/FM/深层', 'Drop ' + show(t.dropout), [1, 1, 3], 'gate')
-    if (a.experts)
+    if (a.experts) {
+      const count = Math.max(1, Math.min(taskGroups ? 5 : 8, t.experts || 1))
       add(
         'experts',
-        key === 'torch_ple' ? '分层专家' : '共享专家',
-        show(t.experts) + (key === 'torch_ple' ? ' 个 / 组' : ' 个'),
-        [Math.max(1, Math.min(8, t.experts || 1))],
+        key === 'torch_ple' ? '分层专家' : taskGroups ? '共享/专属专家' : '共享专家',
+        show(t.experts) + (key === 'torch_mmoe' ? ' 个' : ' 个 / 组'),
+        taskGroups ? [count, count, count] : [count],
         'gate',
       )
+    }
     if (a.hidden)
       dense(
         twin
           ? 'twin'
-          : key === 'torch_deepfm'
-            ? 'fm'
-            : ['torch_dcn', 'torch_wide_deep'].includes(key)
-              ? 'cross'
-              : 'single',
+          : taskGroups
+            ? 'tasks'
+            : key === 'torch_deepfm'
+              ? 'fm'
+              : ['torch_dcn', 'torch_wide_deep'].includes(key)
+                ? 'cross'
+                : 'single',
       )
     if (a.temperature) add('temperature', '向量点积', 'τ ' + show(t.temperature), [1], 'gate')
     if (key === 'torch_joint') add('dropout', '联合精排', 'Drop ' + show(t.dropout), [4])
@@ -139,10 +168,15 @@ export function structure({ algorithm: key, params: p }: Config, grouped = true)
         t.secondary_version ? '已绑定' : '待选次目标',
         [1, 1],
         'gate',
+        !t.secondary_version,
       )
       add('utility', '目标融合', '权重 ' + show(t.utility), [1])
-    } else if (a.retrieval) add('negative_ratio', 'BPR 负采样', '1 ∶ ' + show(p.negative_ratio), [1])
-    else if (a.regression) add('loss', '回归输出', p.loss.toUpperCase(), [1])
+    } else if (a.retrieval) {
+      add('negative_ratio', 'BPR 负采样', '1 ∶ ' + show(p.negative_ratio), [1])
+      if (key === 'torch_generative')
+        add('pool', '分组 → 物品', show(p.pool) + ' 候选', [sample(p.pool)], 'rank')
+      if (key === 'torch_llm4rec') add('pool', '目录检索', show(p.pool) + ' 候选', [sample(p.pool)], 'rank')
+    } else if (a.regression) add('loss', '回归输出', p.loss.toUpperCase(), [1])
     else add('threshold', '正类概率', '阈值 ' + show(p.threshold), [1])
   } else if (f) {
     if (key === 'forest_regressor')

@@ -10,7 +10,7 @@
 <p align="center">
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go 1.25+"></a>
   <a href="web/package.json"><img src="https://img.shields.io/badge/Node.js-24-417E38?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24"></a>
-  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-38-FAC908?style=flat-square" alt="38 models and selectors"></a>
+  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-44-FAC908?style=flat-square" alt="44 models and selectors"></a>
 </p>
 
 <p align="center">
@@ -58,6 +58,8 @@ scripts/start-studio.command
 ## 模型训练与实验对比
 
 ReadyRec 内置热门推荐、内容推荐和物品协同过滤（ItemCF）等算法。可以单独训练一个模型，也可以把几种方法选出的商品合并，重新排序。
+
+也可以从工作台按目标开始。二分类预测正类概率，回归预测数值，聚类和异常检测帮助分析样本。推荐建模可选择 WuKong、STEM、HiNet、HSTU、LLM4Rec 和生成式召回。新模型使用 [GPU 工作器](docs/studio/pytorch.md)，LLM4Rec 还需预置本地权重。
 
 在「实验对比」中勾选多次训练记录，就能在同一张图上查看各个版本的训练曲线。每次实验的参数、评估报告和预测样本都可以回到对应版本查看。
 

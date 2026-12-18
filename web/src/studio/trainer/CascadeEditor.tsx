@@ -33,7 +33,8 @@ import { Structure, useLayerInspector } from './Structure'
 import { structure } from './architecture'
 import { Settings } from './Settings'
 import { TorchSettings } from './TorchSettings'
-import { isTorch } from './torch'
+import { isTorch, sceneOnlyAtOutput } from './torch'
+import { algorithm } from './catalog'
 import {
   allowed,
   before,
@@ -43,7 +44,7 @@ import {
   compatibleStage,
   defaultModel,
   editEdge,
-  type fromBranches,
+  type Transfer,
   gpuCount,
   inputRows,
   insert,
@@ -69,7 +70,7 @@ type Props = Pick<StudioProps, 'api' | 'go' | 'notice'> & {
   initial: FeatureVersion
   versions: FeatureVersion[]
   preset?: Plan | SparkDraft
-  converted?: ReturnType<typeof fromBranches>
+  converted?: Transfer
   back: () => void
 }
 type Picker = { stage: Stage; replace?: Step; model?: string }
@@ -91,6 +92,7 @@ export function CascadeEditor({ api, go, notice, initial, versions, preset, conv
   const [previous, keep] = useState<Flow[]>([])
   const [id, select] = useState(converted?.id ?? '')
   const [picker, choose] = useState<Picker | undefined>(() => {
+    if (!converted?.pickBranch) return
     const replace = flow.nodes.find((n) => n.id === converted?.id)
     if (replace) return { stage: replace.stage, replace }
   })
@@ -154,14 +156,20 @@ export function CascadeEditor({ api, go, notice, initial, versions, preset, conv
     if (updated !== n) update(n, updated)
     inspect(n.id)
   }
-  function modelRule(key: string, node?: Step) {
-    if (key === 'torch_multiscene' && node && node !== last) return '多场景模型仅限最终节点。'
+  function modelRule(key: string, node?: Step, stage?: Stage) {
+    if (sceneOnlyAtOutput(key)) {
+      if (node && node !== last) return '多场景模型仅限最终节点。请点选末节点替换。'
+      if (!node && stage && nodes.some((n) => !before(n.stage, stage)))
+        return '多场景模型需单独位于最后一层。请替换末节点。'
+      if (!node && !stage && !last) return '请先将全部分支接入同一个最终节点。'
+    }
     return allowed(key, feature)
   }
   function openModel(key: string, n?: Step) {
     const why = modelRule(key, n)
     if (why) return fail(why)
     if (n) replace(n, key)
+    else if (sceneOnlyAtOutput(key) && last) choose({ model: key, stage: last.stage, replace: last })
     else choose({ model: key, stage: compatibleStage(key) })
   }
   function undo() {
@@ -293,10 +301,7 @@ export function CascadeEditor({ api, go, notice, initial, versions, preset, conv
                 <Trash2 />
               </IconButton>
             </div>
-            <Field
-              label="节点模型"
-              hint={isTorch(config.algorithm) ? 'Spark 特征处理 · PyTorch GPU' : 'Spark CPU · default'}
-            >
+            <Field label="节点模型" hint={algorithm(config.algorithm).detail}>
               <Choice
                 data-first
                 value={config.algorithm}
@@ -338,7 +343,14 @@ export function CascadeEditor({ api, go, notice, initial, versions, preset, conv
                   onValueChange={(choice) => change({ nodes: changeStage(nodes, current, choice as Stage) })}
                 >
                   {stages.map((s) => (
-                    <option value={s} key={s}>
+                    <option
+                      value={s}
+                      key={s}
+                      disabled={
+                        sceneOnlyAtOutput(config.algorithm) &&
+                        nodes.some((n) => n !== current && !before(n.stage, s))
+                      }
+                    >
                       {title[s]}
                     </option>
                   ))}
@@ -431,7 +443,12 @@ export function CascadeEditor({ api, go, notice, initial, versions, preset, conv
             <details key={current.id + '-budget'} open>
               <summary>训练资源</summary>
               {isTorch(config.algorithm) && (
-                <GPUStatus graph={graph.data} error={graph.error} refresh={graph.refresh} />
+                <GPUStatus
+                  graph={graph.data}
+                  error={graph.error}
+                  refresh={graph.refresh}
+                  llm={config.algorithm === 'torch_llm4rec'}
+                />
               )}
               <CapacityFields
                 resources={{
@@ -525,7 +542,14 @@ export function CascadeEditor({ api, go, notice, initial, versions, preset, conv
                 </Button>
               ))}
             </div>
-            {gpu > 0 && <GPUStatus graph={graph.data} error={graph.error} refresh={graph.refresh} />}
+            {gpu > 0 && (
+              <GPUStatus
+                graph={graph.data}
+                error={graph.error}
+                refresh={graph.refresh}
+                llm={nodes.some((n) => n.config.algorithm === 'torch_llm4rec')}
+              />
+            )}
             <small>
               各节点在同一批特征上独立训练。审批后，候选按画布连线依次传递，最终输出可发布和交付至 Hive。
             </small>
@@ -571,7 +595,24 @@ export function CascadeEditor({ api, go, notice, initial, versions, preset, conv
       {picker && (
         <Modal title={picker.replace ? '选择节点模型' : '添加模型节点'} wide close={() => choose(undefined)}>
           <div className="fit-picker">
-            {picker.model ? (
+            {picker.model && picker.replace ? (
+              <div className="stack">
+                <h3>替换最终节点</h3>
+                <p>
+                  {picker.replace.config.name} → {shortName(picker.model)}
+                </p>
+                <small>{algorithm(picker.model).detail}</small>
+                <Button
+                  primary
+                  onClick={() => {
+                    replace(picker.replace!, picker.model!)
+                    choose(undefined)
+                  }}
+                >
+                  替换并配置
+                </Button>
+              </div>
+            ) : picker.model ? (
               <div className="stack">
                 <h3>{shortName(picker.model)}</h3>
                 <Field label="加入环节">
@@ -609,7 +650,7 @@ export function CascadeEditor({ api, go, notice, initial, versions, preset, conv
                   dialog
                   busy={busy}
                   scope={scope}
-                  rule={(key) => modelRule(key, picker.replace)}
+                  rule={(key) => modelRule(key, picker.replace, picker.stage)}
                   choose={(key) => {
                     if (picker.replace) replace(picker.replace, key)
                     else insertNode(picker.stage, key)

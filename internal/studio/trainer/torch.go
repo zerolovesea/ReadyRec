@@ -39,7 +39,7 @@ type TorchOptions struct {
 func IsTorch(algorithm string) bool {
 	switch algorithm {
 	case "torch_mlp", "torch_regression", "torch_dnn", "torch_deepfm",
-		"torch_wide_deep", "torch_dcn", "torch_din", "torch_dien", "torch_multiscene":
+		"torch_wide_deep", "torch_dcn", "torch_wukong", "torch_din", "torch_dien", "torch_multiscene":
 		return true
 	default:
 		return pairedTorch(algorithm) || MultiTorch(algorithm)
@@ -49,7 +49,8 @@ func IsTorch(algorithm string) bool {
 func pairedTorch(algorithm string) bool {
 	switch algorithm {
 	case "torch_dot", "torch_two_tower", "torch_youtube_dnn", "torch_gru4rec",
-		"torch_sasrec", "torch_bert4rec", "torch_hgru", "torch_joint":
+		"torch_sasrec", "torch_bert4rec", "torch_hgru", "torch_joint",
+		"torch_hstu", "torch_generative", "torch_llm4rec":
 		return true
 	}
 	return false
@@ -58,10 +59,15 @@ func pairedTorch(algorithm string) bool {
 // MultiTorch identifies the two-label models requiring a second frozen version.
 func MultiTorch(algorithm string) bool {
 	switch algorithm {
-	case "torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm":
+	case "torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_stem", "torch_hinet":
 		return true
 	}
 	return false
+}
+
+// SceneTorch models isolate candidates by scene. HiNet also needs two labels.
+func SceneTorch(algorithm string) bool {
+	return algorithm == "torch_multiscene" || algorithm == "torch_hinet"
 }
 
 // checkTorchConfig validates the GPU-only fields before reusing shared checks.
@@ -109,7 +115,7 @@ func checkTorchConfig(c Config, d *data.Dataset) error {
 	} else if t.SecondaryVersion != "" || t.SecondaryWeight != 1 || t.Utility != .5 {
 		return errors.New("当前模型不接受次目标设置")
 	}
-	if key == "torch_multiscene" {
+	if SceneTorch(key) {
 		if t.SceneIndex < 0 || t.SceneIndex >= len(d.Columns) {
 			return errors.New("请选择已保存的离散场景列")
 		}
@@ -142,7 +148,9 @@ func checkTorchConfig(c Config, d *data.Dataset) error {
 
 func checkTorchArchitecture(key string, p Params) error {
 	t := p.Torch
-	attention := key == "torch_sasrec" || key == "torch_bert4rec"
+	attention := key == "torch_sasrec" || key == "torch_bert4rec" || key == "torch_hstu" || key == "torch_generative"
+	depth := attention || key == "torch_dcn" || key == "torch_wukong"
+	experts := key == "torch_mmoe" || key == "torch_ple" || key == "torch_stem" || key == "torch_hinet"
 	sequence := pairedTorch(key) || key == "torch_dnn" || key == "torch_din" || key == "torch_dien"
 	if t.EmbeddingDim < 4 || t.EmbeddingDim > 128 || t.Heads < 1 || t.Heads > 8 || t.Layers < 1 || t.Layers > 4 || t.Experts < 2 || t.Experts > 8 {
 		return errors.New("嵌入维度应为 4–128，注意力头数 1–8，网络层数 1–4，专家数 2–8")
@@ -154,11 +162,11 @@ func checkTorchArchitecture(key string, p Params) error {
 		return errors.New("序列长度应为 2–100，会话间隔 1–1440 分钟，温度系数 0.01–10")
 	}
 	// Hidden controls must retain the expanded defaults in the sealed plan.
-	fixedHidden := attention || key == "torch_dot" || key == "torch_gru4rec" || key == "torch_hgru"
+	fixedHidden := attention || key == "torch_dot" || key == "torch_gru4rec" || key == "torch_hgru" || key == "torch_llm4rec"
 	if fixedHidden && !slices.Equal(p.Hidden, []int{64, 32}) ||
 		!attention && t.Heads != 4 ||
-		!attention && key != "torch_dcn" && t.Layers != 2 ||
-		key != "torch_mmoe" && key != "torch_ple" && t.Experts != 4 ||
+		!depth && t.Layers != 2 ||
+		!experts && t.Experts != 4 ||
 		key != "torch_hgru" && t.SessionGapMinutes != 30 ||
 		!sequence && t.SequenceLength != 20 ||
 		key != "torch_two_tower" && key != "torch_joint" && t.Temperature != .1 ||
@@ -184,7 +192,7 @@ func torchExchangeIDs(rows []data.Sample) map[string]string {
 }
 
 // Sequence models accept repeated observations of the same item, and the
-// multi-scene model keeps each scene's candidate set and history independent.
+// multi-scene models keep each scene's candidate set and history independent.
 func validateTorchCatalog(ctx context.Context, c Config, rows []data.Sample) error {
 	type article struct {
 		scene float64
@@ -252,7 +260,7 @@ func validateTorchCatalog(ctx context.Context, c Config, rows []data.Sample) err
 			}
 		}
 	}
-	if c.Algorithm == "torch_multiscene" && (len(catalog) < 2 || len(catalog) > 64) {
+	if SceneTorch(c.Algorithm) && (len(catalog) < 2 || len(catalog) > 64) {
 		return errors.New("场景列需要在正权重训练样本中包含 2–64 个离散值")
 	}
 	if paired {

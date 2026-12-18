@@ -258,6 +258,7 @@ func TestTorchAggregateScope(t *testing.T) {
 		"torch_youtube_dnn", "torch_gru4rec", "torch_sasrec", "torch_bert4rec", "torch_hgru",
 		"torch_deepfm", "torch_wide_deep", "torch_dcn", "torch_din", "torch_dien",
 		"torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_multiscene", "torch_joint",
+		"torch_wukong", "torch_stem", "torch_hinet", "torch_hstu", "torch_generative", "torch_llm4rec",
 	} {
 		t.Run(algo, func(t *testing.T) {
 			h := SparkHistory{ID: "g_gpu", State: "trained", Algorithm: algo, Rows: 100000, Metrics: map[string]float64{
@@ -274,13 +275,14 @@ func TestTorchAggregateScope(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := 12
-			switch algo {
-			case "torch_multiscene":
+			if algo == "torch_multiscene" || algo == "torch_hinet" {
 				want += 3
 				if h.Metrics["test/scene_65/auc"] != .9 || h.Metrics["valid/scene_1/ece"] != .1 || h.Metrics["train/scene_2/rows"] != 32 {
 					t.Fatal(h.Metrics)
 				}
-			case "torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm":
+			}
+			switch algo {
+			case "torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_stem", "torch_hinet":
 				want += 3
 				if h.Metrics["test/secondary/maturity"] != .95 || h.Metrics["valid/secondary/labeled"] != 60 || h.Metrics["test/secondary/gauc"] != .83 {
 					t.Fatal(h.Metrics)

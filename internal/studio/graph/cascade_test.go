@@ -55,6 +55,7 @@ func TestCascadeDAG(t *testing.T) {
 		func(n []CascadeNode) { n[4].Limit = 7 },
 		func(n []CascadeNode) { n[3].Diversity = .5 },
 		func(n []CascadeNode) { n[3].Config.Algorithm = "torch_multiscene" },
+		func(n []CascadeNode) { n[3].Config.Algorithm = "torch_hinet" },
 		func(n []CascadeNode) { n[4].Config.Params.Pool = 3 },
 	} {
 		p = chainPlan()
@@ -64,6 +65,21 @@ func TestCascadeDAG(t *testing.T) {
 		}
 	}
 }
+
+func TestCascadeAdvancedGPUModels(t *testing.T) {
+	for _, retrieval := range []string{"torch_hstu", "torch_generative", "torch_llm4rec"} {
+		p := chainPlan()
+		nodes := p.Cascade.Nodes
+		nodes[0].Config.Algorithm = retrieval
+		nodes[2].Config.Algorithm = "torch_wukong"
+		nodes[3].Config.Algorithm = "torch_stem"
+		nodes[4].Config.Algorithm, p.Config.Algorithm = "torch_hinet", "torch_hinet"
+		if err := p.orderCascade(); err != nil {
+			t.Fatal(retrieval, err)
+		}
+	}
+}
+
 func receive(t *testing.T, j *record, r result) {
 	t.Helper()
 	b, err := json.Marshal(r)

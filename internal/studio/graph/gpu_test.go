@@ -6,10 +6,13 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"io"
-	"readyrec/internal/studio/data"
-	"readyrec/internal/studio/trainer"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"readyrec/internal/studio/data"
+	"readyrec/internal/studio/trainer"
 )
 
 func gpuJob() record {
@@ -22,6 +25,52 @@ func gpuJob() record {
 	p.Digest = p.sealed()
 	return newJob(p, testSite, false)
 }
+
+func TestLLMPreflight(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+	if err := os.Mkdir(".rr-private", 0700); err != nil {
+		t.Fatal(err)
+	}
+	writeSnapshotFile(t, ".rr-private/torch.json", gpuSite{Alias: "fixture", Movie: true})
+	// A local probe stub is the only executable in PATH.
+	if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), "ssh"), []byte("#!/bin/sh\nprintf '%s' \"$GPU_STATUS\"\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		algorithm               string
+		runtime, weights, draft bool
+		want                    string
+	}{
+		{"torch_llm4rec", false, false, true, ""},
+		{"torch_llm4rec", false, true, false, "safetensors"},
+		{"torch_llm4rec", true, false, false, "SmolLM2-135M/model.safetensors"},
+		{"torch_llm4rec", true, true, false, ""},
+		{"torch_generative", false, false, false, ""},
+		{"torch_two_tower", false, false, false, ""},
+	} {
+		raw, err := json.Marshal(map[string]any{
+			"device": "Fixture", "version": "2", "free_mb": 1024, "memory_mb": 2048,
+			"llm4rec_runtime": tc.runtime, "llm4rec_weights": tc.weights,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("GPU_STATUS", string(raw))
+		s := &service{}
+		p := gpuJob().Plan
+		p.GPU, p.Config.Algorithm = nil, tc.algorithm
+		err = s.prepareGPU(t.Context(), "fixture", &p, nil, data.FeatureVersion{}, tc.draft)
+		if tc.want != "" {
+			if err == nil || !strings.Contains(err.Error(), tc.want) || p.GPU != nil {
+				t.Fatalf("%+v: expected dependency failure, got %v", tc, err)
+			}
+		} else if err != nil || (p.GPU == nil) != tc.draft {
+			t.Fatalf("%+v: unexpected GPU plan, error %v", tc, err)
+		}
+	}
+}
+
 func TestGPUExchangeAndPlanBinding(t *testing.T) {
 	j := gpuJob()
 	j.Decision = "restricted"
@@ -36,6 +85,9 @@ func TestGPUExchangeAndPlanBinding(t *testing.T) {
 	}
 	ar := tar.NewReader(gz)
 	src := torchSources()
+	if len(src["generative.py"]) == 0 {
+		t.Fatal("missing generative and frozen LLM adapter")
+	}
 	n := 0
 	for {
 		h, e := ar.Next()

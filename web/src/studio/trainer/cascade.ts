@@ -3,7 +3,7 @@ import type { FeatureVersion } from '../data/types'
 import { initial, proposal, sparkConfig, sparkReason, type Resources } from '../spark/model'
 import { algorithm, requirements } from './catalog'
 import { modelGroups } from './ModelLibrary'
-import { architecture, isTorch } from './torch'
+import { architecture, isTorch, sceneOnlyAtOutput } from './torch'
 
 export type Stage = components['schemas']['CascadeNode']['stage']
 export type Step = components['schemas']['CascadeNode']
@@ -14,12 +14,13 @@ export type Flow = {
   nodes: Step[]
   publicRows?: number
 }
+export type Transfer = { id?: string; flow: Flow; pickBranch?: boolean }
 export const stages: Stage[] = ['recall', 'coarse', 'rank', 'rerank']
 export const title: Record<Stage, string> = { recall: '召回', coarse: '粗排', rank: '精排', rerank: '重排' }
 export const defaultModel: Record<Stage, string> = {
   recall: 'popular',
   coarse: 'rank_lr',
-  rank: 'torch_deepfm',
+  rank: 'torch_wukong',
   rerank: 'rank_fm',
 }
 // In an editable graph the stage comes from the node, not the catalog entry.
@@ -133,7 +134,7 @@ export function template(feature: FeatureVersion, mixed: boolean): Step[] {
     ['recall', 'popular'],
     ['recall', mixed ? 'torch_two_tower' : feature.recipe.group ? 'content' : 'itemcf'],
     ['coarse', 'rank_lr'],
-    ['rank', mixed ? 'torch_deepfm' : 'rank_mlp'],
+    ['rank', mixed ? defaultModel.rank : 'rank_mlp'],
     ['rerank', 'rank_fm'],
   ] as const) {
     const step = makeNode(feature, stage, key, nodes)
@@ -143,6 +144,28 @@ export function template(feature: FeatureVersion, mixed: boolean): Step[] {
   }
   return layout(nodes)
 }
+// Carry the active GPU model into its matching stage, keeping its label
+// bindings, optimizer, resource budget and feature version together.
+export function fromTorch(feature: FeatureVersion, config: Step['config'], resources: Resources): Transfer {
+  const nodes = template(feature, true)
+  const stage = compatibleStage(config.algorithm)
+  const target = nodes.find((n) => n.stage === stage && (stage !== 'recall' || isTorch(n.config.algorithm)))!
+  const { executors, cores, memory_mb } = resources
+  const custom = config.name !== algorithm(config.algorithm).name
+  const name = custom ? config.name : title[stage] + ' · ' + shortName(config.algorithm)
+  const limit = target === output(nodes) ? config.params.top_k : Math.min(target.limit, config.params.pool)
+  const node = { ...target, config: { ...config, name }, limit, executors, cores, memory_mb }
+  return {
+    id: node.id,
+    flow: {
+      name: custom ? config.name : '多路推荐',
+      feature_version: feature.id,
+      version_name: config.version_name,
+      publicRows: feature.hive ? undefined : resources.rows,
+      nodes: nodes.map((n) => (n === target ? node : n)),
+    },
+  }
+}
 // Keep the ranker and its offline evaluation routes intact when the user
 // promotes a single-model pipeline to independently trainable branches.
 export function fromBranches(
@@ -150,7 +173,7 @@ export function fromBranches(
   config: Step['config'],
   resources: Resources,
   branch: string,
-) {
+): Transfer {
   const { executors, cores, memory_mb } = resources
   const budget = { executors, cores, memory_mb }
   const nodes: Step[] = []
@@ -167,6 +190,7 @@ export function fromBranches(
   nodes.push({ ...rank, ...budget })
   return {
     id,
+    pickBranch: true,
     flow: {
       name: custom ? config.name : '多路推荐',
       publicRows: feature.hive ? undefined : resources.rows,
@@ -258,7 +282,7 @@ export function validateFlow(flow: Flow, feature: FeatureVersion) {
     if (!Number.isInteger(pool) || pool < top_k || pool > maxPool)
       return error('候选池应不小于 Top K 且不大于 ' + maxPool + '。')
     if (n.stage !== 'recall' && !n.inputs.length) return error('请连接上游节点。')
-    if (c.algorithm === 'torch_multiscene' && n !== end) return error('多场景模型仅限最终节点。')
+    if (sceneOnlyAtOutput(c.algorithm) && n !== end) return error('多场景模型仅限最终节点。')
     if (
       new Set(n.inputs).size !== n.inputs.length ||
       n.inputs.some((id) => !nodes.some((s) => s.id === id && before(s.stage, n.stage)))
@@ -296,6 +320,7 @@ export function build(flow: Flow, feature: FeatureVersion): components['schemas'
   return { ...resources, config, cascade: { nodes } }
 }
 export function compatibleStage(key: string): Stage {
+  if (sceneOnlyAtOutput(key)) return 'rerank'
   if (isTorch(key)) return architecture(key).retrieval ? 'recall' : 'rank'
   return key.startsWith('rank_') ? 'rank' : 'recall'
 }

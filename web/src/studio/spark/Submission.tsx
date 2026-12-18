@@ -1,5 +1,5 @@
 import { Choice } from '../../shared/Choice'
-import { architecture, isTorch, torchDefaults } from '../trainer/torch'
+import { architecture, isTorch, networkSummary, torchDefaults } from '../trainer/torch'
 import { Play, Server } from 'lucide-react'
 import { Button, Field, Modal, type StudioProps } from '../ui'
 import { algorithm } from '../trainer/catalog'
@@ -125,6 +125,7 @@ export function PlanFacts({ plan: p }: { plan: Plan }) {
   if (p.cascade) return <CascadeFacts plan={p} />
   const c = p.config,
     m = c.params,
+    summary = networkSummary(c, p.columns),
     network = isTorch(c.algorithm) ? architecture(c.algorithm) : undefined
   return (
     <div className="stack sg-facts">
@@ -191,6 +192,12 @@ export function PlanFacts({ plan: p }: { plan: Plan }) {
             <dd>
               PyTorch {p.gpu.version} · {p.gpu.device} · {quantity(p.gpu.memory_mb)} MiB
             </dd>
+            {summary && (
+              <>
+                <dt>模型结构</dt>
+                <dd>{summary}</dd>
+              </>
+            )}
             <dt>训练参数</dt>
             <dd>
               {m.torch.optimizer.toUpperCase()} · 批大小 {m.torch.batch_size} ·{' '}

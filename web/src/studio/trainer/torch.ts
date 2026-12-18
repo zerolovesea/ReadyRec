@@ -1,4 +1,20 @@
-import { Blend, Boxes, ChartSpline, Combine, Layers, Network, Rows3, Split, Waypoints } from 'lucide-react'
+import {
+  Blend,
+  Boxes,
+  ChartSpline,
+  Combine,
+  Layers,
+  Network,
+  Rows3,
+  Split,
+  Waypoints,
+  BrainCircuit,
+  Workflow,
+  AudioLines,
+  Orbit,
+  GitFork,
+  ListTree,
+} from 'lucide-react'
 import type { FeatureVersion } from '../data/types'
 import type { components } from '../spark/contracts'
 import type { Config, Params } from './types'
@@ -9,9 +25,53 @@ export type TorchParams = components['schemas']['TorchParams']
 type Definition = {
   name: string
   detail: string
-  group: 'retrieval' | 'sequence' | 'ranking' | 'multi' | 'joint' | 'tabular'
+  group: 'retrieval' | 'sequence' | 'ranking' | 'multi' | 'scene' | 'joint' | 'tabular' | 'llm' | 'generative'
+  focus?: string
+  icon?: typeof Network
 }
 const models: Record<TorchKey, Definition> = {
+  torch_wukong: {
+    name: 'WuKong',
+    group: 'ranking',
+    focus: 'CTR 精排',
+    icon: Orbit,
+    detail: '逐层组合特征交互与线性压缩。以点击为标签时，预测候选的点击概率。',
+  },
+  torch_stem: {
+    name: 'STEM',
+    group: 'multi',
+    focus: '多任务',
+    icon: GitFork,
+    detail: '共享嵌入和任务专属嵌入分别学习偏好。两个目标独立预测，按权重合并得分。',
+  },
+  torch_hinet: {
+    name: 'HiNet',
+    group: 'scene',
+    focus: '多任务多场景',
+    icon: Workflow,
+    detail: '结合场景共享、专属和跨场景信息，同时预测两个目标。需要场景列和次目标标签。',
+  },
+  torch_hstu: {
+    name: 'HSTU',
+    group: 'sequence',
+    focus: '序列召回',
+    icon: AudioLines,
+    detail: '利用交互顺序和时间间隔，通过因果聚合与门控残差预测下一项。',
+  },
+  torch_llm4rec: {
+    name: 'LLM4Rec',
+    group: 'llm',
+    focus: '大模型召回',
+    icon: BrainCircuit,
+    detail: '用冻结的 SmolLM2-135M 编码行为序列，训练投影层进行召回。',
+  },
+  torch_generative: {
+    name: '生成式召回',
+    group: 'generative',
+    focus: '两级解码',
+    icon: ListTree,
+    detail: '先预测分组码，再预测组内物品。解码限定在当前目录，结合排序损失与辅助交叉熵训练。',
+  },
   torch_dot: {
     name: '点积召回',
     group: 'retrieval',
@@ -79,7 +139,7 @@ const models: Record<TorchKey, Definition> = {
   },
   torch_multiscene: {
     name: '多场景精排',
-    group: 'multi',
+    group: 'scene',
     detail: '使用离散场景列区分不同上下文，共享基础表示。',
   },
   torch_joint: {
@@ -103,48 +163,76 @@ const icons = {
   sequence: Rows3,
   ranking: Network,
   multi: Split,
+  scene: Workflow,
+  llm: BrainCircuit,
+  generative: ListTree,
   joint: Blend,
   tabular: Layers,
 }
 export const torchKeys = Object.keys(models) as TorchKey[]
 export const isTorch = (key: string): key is TorchKey => Object.hasOwn(models, key)
+export const sceneOnlyAtOutput = (key: string) => isTorch(key) && models[key].group === 'scene'
 export const torchCatalog = torchKeys.map((key) => ({
   key,
   ...models[key],
   task: key === 'torch_regression' ? 'regression' : key === 'torch_mlp' ? 'classification' : 'recommendation',
   icon:
-    key === 'torch_regression'
+    models[key].icon ??
+    (key === 'torch_regression'
       ? ChartSpline
       : key === 'torch_two_tower'
         ? Boxes
         : key === 'torch_deepfm'
           ? Combine
-          : icons[models[key].group],
+          : icons[models[key].group]),
 }))
 export const defaultTorch = (feature: FeatureVersion) =>
   feature.recommendation
-    ? 'torch_two_tower'
+    ? 'torch_hstu'
     : feature.label_kind === 'regression'
       ? 'torch_regression'
       : 'torch_mlp'
 
 export function architecture(key: TorchKey) {
   const { group } = models[key]
+  const sequential = group === 'sequence' || group === 'llm' || group === 'generative'
+  const retrieval = group === 'retrieval' || sequential || group === 'joint'
   return {
+    group,
     recommendation: group !== 'tabular',
-    retrieval: group === 'retrieval' || group === 'sequence' || group === 'joint',
-    sequence:
-      group === 'sequence' ||
-      group === 'retrieval' ||
-      group === 'joint' ||
-      ['torch_din', 'torch_dien', 'torch_dnn'].includes(key),
-    hidden: key !== 'torch_dot' && group !== 'sequence',
+    retrieval,
+    sequence: retrieval || ['torch_din', 'torch_dien', 'torch_dnn'].includes(key),
+    hidden: key !== 'torch_dot' && !sequential,
     temperature: key === 'torch_two_tower' || key === 'torch_joint',
-    attention: key === 'torch_sasrec' || key === 'torch_bert4rec',
-    experts: key === 'torch_mmoe' || key === 'torch_ple',
-    secondary: group === 'multi' && key !== 'torch_multiscene',
-    scene: key === 'torch_multiscene',
+    attention: ['torch_sasrec', 'torch_bert4rec', 'torch_hstu', 'torch_generative'].includes(key),
+    experts: ['torch_mmoe', 'torch_ple', 'torch_stem', 'torch_hinet'].includes(key),
+    secondary: group === 'multi' || key === 'torch_hinet',
+    scene: group === 'scene',
     regression: key === 'torch_regression',
+  }
+}
+
+// Shared by the single-model plan and the per-node confirmation table.
+export function networkSummary(config: Config, columns: string[]) {
+  const t = config.params.torch
+  if (!t) return ''
+  const sequence = t.sequence_length + ' 步 · ' + t.layers + ' 层 · ' + t.heads + ' 头'
+  const experts = t.experts + ' 专家 / 组 · 双目标'
+  switch (config.algorithm) {
+    case 'torch_wukong':
+      return t.layers + ' 层交互块 · BCE'
+    case 'torch_stem':
+      return experts
+    case 'torch_hinet':
+      return experts + ' · 场景 ' + (columns[t.scene_index] ?? '待选择')
+    case 'torch_hstu':
+      return sequence + ' · 因果聚合'
+    case 'torch_llm4rec':
+      return 'SmolLM2-135M 冻结 · ' + t.sequence_length + ' 步 · 投影与检索头训练'
+    case 'torch_generative':
+      return sequence + ' · 两级解码 · BPR + CE'
+    default:
+      return ''
   }
 }
 
@@ -216,7 +304,8 @@ export function torchReason(config: Config, feature: FeatureVersion) {
   const t = config.params.torch
   if (!t || !config.params.hidden?.length) return '缺少 PyTorch 参数，请恢复默认参数。'
   if (m.attention && t.embedding_dim % t.heads !== 0) return '嵌入维度必须是注意力头数的整数倍。'
-  if (m.secondary && !t.secondary_version) return '请为次目标选择同一快照和切分的另一个二元标签版本。'
+  if (m.secondary && (!t.secondary_version || t.secondary_version === feature.id))
+    return '请为次目标选择同一快照和切分的另一个二元标签版本。'
   if (m.scene && !feature.columns?.[t.scene_index]) return '请选择一列离散特征作为场景标识。'
   if (m.recommendation && config.params.pool < config.params.top_k) return '候选池大小不能小于 Top K。'
   return ''

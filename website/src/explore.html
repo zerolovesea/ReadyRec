@@ -1,11 +1,14 @@
 <section id="models" class="ft-model" aria-labelledby="ft-model-title">
   <div class="ft-copy">
-    <h2 id="ft-model-title">逐层调整模型结构</h2>
-    <p>从输入到输出，每一层都能点开看。调整参数，网络结构会随之变化。</p>
+    <h2 id="ft-model-title">拆开看推荐模型</h2>
+    <p>点开网络中的一层，试着调整它的参数。</p>
     <div class="ft-picker" role="group" aria-label="选择模型结构">
-      <button type="button" aria-pressed="true" data-net="tower">{{columns-2}}双塔召回</button>
-      <button type="button" aria-pressed="false" data-net="fm">{{combine}}DeepFM</button>
-      <button type="button" aria-pressed="false" data-net="forest">{{network}}随机森林</button>
+      <button type="button" aria-pressed="true" data-net="wukong">{{mouse-pointer-click}}CTR 预估</button>
+      <button type="button" aria-pressed="false" data-net="stem">{{split}}多任务</button>
+      <button type="button" aria-pressed="false" data-net="hinet">{{network}}多场景多任务</button>
+      <button type="button" aria-pressed="false" data-net="hstu">{{history}}序列推荐</button>
+      <button type="button" aria-pressed="false" data-net="llm4rec">{{brain}}LLM4Rec</button>
+      <button type="button" aria-pressed="false" data-net="generative">{{waypoints}}生成式推荐</button>
     </div>
     <div class="ft-note" aria-live="polite" aria-atomic="true">
       <h3 id="ft-layer-name"></h3>

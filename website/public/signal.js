@@ -90,7 +90,6 @@
     raf = 0,
     elapsed = 0,
     last = 0,
-    until = 0,
     focus = 0.5,
     cursor = 0.5;
   const streams = Array.from({ length: 6 }, (_, i) => ({
@@ -258,19 +257,18 @@
 
   function tick(now) {
     raf = 0;
-    if (!visible) return;
-    if (now - last > 32 || reduce.matches || now >= until) {
-      // Keep the same phase after the scene goes off screen or idles.
+    if (!visible || document.hidden) return;
+    if (now - last > 32 || reduce.matches) {
+      // Resume at the same phase when the hero returns to view.
       elapsed += Math.min(now - last, 64) / 1000;
       last = now;
       cursor += (focus - cursor) * 0.1;
       draw(reduce.matches ? 0 : elapsed);
     }
-    if (!reduce.matches && now < until) raf = requestAnimationFrame(tick);
+    if (!reduce.matches) raf = requestAnimationFrame(tick);
   }
   function wake() {
-    until = performance.now() + 4800;
-    if (visible && !raf) raf = requestAnimationFrame(tick);
+    if (visible && !document.hidden && !raf) raf = requestAnimationFrame(tick);
   }
   new ResizeObserver(resize).observe(bounds);
   new MutationObserver(resize).observe(document.documentElement, {
@@ -282,13 +280,12 @@
     if (visible) resize();
   }).observe(bounds);
   reduce.addEventListener("change", wake);
+  document.addEventListener("visibilitychange", wake);
   bounds.addEventListener("pointermove", (event) => {
     if (reduce.matches) return;
     focus = (event.clientY - bounds.getBoundingClientRect().top) / h;
-    wake();
   });
   bounds.addEventListener("pointerleave", () => {
     focus = 0.5;
-    wake();
   });
 })();

@@ -38,9 +38,11 @@ type GPUInfo struct {
 }
 type gpuStatus struct {
 	GPUInfo
-	Free    int    `json:"free_mb"`
-	Enabled bool   `json:"enabled"`
-	Reason  string `json:"reason"`
+	Free       int    `json:"free_mb"`
+	Enabled    bool   `json:"enabled"`
+	Reason     string `json:"reason"`
+	LLMRuntime bool   `json:"llm4rec_runtime"`
+	LLMWeights bool   `json:"llm4rec_weights"`
 }
 type gpuProbe struct {
 	sync.Mutex
@@ -57,12 +59,12 @@ type TorchProgress struct {
 var gpuDenied = errors.New("请单独登记该来源的 GPU 数值投影授权")
 var gpuOffline = errors.New("请检查 GPU 节点、PyTorch 环境与 SSH 连接")
 
-//go:embed pytorch/runner.py pytorch/models.py pytorch/evaluation.py pytorch/samples.py gpu-worker.sh
+//go:embed pytorch/runner.py pytorch/models.py pytorch/generative.py pytorch/evaluation.py pytorch/samples.py gpu-worker.sh
 var torchFS embed.FS
 
 func torchSources() map[string][]byte {
 	files := make(map[string][]byte)
-	for _, name := range []string{"pytorch/runner.py", "pytorch/models.py", "pytorch/evaluation.py", "pytorch/samples.py", "gpu-worker.sh"} {
+	for _, name := range []string{"pytorch/runner.py", "pytorch/models.py", "pytorch/generative.py", "pytorch/evaluation.py", "pytorch/samples.py", "gpu-worker.sh"} {
 		b, _ := torchFS.ReadFile(name)
 		files[filepath.Base(name)] = b
 	}
@@ -110,10 +112,19 @@ func (p *gpuProbe) status(ctx context.Context) gpuStatus {
 	}
 	child, cancel := context.WithTimeout(ctx, 18*time.Second)
 	defer cancel()
-	raw, err := secureShell(child, cfg.Alias, `cd "$HOME/.readyrec-studio-torch" && env/bin/python -I -B -c 'import torch,json,numpy
+	// Report optional LLM dependencies separately. The worker verifies the
+	// pinned checksum when loading weights, never on the dashboard poll path.
+	raw, err := secureShell(child, cfg.Alias, `cd "$HOME/.readyrec-studio-torch" && env/bin/python -I -B -c 'import torch,json,numpy,os
 assert torch.cuda.is_available()
 free,total=torch.cuda.mem_get_info(0)
-print(json.dumps(dict(device=torch.cuda.get_device_name(0),version=str(torch.__version__),free_mb=free//1048576,memory_mb=total//1048576)))'`, true).Output()
+try:
+    from safetensors.torch import load
+    runtime=hasattr(torch.nn.functional,"rms_norm") and hasattr(torch.nn.functional,"scaled_dot_product_attention")
+except Exception:
+    runtime=False
+weights="SmolLM2-135M/model.safetensors"
+print(json.dumps(dict(device=torch.cuda.get_device_name(0),version=str(torch.__version__),free_mb=free//1048576,memory_mb=total//1048576,
+    llm4rec_runtime=runtime,llm4rec_weights=os.path.isfile(weights) and os.access(weights,os.R_OK))))'`, true).Output()
 	var info gpuStatus
 	valid := regexp.MustCompile("^[a-zA-Z0-9 +_.()/-]{1,96}$")
 	if err != nil || len(raw) > 1024 || json.Unmarshal(raw, &info) != nil || !valid.MatchString(info.Device) || !valid.MatchString(info.Version) || info.Memory <= 0 || info.Free < 0 || info.Free > info.Memory {
@@ -183,6 +194,14 @@ func (s *service) prepareGPU(ctx context.Context, project string, p *Plan, d *da
 	gpu := s.torch.status(ctx)
 	if !gpu.Enabled {
 		return errors.New(gpu.Reason)
+	}
+	if p.Config.Algorithm == "torch_llm4rec" {
+		if !gpu.LLMRuntime {
+			return errors.New("请在 GPU 工作器环境安装 safetensors 和支持 RMSNorm、缩放点积注意力的 PyTorch")
+		}
+		if !gpu.LLMWeights {
+			return errors.New("请在 GPU 工作器放置可读的 SmolLM2-135M 权重文件 ~/.readyrec-studio-torch/SmolLM2-135M/model.safetensors")
+		}
 	}
 	gpu.Secondary = info.Secondary
 	p.GPU = &gpu.GPUInfo

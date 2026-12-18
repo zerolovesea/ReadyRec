@@ -4,13 +4,16 @@ import io
 import itertools
 from pathlib import Path
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 import torch
 from torch.nn import functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import models  # noqa: E402
+from generative import WEIGHTS  # noqa: E402
 
 
 RETRIEVAL = (
@@ -19,11 +22,14 @@ RETRIEVAL = (
     "torch_youtube_dnn",
     "torch_gru4rec",
     "torch_hgru",
+    "torch_hstu",
+    "torch_generative",
+    "torch_llm4rec",
     "torch_sasrec",
     "torch_bert4rec",
     "torch_joint",
 )
-MULTI = ("torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm")
+MULTI = ("torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_stem", "torch_hinet")
 ALGORITHMS = (
     RETRIEVAL
     + MULTI
@@ -34,6 +40,7 @@ ALGORITHMS = (
         "torch_deepfm",
         "torch_wide_deep",
         "torch_dcn",
+        "torch_wukong",
         "torch_din",
         "torch_dien",
         "torch_multiscene",
@@ -42,6 +49,8 @@ ALGORITHMS = (
 
 
 def make(algorithm, tasks=None, **options):
+    if algorithm == "torch_llm4rec" and not WEIGHTS.is_file():
+        raise unittest.SkipTest("optional local SmolLM2-135M weights not installed")
     params = dict(
         embedding_dim=8,
         sequence_length=6,
@@ -56,7 +65,10 @@ def make(algorithm, tasks=None, **options):
         tasks = 2 if algorithm in MULTI else 1
     return models.build_model(
         dict(algorithm=algorithm, params=dict(torch=params, hidden=[12, 6])),
-        dict(features=3, tasks=tasks, users=6, items=11, groups=5, scenes=4),
+        dict(
+            features=3, tasks=tasks, users=6, items=11, groups=5, scenes=4,
+            item_codes=[2, 2, 2, 3, 2, 3, 4, 2, 4],
+        ),
     )
 
 
@@ -70,6 +82,9 @@ def examples():
         "history": torch.tensor(
             [[0, 2, 3, 4], [0, 0, 4, 2], [0, 1, 2, 1], [0, 0, 0, 0]]
         ),
+        "history_time": torch.tensor(
+            [[0, 2, 3, 20], [0, 0, 2, 5], [0, 1, 7, 12], [0, 0, 0, 0]]
+        ) * 1_000_000,
         "sessions": torch.tensor(
             [
                 [[0, 2, 3], [0, 0, 4]],
@@ -96,11 +111,12 @@ class ModelTests(unittest.TestCase):
 
     def test_registry_constraints(self):
         self.assertEqual(set(models._MODELS), set(ALGORITHMS))
-        for algo in ("torch_sasrec", "torch_bert4rec"):
+        for algo in ("torch_sasrec", "torch_bert4rec", "torch_hstu"):
             with self.assertRaisesRegex(ValueError, "divisible"):
                 make(algo, heads=3)
-        with self.assertRaisesRegex(ValueError, "targets"):
-            make("torch_esmm", tasks=1)
+        for algo in MULTI:
+            with self.assertRaisesRegex(ValueError, "targets"):
+                make(algo, tasks=1)
         with self.assertRaisesRegex(ValueError, "unknown"):
             make("unknown")
         with self.assertRaisesRegex(ValueError, "temperature"):
@@ -198,10 +214,51 @@ class ModelTests(unittest.TestCase):
                 original = self.batch
                 ids = original["history"]
                 changed = F.pad(ids.masked_fill(ids == 1, 0), (1, 1), value=1)
-                updated = dict(original, history=changed)
+                updated = dict(
+                    original,
+                    history=changed,
+                    history_time=F.pad(original["history_time"], (1, 1), value=42),
+                )
                 torch.testing.assert_close(model(original), model(updated))
                 empty = dict(original, history=torch.zeros_like(ids))
                 self.assertTrue(torch.isfinite(model(empty)["logits"]).all())
+
+    def test_constrained_decoder_mass_and_objective(self):
+        model = make("torch_generative").eval()
+        batch = dict(self.batch, negative_item=torch.tensor([3, 3, 4, 8]))
+        logits = model.query(batch)
+        probabilities = (logits[:, 2:] - model.offset).exp()
+        torch.testing.assert_close(probabilities.sum(-1), torch.ones(4))
+        # Summing over every valid child must recover the parent distribution.
+        expected = model.start(model.encoder.query(batch)).softmax(-1)
+        parents = torch.zeros_like(expected).scatter_add_(
+            1, model.prefix.expand_as(probabilities), probabilities
+        )
+        torch.testing.assert_close(parents, expected)
+        pos, neg = (logits[torch.arange(4), batch[k]] for k in ("item", "negative_item"))
+        target = probabilities[torch.arange(4), batch["item"] - 2]
+        torch.testing.assert_close(model.pair_losses(batch), F.softplus(neg - pos) - target.log())
+
+    def test_llm_backbone_is_local_and_frozen(self):
+        from generative import FrozenSmolLM
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "model.safetensors"
+            with patch("generative.WEIGHTS", path):
+                with self.assertRaises(FileNotFoundError):
+                    FrozenSmolLM()
+                if WEIGHTS.is_file():
+                    path.write_bytes(b"wrong revision")
+                    with self.assertRaisesRegex(ValueError, "checksum"):
+                        FrozenSmolLM()
+        if WEIGHTS.is_file():
+            model = make("torch_llm4rec")
+            self.assertEqual(len(model.lm.blocks), 30)
+            self.assertFalse(list(model.lm.parameters()))
+            self.assertFalse(any(k.startswith("lm.") for k in model.state_dict()))
+            model(self.batch)["logits"].sum().backward()
+            self.assertGreater(model.project[1].weight.grad.norm().item(), 0)
+            self.assertGreater(model.head.weight.grad.norm().item(), 0)
 
     def test_sasrec_future_token_cannot_change_prefix(self):
         model = make("torch_sasrec").eval()
@@ -209,6 +266,16 @@ class ModelTests(unittest.TestCase):
         outputs = model.encode(model.items(sequences))
         torch.testing.assert_close(outputs[0, :3], outputs[1, :3])
         self.assertFalse(torch.allclose(outputs[0, 3], outputs[1, 3]))
+
+    def test_hstu_is_causal_and_uses_elapsed_time(self):
+        model = make("torch_hstu").eval()
+        items = torch.tensor([[2, 3, 4], [2, 3, 5], [2, 3, 4], [2, 3, 4]])
+        times = torch.tensor([[1, 2, 3], [1, 2, 3], [1, 2, 900], [41, 42, 43]])
+        states = model.encode(model.items(items), times * 1_000_000)
+        torch.testing.assert_close(states[0], states[3])
+        for i in (1, 2):
+            torch.testing.assert_close(states[0, :2], states[i, :2])
+            self.assertFalse(torch.allclose(states[0, 2], states[i, 2]))
 
     def test_bert_sees_both_sides_but_not_masked_answer(self):
         model = make("torch_bert4rec").eval()
@@ -249,6 +316,43 @@ class ModelTests(unittest.TestCase):
             for a, b in itertools.combinations(range(6), 2)
         )
         torch.testing.assert_close(manual, models.DeepFM.interactions(fields))
+
+    def test_wukong_stacks_factorized_and_linear_fields(self):
+        model = make("torch_wukong", layers=3).eval()
+        self.assertEqual(len(model.blocks), 3)
+        fields = torch.randn(4, 6, 8)
+        block = model.blocks[0]
+        products = (fields @ fields.transpose(1, 2)) @ block.compress.weight.T
+        factors = block.factor(products.flatten(1)).reshape(4, 4, 8)
+        linear = block.linear.weight @ fields
+        residual = block.skip.weight @ fields
+        expected = block.norm(torch.cat([factors, linear], 1) + residual)
+        torch.testing.assert_close(block(fields), expected)
+
+    def test_stem_cross_task_transfer_only_in_forward_pass(self):
+        model = make("torch_stem").eval()
+        logits = model(self.batch)["logits"]
+        logits[:, 0].sum().backward()
+        self.assertGreater(model.items.weight.grad.abs().sum(), 0)
+        self.assertGreater(model.tables[0].items.weight.grad.abs().sum(), 0)
+        # Both heads are concatenated. The unused head can have zero gradients.
+        for p in itertools.chain(model.tables[1].parameters(), model.private[1].parameters()):
+            self.assertTrue(p.grad is None or p.grad.count_nonzero() == 0)
+        with torch.no_grad():
+            model.tables[1].items.weight[2:].add_(1.0)
+            other = model(self.batch)["logits"]
+        self.assertFalse(torch.allclose(logits[:, 0], other[:, 0]))
+
+    def test_hinet_attention_excludes_own_scenario(self):
+        model = make("torch_hinet").eval()
+        x = model.features(self.batch)[:1].expand(3, -1)
+        shared, own, others = model.scenario(x, torch.tensor([2, 3, 1])).chunk(3, dim=-1)
+        torch.testing.assert_close(shared[0], shared[1])
+        torch.testing.assert_close(own[0], others[1])
+        torch.testing.assert_close(own[1], others[0])
+        self.assertFalse(torch.allclose(own[0], own[1]))
+        torch.testing.assert_close(own[2], shared[2])
+        self.assertTrue(torch.isfinite(others[2]).all())
 
     def test_task_gates_are_independent_at_final_layer(self):
         for algo in ("torch_ple", "torch_mmoe"):

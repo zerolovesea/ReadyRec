@@ -130,7 +130,7 @@ func (v *Request) orderCascade() error {
 	}
 	slices.SortStableFunc(nodes, func(a, b CascadeNode) int { return stages[a.ID] - stages[b.ID] })
 	for _, n := range nodes[:len(nodes)-1] {
-		if n.Diversity != 0 || n.Config.Algorithm == "torch_multiscene" {
+		if n.Diversity != 0 || trainer.SceneTorch(n.Config.Algorithm) {
 			return fmt.Errorf("%s 多样性策略和多场景模型仅支持最终输出节点", n.ID)
 		}
 	}

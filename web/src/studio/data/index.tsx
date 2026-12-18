@@ -19,6 +19,7 @@ import {
 import { Button, Field, IconButton, Modal, Panel, type StudioProps, useResource } from '../ui'
 import { TableMark } from '../SourceMark'
 import { Library } from './Library'
+import { prepareTask } from './preparation'
 import { Connect } from './source'
 import { Kind, RelationCanvas } from './canvas'
 import { DataTable, StatTable, Tabs, usePreview } from './common'
@@ -40,7 +41,8 @@ const sources = [
   'warehouse',
   'object',
 ]
-export function Data(props: StudioProps) {
+export function Data(input: StudioProps) {
+  const props = prepareTask(input)
   const q = useResource<{ items: Snapshot[] }>(props.api, '/snapshots')
   const list = q.data?.items
   const latest = list?.[0]

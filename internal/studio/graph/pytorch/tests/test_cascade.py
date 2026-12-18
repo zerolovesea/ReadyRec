@@ -102,7 +102,10 @@ class CascadeTests(unittest.TestCase):
             samples.read_candidates(folds, 2, sha)
 
     def test_shortlist_scores_match_direct_frozen_pair_scoring(self):
-        for algorithm in ("torch_two_tower", "torch_joint", "torch_dien", "torch_esmm", "torch_mmoe"):
+        for algorithm in (
+            "torch_two_tower", "torch_joint", "torch_dien", "torch_esmm", "torch_mmoe",
+            "torch_hstu", "torch_wukong", "torch_stem", "torch_hinet",
+        ):
             with self.subTest(algorithm=algorithm), tempfile.TemporaryDirectory() as tmp, chdir(tmp):
                 request, rows = smoke.fixture(algorithm, ordinal=True)
                 config = request["config"]
@@ -147,7 +150,12 @@ class CascadeTests(unittest.TestCase):
                 torch.testing.assert_close(torch.tensor([actual[i] for i in articles]), scores)
 
     def test_multiscene_seen_and_holdout_only_candidates_are_explicitly_declined(self):
-        request, rows = smoke.fixture("torch_multiscene", ordinal=True)
+        for algorithm in ("torch_multiscene", "torch_hinet"):
+            with self.subTest(algorithm=algorithm), tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+                self.check_declined_items(algorithm)
+
+    def check_declined_items(self, algorithm):
+        request, rows = smoke.fixture(algorithm, ordinal=True)
         # Item 18 occurs only in the test fold. Item 19 is available only
         # outside this subject's scene. Item 1 is already observed.
         rows[-1]["item"] = "18"

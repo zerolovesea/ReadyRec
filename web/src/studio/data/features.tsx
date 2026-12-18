@@ -1,5 +1,6 @@
 import { Choice } from '../../shared/Choice'
 import { CanvasFrame } from '../CanvasFrame'
+import { prepareTask, type PreparationGoal } from './preparation'
 import { useMemo, useRef, useState } from 'react'
 import { Background, Position, ReactFlow, type BuiltInEdge, type Node, type XYPosition } from '@xyflow/react'
 import {
@@ -202,7 +203,8 @@ function SplitSummary({ summary }: { summary?: FeatureSummary }) {
   )
 }
 
-export function Features(props: StudioProps) {
+export function Features(input: StudioProps) {
+  const props = prepareTask(input)
   const snapshots = useResource<{ items: Snapshot[] }>(props.api, '/snapshots')
   const history = useResource<{ items: FeatureVersion[] }>(props.api, '/feature-versions')
   if (snapshots.error || history.error)
@@ -243,7 +245,7 @@ export function Features(props: StudioProps) {
     )
   return (
     <FeatureInput
-      key={[props.project, snap.id, initial?.id].join('/')}
+      key={[props.project, snap.id, initial?.id, props.goal?.key].join('/')}
       {...props}
       snap={snap}
       initial={initial}
@@ -253,6 +255,7 @@ export function Features(props: StudioProps) {
   )
 }
 type InputProps = StudioProps & {
+  goal?: PreparationGoal
   snap: Snapshot
   initial?: FeatureVersion
   history: FeatureVersion[]
@@ -282,6 +285,7 @@ function FeatureInput(props: InputProps) {
 
 function Builder({
   draft,
+  goal,
   snap,
   project,
   initial,
@@ -297,16 +301,22 @@ function Builder({
     while (history.some((v) => v.name === 'features-v' + i)) i++
     return 'features-v' + i
   }
-  const [versions, setVersions] = useState<Recipe[]>(() => [
-    initial
+  const [versions, setVersions] = useState<Recipe[]>(() => {
+    const base: Recipe = initial
       ? { ...initial.recipe, name: nextName() }
       : draft?.recipe
         ? {
             ...draft.recipe,
             name: history.some((v) => v.name === draft.recipe?.name) ? nextName() : draft.recipe.name,
           }
-        : defaults(snap, source, nextName()),
-  ])
+        : defaults(snap, source, nextName())
+    // Preserve saved versions and active drafts. Only seed the new working copy.
+    if (!goal || draft?.recipe) return [base]
+    if (goal.key === 'regression') return [{ ...base, label_kind: 'regression' }]
+    if (['clustering', 'anomaly', 'selection'].includes(goal.key))
+      return [{ ...base, label_kind: 'none', label: '', label_ready: '', label_window_hours: 0 }]
+    return [{ ...base, label_kind: 'binary' }]
+  })
   const [pos, jump] = useState(0)
   const [active, focus] = useState(-1)
   const [tab, select] = useState(() =>
@@ -987,6 +997,11 @@ function Builder({
       ) : (
         <>
           <h2>标签与样本</h2>
+          {goal && (
+            <small className="fx-helper">
+              <b>{goal.title}</b> · {goal.fields}
+            </small>
+          )}
           <div className="fx-origin">
             <span>
               {hive ? <Server size={15} /> : <Database size={15} />} {hive ? 'Hive · ' : ''}

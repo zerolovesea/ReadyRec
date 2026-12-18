@@ -17,7 +17,7 @@ import tempfile
 
 from models import _MODELS
 from runner import encoded, run, save
-from samples import MULTI, RETRIEVAL, ROW_TASKS
+from samples import MULTI, RETRIEVAL, ROW_TASKS, SCENE
 
 
 def fixture(algorithm, *, epochs=1, ordinal=False):
@@ -43,7 +43,7 @@ def fixture(algorithm, *, epochs=1, ordinal=False):
         secondary_version="secondary" if multi else "",
         secondary_weight=1.0,
         utility=0.5,
-        scene_index=1 if algorithm == "torch_multiscene" else -1,
+        scene_index=1 if algorithm in SCENE else -1,
         sampling="uniform" if paired else "observed",
     )
     params = dict(
@@ -129,7 +129,7 @@ def exercise_cascade(request, rows, cpu_test):
     catalogs = defaultdict(set)
     scenes = {}
     for r in rows:
-        scene = r["x"][1] if algorithm == "torch_multiscene" else 0
+        scene = r["x"][1] if algorithm in SCENE else 0
         scenes[r["user"]] = scene
         if r["split"] == "train":
             catalogs[scene].add(r["item"])

@@ -824,6 +824,26 @@
   border-radius: 4px;
   line-height: 16px;
 }
+.rr .fit-choice .fit-model-focus {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.rr .fit-choice.on .fit-model-focus {
+  color: inherit;
+}
+.rr .fit-backbone {
+  display: grid;
+  gap: 4px;
+  background: var(--wash);
+  padding: 10px 12px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.rr .fit-backbone :is(b, code) {
+  color: var(--ink);
+}
 .rr .fit-choice.on :is(.fit-model-badge, .fit-pick-engine) {
   color: var(--blue);
 }
@@ -982,6 +1002,17 @@
   margin-left: 3px;
   color: var(--muted);
   opacity: 0.55;
+}
+.rr .fit-layer.fit-pending .fit-value {
+  justify-self: end;
+  max-width: 100%;
+  padding: 1px 6px;
+  color: var(--blue);
+  background: var(--select);
+  border-radius: 5px;
+}
+.rr .fit-inspect-structure .fit-layer.fit-pending .fit-value {
+  justify-self: start;
 }
 .rr .fit-layer:is(:enabled:hover, :focus-visible, [aria-pressed='true']) {
   background: color-mix(in srgb, var(--select) 77%, var(--paper));
@@ -1174,4 +1205,22 @@
   .rr .fit-scores > div {
     animation: rr-rise 0.34s var(--ease) backwards;
   }
+}
+.rr .fit-intent {
+  display: grid;
+  gap: 4px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--wash);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.rr .fit-intent small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.rr .fit-intent button {
+  justify-self: start;
+  margin-top: 4px;
 }

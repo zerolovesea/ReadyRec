@@ -23,6 +23,7 @@ private[batch] object StudioCascade {
   type Pools=RDD[(String,Pool)]
   private def identifier(id:String)=id.matches("[a-zA-Z][a-zA-Z0-9_]{0,23}")
   private val stages=Set("recall","coarse","rank","rerank")
+  private val sceneModels=Set("torch_multiscene","torch_hinet")
 
   def node(c:JsonNode,config:JsonNode):Node={
     val id=c.path("id").asText("")
@@ -49,7 +50,7 @@ private[batch] object StudioCascade {
     }.toVector.sortBy(_.id)
     require(parents.size<12 && parents.map(_.id).distinct.size==parents.size &&
       parents.map(_.attempt).distinct.size==parents.size && parents.isEmpty==(stage=="recall"))
-    require(algorithm!="torch_multiscene" || (last && parents.nonEmpty))
+    require(!sceneModels(algorithm) || (last && parents.nonEmpty))
     Node(id,algorithm,stage,pool,limit,last,group,diversity,parents)
   }
 
@@ -197,7 +198,7 @@ private[batch] object StudioCascade {
     require(rows.size==keys.size+empty.size && rows.forall(r=>r.subject==user && finite(r.score)))
     require(if(ranked.isEmpty)empty.size==1 && empty.head.item=="" && empty.head.reason=="NO_CANDIDATE" else empty.isEmpty)
     require(ranked.indices.forall(i=>ranked(i).rank==i+1),"invalid GPU ranks")
-    require(rejected.isEmpty || (n.algorithm=="torch_multiscene" && rejected.forall(_.reason=="INELIGIBLE")))
+    require(rejected.isEmpty || (sceneModels(n.algorithm) && rejected.forall(_.reason=="INELIGIBLE")))
     require(pool.forall(_.items.map(_.item).toSet==keys.toSet),"GPU candidate set drift")
     select(n,user,pool,ranked.map(r=>r.item->r.score),catalog)
   }

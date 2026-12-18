@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="用 ReadyRec 搭建你的推荐系统。从一张表开始，在可视化画布上训练模型、比较效果，生成个性化推荐。">
+  <meta name="description" content="用 ReadyRec 搭建你的推荐系统。从常规策略、分类和回归到生成式推荐，在同一张画布上准备数据、训练模型、查看结果。">
   <title>ReadyRec · 搭建你的推荐系统</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="apple-touch-icon" href="assets/studio-mark.png">
   <link rel="stylesheet" href="ui.css">
   <link rel="stylesheet" href="sources.css">
   <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="tasks.css">
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="example.css">
   <link rel="stylesheet" href="resource.css">
@@ -22,6 +23,7 @@
       <a href="#top" class="brand">{{brand}}</a>
       <nav class="row" aria-label="主要导航">
         <a href="#product">工作台</a>
+        <a href="#tasks">建模任务</a>
         <a href="#features">产品功能</a>
         <a href="#case">电影案例</a>
         <a href="#docs">文档</a>
@@ -45,7 +47,7 @@
       </div>
       <div class="hero-copy wrap">
         <h1 id="title">搭建你的<mark>推荐系统</mark></h1>
-        <p>从一张表开始，<br>不写代码也能训练出第一个模型。</p>
+        <p>从分类、回归到个性化推荐，<br>在画布上搭好每一步。</p>
         <noscript>启用 JavaScript 可切换工作台界面和体验电影推荐。</noscript>
       </div>
     </section>
@@ -71,9 +73,12 @@
       </div>
     </section>
 
-    <div id="features" class="wrap tour">
-      {{sources}}
-      {{explore}}
+    <div class="wrap tour">
+      {{tasks}}
+      <div id="features">
+        {{sources}}
+        {{explore}}
+      </div>
     </div>
 
     {{example}}
@@ -133,6 +138,8 @@
   <script src="sources.js"></script>
   <script src="features.js"></script>
   <script src="films.js"></script>
+  <script src="objectives.js"></script>
+  <script src="tasks.js"></script>
   <script src="studio.js"></script>
   <script src="resource.js"></script>
   <script src="example.js"></script>

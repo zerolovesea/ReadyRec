@@ -129,9 +129,15 @@ export function TorchSettings({
             {m.recommendation && field('embedding_dim', '嵌入维度', 4, 128)}
             {field('dropout', 'Dropout', 0, 0.8, 'any')}
             {m.attention && field('heads', '注意力头数', 1, 8)}
-            {(m.attention || key === 'torch_dcn') &&
-              field('layers', m.attention ? '注意力层数' : '交叉层数', 1, 4)}
-            {m.experts && field('experts', '专家数量', 2, 8)}
+            {(m.attention || key === 'torch_dcn' || key === 'torch_wukong') &&
+              field(
+                'layers',
+                key === 'torch_wukong' ? '交互块层数' : m.attention ? '注意力层数' : '交叉层数',
+                1,
+                4,
+              )}
+            {m.experts &&
+              field('experts', '专家数量', 2, 8, 1, key === 'torch_mmoe' ? undefined : '每组专家的数量。')}
             {m.temperature && field('temperature', '温度系数', 0.01, 10, 'any')}
             {m.sequence && field('sequence_length', '序列长度', 2, 100)}
             {key === 'torch_hgru' && field('session_gap_minutes', '间隔（分钟）', 1, 1440)}
@@ -192,7 +198,16 @@ export function TorchSettings({
                 <option value="huber">Huber</option>
               </Choice>
             ) : (
-              <input readOnly value={m.retrieval ? '成对排序损失 BPR' : '带权二元交叉熵 BCE'} />
+              <input
+                readOnly
+                value={
+                  key === 'torch_generative'
+                    ? 'BPR + 辅助交叉熵 CE'
+                    : m.retrieval
+                      ? '成对排序损失 BPR'
+                      : '带权二元交叉熵 BCE'
+                }
+              />
             )}
           </Field>
           {p.loss === 'huber' && field('huber', 'Huber 转折点', 0.000001, 100000, 'any')}

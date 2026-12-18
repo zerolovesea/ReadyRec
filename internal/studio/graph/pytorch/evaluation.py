@@ -6,7 +6,7 @@ import math
 import numpy as np
 import torch
 
-from samples import FOLDS, Profile, supervised
+from samples import FOLDS, SCENE, Profile, supervised
 
 
 def weighted_auc(y, score, weight):
@@ -112,7 +112,7 @@ def observed(features, batch, logits, prefix, *, details=False):
                     group_auc(y[mask, j], scores[mask, j], w[mask], batch["metric_group"].numpy()[mask])
                 )
         result.update(prefixed(prefix if j == 0 else prefix + "/secondary", metrics))
-    if features.algorithm == "torch_multiscene" and details:
+    if features.algorithm in SCENE and details:
         scene = batch["scene"].numpy()
         for s in np.unique(scene):
             mask = scene == s
@@ -171,7 +171,8 @@ def retrieve(model, features, requests, device, pools=None):
         "item": torch.tensor([features.items[i] for i in articles], device=device),
         "group": torch.tensor([features.groups[features.group_for[0, i]] for i in articles], device=device),
     }
-    catalog = model.catalog(keys).float()
+    generative = features.algorithm == "torch_generative"
+    catalog = None if generative else model.catalog(keys).float()
     pool = min(features.params["pool"], len(articles))
     size = min(256, features.opts["batch_size"])
     for offset in range(0, len(requests), size):
@@ -187,18 +188,19 @@ def retrieve(model, features, requests, device, pools=None):
             cols = [idx[item] for items in choices for item in items]
             raw = iter(())
             if cols:
-                queries_for_items, articles_for_items = q[rows], catalog[cols]
-                if features.algorithm == "torch_joint":
-                    values = model.rank(queries_for_items, articles_for_items)[:, 0]
+                if generative:
+                    values = q[rows, keys["item"][cols]]
+                elif features.algorithm == "torch_joint":
+                    values = model.rank(q[rows], catalog[cols])[:, 0]
                 else:
-                    values = (queries_for_items * articles_for_items).sum(-1)
+                    values = (q[rows] * catalog[cols]).sum(-1)
                 if not torch.isfinite(values).all():
                     raise ValueError("nonfinite shortlist score")
                 raw = iter(values.tolist())
             for request, items in zip(chunk, choices):
                 yield request, [(i, next(raw)) for i in items]
             continue
-        scores = q @ catalog.T
+        scores = q[:, keys["item"]] if generative else q @ catalog.T
         if not torch.isfinite(scores).all():
             raise ValueError("nonfinite retrieval score")
         mask = [(n, idx[i]) for n, (_, _, p, _) in enumerate(chunk) for i in p.seen if i in idx]

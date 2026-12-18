@@ -10,7 +10,7 @@
 <p align="center">
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go 1.25+"></a>
   <a href="web/package.json"><img src="https://img.shields.io/badge/Node.js-24-417E38?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24"></a>
-  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-38-FAC908?style=flat-square" alt="38 models and selectors"></a>
+  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-44-FAC908?style=flat-square" alt="44 models and selectors"></a>
 </p>
 
 <p align="center">
@@ -58,6 +58,8 @@ Calculate features such as each user’s view count or average rating over the p
 ## Training and experiments
 
 ReadyRec includes popularity, content-based retrieval and item-based collaborative filtering (ItemCF). Train each model separately or combine their candidates and rank them together.
+
+Choose a goal in the workspace to predict a probability or a continuous value, group samples, or detect outliers. The [GPU worker](docs/studio/pytorch.md) supports WuKong, STEM, HiNet, HSTU, LLM4Rec and generative retrieval. LLM4Rec requires local model weights.
 
 Select several runs to overlay their training curves. Each version retains its settings, evaluation report and sample predictions for review.
 

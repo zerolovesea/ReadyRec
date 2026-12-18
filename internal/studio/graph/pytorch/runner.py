@@ -36,7 +36,7 @@ def save(name, value):
 
 def identity(request):
     digest = hashlib.sha256()
-    for name in ("runner.py", "samples.py", "evaluation.py", "models.py"):
+    for name in ("runner.py", "samples.py", "evaluation.py", "models.py", "generative.py"):
         digest.update(Path(__file__).with_name(name).read_bytes())
     if not request["feature_digest"]:
         raise ValueError("missing feature digest")
@@ -73,6 +73,8 @@ def memory(device):
 
 
 def pair_losses(model, batch, algorithm):
+    if algorithm == "torch_generative":
+        return model.pair_losses(batch)
     # The query (including its dropout mask) must be shared by both items.
     q = model.query(batch)
     positive = model.catalog(batch)

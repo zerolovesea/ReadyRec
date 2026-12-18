@@ -18,13 +18,20 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { Button, Field, Modal, type StudioProps, useResource } from '../ui'
+import type { PreparationGoal } from './preparation'
 import type { Snapshot, UpdatePlan, WorkbookChoice } from './types'
 import { HiveConnect } from './hive'
 import { DatabaseImport } from './DatabaseImport'
 import { CloudImport } from './CloudImport'
 import { prepareUpload } from './upload'
 
-type Props = StudioProps & { current?: Snapshot; close?: () => void; initial?: string; update?: string }
+type Props = StudioProps & {
+  current?: Snapshot
+  close?: () => void
+  initial?: string
+  update?: string
+  goal?: PreparationGoal
+}
 type Relation = { driver: string; source_id: string; relation: string; columns: string[] }
 
 function suggest(name: string) {
@@ -678,6 +685,11 @@ export function Connect(props: Props) {
             </Button>
           )}
         </div>
+        {props.goal && (
+          <p className="muted">
+            <b>{props.goal.title}</b> · {props.goal.fields}
+          </p>
+        )}
         {content}
       </div>
     </div>

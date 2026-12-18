@@ -101,7 +101,8 @@ function check(result, expected) {
     for (const [userId, lists] of expected.delivery) {
       const delivered = result.recommend(userId, model);
       assert.deepEqual(ids(delivered), lists[model].slice(0, 3));
-      for (const { reason, ...movie } of delivered) {
+      for (const { reason, value, ...movie } of delivered) {
+        assert.ok(Number.isFinite(value) && value >= 0);
         assert.ok(!expected.watched.some((r) => r.userId === userId && r.movieId === movie.id));
         assert.ok(reason.trim());
         assert.deepEqual(movie, movies.find((m) => m.id === movie.id));

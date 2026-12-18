@@ -35,11 +35,13 @@ func torchExample(key string) (Config, *data.Dataset) {
 		p.Loss, p.Threshold, p.PositiveWeight, d.LabelKind = "mse", 0, 0, "regression"
 		d.Rows[0].Y = 1.2
 	case "torch_dot", "torch_two_tower", "torch_youtube_dnn", "torch_gru4rec",
-		"torch_sasrec", "torch_bert4rec", "torch_hgru", "torch_joint":
+		"torch_sasrec", "torch_bert4rec", "torch_hgru", "torch_joint",
+		"torch_hstu", "torch_generative", "torch_llm4rec":
 		p.Loss, p.NegativeRatio, opts.Sampling = "bpr", 2, "uniform"
-	case "torch_shared_bottom", "torch_ple", "torch_mmoe", "torch_esmm":
+	case "torch_shared_bottom", "torch_ple", "torch_mmoe", "torch_esmm", "torch_stem", "torch_hinet":
 		opts.SecondaryVersion = "feat_2"
-	case "torch_multiscene":
+	}
+	if key == "torch_multiscene" || key == "torch_hinet" {
 		opts.SceneIndex = 0
 		for i := range d.Rows {
 			// Hash operators may produce discrete floating point identifiers.
@@ -56,10 +58,12 @@ func TestTorchSparkPlans(t *testing.T) {
 		"torch_youtube_dnn", "torch_gru4rec", "torch_sasrec", "torch_bert4rec", "torch_hgru",
 		"torch_deepfm", "torch_wide_deep", "torch_dcn", "torch_din", "torch_dien",
 		"torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_multiscene", "torch_joint",
+		"torch_wukong", "torch_stem", "torch_hinet", "torch_hstu", "torch_generative", "torch_llm4rec",
 	} {
 		t.Run(key, func(t *testing.T) {
 			c, d := torchExample(key)
-			if !IsTorch(key) || MultiTorch(key) != (c.Params.Torch.SecondaryVersion != "") {
+			if !IsTorch(key) || MultiTorch(key) != (c.Params.Torch.SecondaryVersion != "") ||
+				SceneTorch(key) != (c.Params.Torch.SceneIndex >= 0) {
 				t.Fatal("registry mismatch")
 			}
 			before, err := json.Marshal(c)
@@ -91,6 +95,38 @@ func TestTorchSparkPlans(t *testing.T) {
 	}
 }
 
+func TestTorchTunableArchitectures(t *testing.T) {
+	for _, key := range []string{"torch_wukong", "torch_stem", "torch_hinet", "torch_hstu", "torch_generative", "torch_llm4rec"} {
+		t.Run(key, func(t *testing.T) {
+			c, d := torchExample(key)
+			opts := c.Params.Torch
+			opts.EmbeddingDim = 24
+			switch key {
+			case "torch_wukong":
+				c.Params.Hidden, opts.Layers = []int{32}, 3
+			case "torch_stem", "torch_hinet":
+				c.Params.Hidden, opts.Experts = []int{16, 8}, 3
+				opts.SecondaryWeight, opts.Utility = .8, .3
+			case "torch_hstu", "torch_generative":
+				opts.Heads, opts.Layers, opts.SequenceLength = 3, 4, 16
+			case "torch_llm4rec":
+				opts.SequenceLength = 32
+			}
+			if err := ValidateSpark(t.Context(), c, d); err != nil {
+				t.Fatal(err)
+			}
+			if c.Params.Loss == "bpr" {
+				c.Params.Loss = "bce"
+			} else {
+				c.Params.Loss = "bpr"
+			}
+			if ValidateSpark(t.Context(), c, d) == nil {
+				t.Fatal("accepted incompatible loss")
+			}
+		})
+	}
+}
+
 func TestTorchRejectsInvalidOptions(t *testing.T) {
 	for _, tc := range []struct {
 		name, key string
@@ -101,6 +137,15 @@ func TestTorchRejectsInvalidOptions(t *testing.T) {
 		{"hidden width", "torch_dnn", func(p *Params) { p.Hidden = []int{257} }},
 		{"hidden depth", "torch_dnn", func(p *Params) { p.Hidden = []int{32, 32, 32, 32} }},
 		{"fixed hidden", "torch_sasrec", func(p *Params) { p.Hidden = []int{32} }},
+		{"frozen decoder width", "torch_llm4rec", func(p *Params) { p.Hidden = []int{16} }},
+		{"frozen decoder depth", "torch_llm4rec", func(p *Params) { p.Torch.Layers = 1 }},
+		{"hstu head width", "torch_hstu", func(p *Params) { p.Torch.Heads = 3 }},
+		{"generative head width", "torch_generative", func(p *Params) { p.Torch.Heads = 5 }},
+		{"wukong attention", "torch_wukong", func(p *Params) { p.Torch.Heads = 1 }},
+		{"stem missing target", "torch_stem", func(p *Params) { p.Torch.SecondaryVersion = "" }},
+		{"stem unused scene", "torch_stem", func(p *Params) { p.Torch.SceneIndex = 0 }},
+		{"hinet missing scene", "torch_hinet", func(p *Params) { p.Torch.SceneIndex = -1 }},
+		{"hinet missing target", "torch_hinet", func(p *Params) { p.Torch.SecondaryVersion = "" }},
 		{"intercept", "torch_dot", func(p *Params) { p.Intercept = false }},
 		{"unknown optimizer", "torch_mlp", func(p *Params) { p.Torch.Optimizer = "custom" }},
 		{"unknown schedule", "torch_dnn", func(p *Params) { p.Torch.Scheduler = "step" }},
@@ -198,14 +243,16 @@ func TestTorchCatalogAndBoundaries(t *testing.T) {
 	if ValidateSpark(t.Context(), c, d) == nil {
 		t.Fatal("no positive weight test rows")
 	}
-	c, d = torchExample("torch_multiscene")
-	for i := range d.Rows {
-		if d.Rows[i].Split == "train" {
-			d.Rows[i].X[0] = 0
+	for _, key := range []string{"torch_multiscene", "torch_hinet"} {
+		c, d = torchExample(key)
+		for i := range d.Rows {
+			if d.Rows[i].Split == "train" {
+				d.Rows[i].X[0] = 0
+			}
 		}
-	}
-	if err := ValidateSpark(t.Context(), c, d); err == nil || !strings.Contains(err.Error(), "2–64") {
-		t.Fatal("second scene belongs to holdout", err)
+		if err := ValidateSpark(t.Context(), c, d); err == nil || !strings.Contains(err.Error(), "2–64") {
+			t.Fatal(key, "second scene belongs to holdout", err)
+		}
 	}
 	c, d = torchExample("torch_hgru")
 	d.Rows[2].Item = d.Rows[0].Item

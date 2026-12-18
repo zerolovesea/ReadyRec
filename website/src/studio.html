@@ -101,9 +101,9 @@
   <div class="rw-frame rw-tall" role="tabpanel" id="models-screen" aria-labelledby="models-tab" hidden>
     <div class="rw-library">
       <b>模型库</b><small>{{search}}搜索模型</small><span>全部任务与环节</span>
-      <b>推荐 · 召回</b><span>{{flame}}热门召回</span><span>{{layers}}内容召回</span><span>{{network}}ItemCF 协同</span><span>{{boxes}}双塔召回</span>
-      <b>推荐 · 多路融合</b><span>{{combine}}多路融合</span>
-      <b>推荐 · 精排</b><span class="rw-hot">{{chart-no-axes-combined}}多路 + LR 精排</span><span>{{component}}多路 + FM 精排</span>
+      <b>常规策略</b><span>{{flame}}热门召回</span><span>{{layers}}内容召回</span><span>{{combine}}多路融合</span>
+      <b>推荐排序</b><span class="rw-hot">{{chart-no-axes-combined}}多路 + LR 精排</span>
+      <b>单任务预测</b><span>{{split}}二分类</span><span>{{chart-spline}}数值回归</span>
     </div>
     <div class="rw-line"><b>模型开发</b><span class="rw-tool rw-wide">{{history}}任务记录</span><span class="rw-end">{{save}}保存草稿</span><span class="rw-dark">开始训练 {{chevron-right}}</span></div>
     <div class="rw-board rw-stack">
@@ -150,8 +150,8 @@
   <div class="rw-frame rw-tall" role="tabpanel" id="pipeline-screen" aria-labelledby="pipeline-tab" hidden>
     <div class="rw-library">
       <b>模型库</b><small>{{search}}搜索模型</small><b>推荐 · 召回</b>
-      <span>{{flame}}热门</span><span>{{layers}}内容</span><span>{{network}}ItemCF 协同</span><span>{{boxes}}双塔</span>
-      <b>推荐 · 排序</b><span class="rw-hot">{{chart-column}}LR</span><span>{{component}}FM</span><span>{{boxes}}DNN</span><span>{{combine}}DeepFM</span>
+      <span>{{flame}}热门</span><span>{{layers}}内容</span><span>{{history}}HSTU</span><span>{{brain}}LLM4Rec</span><span>{{waypoints}}生成式召回</span>
+      <b>推荐 · 排序</b><span class="rw-hot">{{chart-column}}LR</span><span>{{component}}WuKong</span><span>{{split}}STEM</span><span>{{network}}HiNet</span>
     </div>
     <div class="rw-line"><b>{{workflow}}编排设置</b><span class="rw-tool rw-wide">{{history}}任务记录</span><span class="rw-end">{{network}}整理画布</span><span class="rw-dark">{{save}}保存草稿</span></div>
     <div class="rw-board rw-pipe">

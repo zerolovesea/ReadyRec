@@ -18,6 +18,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import evaluation
+from generative import WEIGHTS
 import runner
 import samples
 import smoke
@@ -157,6 +158,18 @@ class WorkerTests(unittest.TestCase):
         raw = batch["x"].numpy() * features.scale + features.mean
         self.assertAlmostEqual(raw[3, 5], 2.0, places=5)
 
+        # HSTU uses the same as-of item IDs and the corresponding original
+        # event times, even when labels become known out of order.
+        config = smoke.fixture("torch_hstu")[0]["config"]
+        features = samples.Features(config, rows)
+        features.mean, features.scale = [0], [1]
+        observed, _ = samples.supervised(features, rows)
+        torch.testing.assert_close(observed["history"], batch["history"])
+        self.assertEqual(
+            observed["history_time"][:, -3:].tolist(),
+            [[0, 0, 0], [0, 0, 0], [0, 0, 2], [0, 0, 2], [0, 2, 3], [1, 2, 3]],
+        )
+
     def test_eligible_controls_exclude_other_targets_and_immature_items(self):
         config = smoke.fixture("torch_two_tower")[0]["config"]
         rows = [
@@ -286,7 +299,12 @@ class WorkerTests(unittest.TestCase):
             run("predict")
 
     def test_multiscene_catalog_and_unseen_scene_empty_list(self):
-        request, rows = smoke.fixture("torch_multiscene")
+        for algorithm in ("torch_multiscene", "torch_hinet"):
+            with self.subTest(algorithm=algorithm), tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+                self.check_scene_catalog(algorithm)
+
+    def check_scene_catalog(self, algorithm):
+        request, rows = smoke.fixture(algorithm)
         for row in rows:
             row["x"][1] = 0.125 if row["x"][1] else 0.75
             row["item"] += "a" if row["x"][1] == 0.125 else "b"
@@ -294,6 +312,10 @@ class WorkerTests(unittest.TestCase):
         write_rows(rows)
         metrics = run()
         self.assertIn("test/scene_1/rows", metrics)
+        self.assertIn("train/scene_2/rows", metrics)
+        if algorithm == "torch_hinet":
+            self.assertIn("test/secondary/loss", metrics)
+            self.assertIn("valid/secondary/auc", metrics)
         request["phase"] = "predict"
         runner.save("request.json", request)
         run("predict")
@@ -306,6 +328,19 @@ class WorkerTests(unittest.TestCase):
         for r in results:
             if r["item"]:
                 self.assertEqual(r["item"][-1], "a" if int(r["subject"]) % 2 else "b")
+
+    def test_hinet_needs_both_scenes_and_secondary_supervision(self):
+        request, rows = smoke.fixture("torch_hinet")
+        config = request["config"]
+        folds = samples.read_features(config)
+        training = folds["train"]
+        with self.assertRaisesRegex(ValueError, "distinct training scenes"):
+            samples.Features(config, [r for r in training if r.scene == 1])
+        features = samples.Features(config, training)
+        for row in training:
+            row.y = (row.y[0], None)
+        with self.assertRaisesRegex(ValueError, "both observed classes"):
+            samples.supervised(features, training, training=True)
 
     def test_test_labels_do_not_affect_selection_or_training(self):
         _, rows = smoke.fixture("torch_dnn", epochs=2)
@@ -326,6 +361,8 @@ class WorkerTests(unittest.TestCase):
     def test_end_to_end_every_registered_architecture(self):
         for name in smoke._MODELS:
             with self.subTest(name=name), redirect_stdout(io.StringIO()):
+                if name == "torch_llm4rec" and not WEIGHTS.is_file():
+                    self.skipTest("optional local SmolLM2-135M weights not installed")
                 smoke.exercise(name, cpu_test=True)
 
 

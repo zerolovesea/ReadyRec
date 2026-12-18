@@ -1,6 +1,9 @@
 .tour {
   max-width: 1150px;
   padding-top: clamp(65px, 8vw, 118px);
+}
+.tour,
+.tour > #features {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(80px, 10vw, 142px);
@@ -45,10 +48,44 @@
   padding: 6px 15px;
 }
 .ft-copy .ft-picker {
-  margin: 25px 0;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 22px 0;
 }
 .ft-copy .ft-picker button {
-  padding: 6px clamp(7px, 0.8vw, 13px);
+  font-size: clamp(13px, 1vw, 14px);
+  min-height: 40px;
+  gap: 5px;
+  padding: 6px 2px;
+}
+.ft-copy .ft-picker svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ft-copy .ft-picker [aria-pressed="true"] svg {
+  color: var(--ink);
+  fill: var(--yellow);
+}
+#ft-options {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#ft-options button {
+  padding-inline: clamp(9px, 1vw, 15px);
+}
+#ft-wires .ft-block {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+#ft-wires .ft-token {
+  font: 500 14px var(--mono);
+  fill: var(--ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
 }
 .ft-picker button:hover {
   background: var(--paper);
@@ -522,7 +559,7 @@
   #ft-options button {
     min-width: 0;
     padding-inline: 5px;
-    flex: 1;
+    flex: 1 0 auto;
     font-size: 13px;
   }
   .ft-readout {
@@ -617,7 +654,7 @@
     font-size: 30px;
   }
 }
-@media (max-width: 390px) {
+@media (min-width: 801px) and (max-width: 1000px), (max-width: 440px) {
   .ft-copy .ft-picker svg {
     display: none;
   }

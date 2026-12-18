@@ -47,10 +47,11 @@ import { structure, type Parameter } from './architecture'
 import { Settings } from './Settings'
 import { TorchSettings } from './TorchSettings'
 import { defaultTorch, isTorch } from './torch'
+import { intents, modelIntentRoute, readModelIntent } from './intents'
 import { ModelLibrary, NodePicker, environments, modelGroups, modelStage } from './ModelLibrary'
 import { GPUStatus } from '../spark/GPUStatus'
 import { CascadeEditor } from './CascadeEditor'
-import { fromBranches } from './cascade'
+import { fromBranches, fromTorch, type Transfer } from './cascade'
 import './trainer.css'
 import { SparkHistory } from '../spark/History'
 import { CapacityFields, ConfirmSpark } from '../spark/Submission'
@@ -105,9 +106,10 @@ function Editor({
   preset,
 }: EditorProps) {
   const copy = runs.find((r) => r.id === id)
+  const goal = intents.find((item) => item.key === readModelIntent(id)?.intent)
   const [spark, engine] = useState(cluster)
   const [cascade, compose] = useState(mixed || !!preset?.cascade)
-  const [converted, convert] = useState<ReturnType<typeof fromBranches>>()
+  const [converted, convert] = useState<Transfer>()
   const [quota, allocate] = useState<Resources>(() =>
     preset
       ? {
@@ -132,7 +134,7 @@ function Editor({
           params: { ...preset.config.params, routes: preset.config.params.routes ?? [] },
         }
       : cluster
-        ? sparkConfig(initial, runs, initialSparkModel(initial, gpu))
+        ? sparkConfig(initial, runs, goal?.start ?? initialSparkModel(initial, gpu))
         : copy
           ? {
               name: copy.name,
@@ -141,7 +143,7 @@ function Editor({
               feature_version: copy.feature_version,
               params: { ...copy.params, routes: copy.params.routes ?? [] },
             }
-          : newConfig(initial, runs),
+          : newConfig(initial, runs, goal?.start),
   )
   const feature = versions.find((f) => f.id === config.feature_version) ?? initial
   const torch = isTorch(config.algorithm)
@@ -435,7 +437,14 @@ function Editor({
   const sidebar = (
     <>
       <div className="side-title">模型库</div>
-      <ModelLibrary current={config.algorithm} rule={rule} choose={chooseAndReveal} busy={busy} />
+      <ModelLibrary
+        current={config.algorithm}
+        rule={rule}
+        choose={chooseAndReveal}
+        busy={busy}
+        initialGoal={goal?.key}
+        onPrepare={(task) => go('features', modelIntentRoute(task, feature.id))}
+      />
       <section className="fit-group">
         <button className="fit-choice" type="button" onClick={() => setLibrary(true)}>
           <Copy size={15} />
@@ -455,7 +464,11 @@ function Editor({
         aria-label="混合编排"
         aria-pressed={false}
         disabled={busy}
-        onClick={() => compose(true)}
+        onClick={() => {
+          if (torch && current.task === 'recommendation' && feature.recommendation)
+            convert(fromTorch(feature, proposal(config, resources).config, resources))
+          compose(true)
+        }}
         title="自由连接多路召回、粗排、精排和重排模型"
       >
         <Workflow size={15} />
@@ -621,7 +634,14 @@ function Editor({
             <ArrowRight size={14} />
           </button>
         )}
-        {torch && <GPUStatus graph={graph.data} error={graph.error} refresh={graph.refresh} />}
+        {torch && (
+          <GPUStatus
+            graph={graph.data}
+            error={graph.error}
+            refresh={graph.refresh}
+            llm={config.algorithm === 'torch_llm4rec'}
+          />
+        )}
         <Field
           label="特征版本"
           hint={
@@ -1108,8 +1128,43 @@ export function Models(props: ModelProps) {
       </Panel>
     )
   const items = versions.data.items
+  const routeGoal = readModelIntent(props.id)
+  const goal = intents.find((item) => item.key === routeGoal?.intent)
   const copy = !props.cluster && props.id ? runs.data.items.find((r) => r.id === props.id) : undefined
-  const requested = props.preset?.config.feature_version || copy?.feature_version || props.id
+  const requested =
+    props.preset?.config.feature_version || copy?.feature_version || (routeGoal?.featureId ?? props.id)
+  const matching =
+    goal &&
+    items.filter(
+      (v) => !requirements(goal.start, v) && !(goal.start === 'rank_lr' && v.hive && !v.columns?.length),
+    )
+  const chosen = requested ? items.find((v) => v.id === requested) : matching?.[0]
+  if (goal && !matching?.some((v) => v.id === chosen?.id)) {
+    return (
+      <Panel>
+        <div className="fit-empty stack">
+          <FlaskConical size={24} />
+          <h2>
+            {goal.title} · {goal.outcome}
+          </h2>
+          <p>{goal.fields}</p>
+          {chosen && (
+            <p className="muted">
+              {chosen.name} · {requirements(goal.start, chosen) || '需要数值特征列'}
+            </p>
+          )}
+          {matching?.map((v) => (
+            <Button key={v.id} onClick={() => props.go('models', modelIntentRoute(goal.key, v.id))}>
+              使用 {v.name}
+            </Button>
+          ))}
+          <Button primary onClick={() => props.go('features', modelIntentRoute(goal.key, chosen?.id))}>
+            {chosen ? '调整标签与特征' : '准备特征'} <ArrowRight size={15} />
+          </Button>
+        </div>
+      </Panel>
+    )
+  }
   if (!items.length || (requested && !items.some((v) => v.id === requested)))
     return (
       <Panel>
@@ -1146,7 +1201,7 @@ export function Models(props: ModelProps) {
       </Panel>
     )
   const saved = props.preset
-  const original = items.find((v) => v.id === requested)
+  const original = chosen
   if (
     saved &&
     'created_at' in saved &&
@@ -1167,6 +1222,7 @@ export function Models(props: ModelProps) {
     <Editor
       key={props.project + props.id}
       {...props}
+      cluster={props.cluster || !!(goal && original?.hive)}
       versions={items}
       runs={runs.data.items}
       initial={

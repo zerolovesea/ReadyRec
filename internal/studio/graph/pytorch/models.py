@@ -1,8 +1,8 @@
 """ReadyRec model registry. All batch scores are logits, including ESMM's joint event.
 
 Item IDs start at 2 (PAD=0, unknown=1). Histories are oldest first. Only the
-runner constructs prefixes, negative pairs and sample weights. In particular
-the networks never read a label, timestamp, or out-of-fold prediction target.
+runner constructs prefixes, negative pairs and sample weights. HSTU computes
+relative gaps between historical events. No network reads the target label.
 """
 
 from dataclasses import dataclass
@@ -10,6 +10,8 @@ from dataclasses import dataclass
 import torch
 from torch import nn
 from torch.nn import functional as F
+
+from generative import CatalogDecoder, LLM4Rec
 
 
 @dataclass(frozen=True)
@@ -264,6 +266,67 @@ class AttentionBlock(nn.Module):
         return result + self.feed(result)
 
 
+class HSTUBlock(nn.Module):
+    """Dense HSTU variant with shared relative position and elapsed-time biases."""
+
+    def __init__(self, arch):
+        super().__init__()
+        self.heads = arch.heads
+        self.uvqk = nn.Sequential(
+            nn.LayerNorm(arch.dim), nn.Linear(arch.dim, 4 * arch.dim), nn.SiLU()
+        )
+        self.position_bias = nn.Parameter(torch.randn(arch.length) * 0.02)
+        self.time_bias = nn.Parameter(torch.randn(32) * 0.02)
+        self.norm = nn.LayerNorm(arch.dim)
+        self.project = nn.Sequential(
+            nn.Linear(arch.dim, arch.dim), nn.Dropout(arch.dropout)
+        )
+
+    def forward(self, x, offsets, buckets):
+        batch, length, dim = x.shape
+        uvqk = self.uvqk(x).view(batch, length, 4, self.heads, dim // self.heads)
+        gate, value, query, key = uvqk.transpose(1, 3).unbind(2)
+        score = query @ key.transpose(-1, -2)
+        bias = self.position_bias[offsets] + self.time_bias[buckets]
+        # Non-normalized pointwise aggregation. Future positions contribute zero.
+        weights = F.silu(score + bias[:, None].to(score.dtype)).tril()
+        context = (weights @ value).transpose(1, 2).reshape_as(x)
+        gated = self.norm(context) * gate.transpose(1, 2).reshape_as(x)
+        return x + self.project(gated)
+
+
+class HSTU(Retrieval):
+    """HSTU encoder for ReadyRec's pairwise next-item retrieval objective."""
+
+    def __init__(self, arch, sizes):
+        super().__init__(arch, sizes)
+        if arch.dim % arch.heads:
+            raise ValueError("embedding_dim must be divisible by heads")
+        self.blocks = nn.ModuleList(HSTUBlock(arch) for _ in range(arch.layers))
+        self.norm = nn.LayerNorm(arch.dim)
+        self.context = nn.Linear(arch.features, arch.dim)
+
+    def encode(self, tokens, times):
+        pos = torch.arange(tokens.size(1), device=tokens.device)
+        offsets = (pos[:, None] - pos[None, :]).clamp_min(0)
+        # Timestamps are microseconds. Subtract in integer space before rounding.
+        delta = (times[:, :, None] - times[:, None, :]).clamp_min(0)
+        buckets = torch.log2(1 + delta.float() / 1_000_000).long().clamp_max(31)
+        states = self.dropout(tokens)
+        for block in self.blocks:
+            states = block(states, offsets, buckets)
+        return self.norm(states)
+
+    def query(self, batch):
+        ids = batch["history"]
+        # Compact IDs and timestamps together, preserving event order.
+        events = torch.stack([ids, batch["history_time"]], dim=-1)
+        events, lengths = _compact(events, ids >= 2)
+        tokens, times = events.unbind(-1)
+        final = _last(self.encode(self.items(tokens), times), lengths)
+        return (final + self.context(batch["x"])).float()
+
+
 class SASRec(Retrieval):
     def __init__(self, arch, sizes):
         super().__init__(arch, sizes)
@@ -408,6 +471,48 @@ class DeepFM(Candidate):
         return {"logits": logit.float()}
 
 
+class WukongBlock(nn.Module):
+    """Four low-rank interaction fields plus four linearly compressed fields."""
+
+    def __init__(self, arch, count):
+        super().__init__()
+        self.compress = nn.Linear(count, 4, bias=False)
+        self.factor = nn.Sequential(
+            nn.LayerNorm(4 * count), _dense(4 * count, arch, 4 * arch.dim)
+        )
+        self.linear = nn.Linear(count, 4, bias=False)
+        self.skip = nn.Identity() if count == 8 else nn.Linear(count, 8, bias=False)
+        self.norm = nn.LayerNorm(arch.dim)
+
+    def forward(self, fields):
+        columns = fields.transpose(1, 2)
+        # Project before the dot product to avoid the full field-by-field matrix.
+        products = fields @ self.compress(columns)
+        interactions = self.factor(products.flatten(1)).view(fields.size(0), 4, -1)
+        linear = self.linear(columns).transpose(1, 2)
+        residual = self.skip(columns).transpose(1, 2)
+        return self.norm(torch.cat([interactions, linear], 1) + residual)
+
+
+class Wukong(Candidate):
+    def __init__(self, arch, sizes):
+        super().__init__(arch, sizes)
+        self.numeric = nn.Parameter(
+            torch.randn(arch.features, arch.dim) * arch.dim**-0.5
+        )
+        self.blocks = nn.Sequential(*(
+            WukongBlock(arch, arch.features + 3 if i == 0 else 8)
+            for i in range(arch.layers)
+        ))
+        self.classifier = _dense(8 * arch.dim, arch, 1)
+
+    def forward(self, batch):
+        categorical = torch.stack(self.fields(batch), dim=1)
+        numeric = self.numeric * batch["x"].unsqueeze(-1)
+        features = self.blocks(torch.cat([categorical, numeric], dim=1))
+        return {"logits": self.classifier(features.flatten(1)).float()}
+
+
 class DCN(Candidate):
     def __init__(self, arch, sizes):
         super().__init__(arch, sizes)
@@ -535,6 +640,42 @@ class MMoE(Candidate):
         )
 
 
+class STEM(Candidate):
+    """Shared and target-specific embeddings with forward-only cross-task inputs."""
+
+    def __init__(self, arch, sizes):
+        super().__init__(arch, sizes)
+        tasks = sizes["tasks"]
+        self.tables = nn.ModuleList(Candidate(arch, sizes) for _ in range(tasks))
+        self.shared = _experts(self.width, arch)
+        self.private = nn.ModuleList(_experts(self.width, arch) for _ in range(tasks))
+        self.gates = nn.ModuleList(
+            nn.Linear(self.width * 2, (tasks + 1) * arch.experts)
+            for _ in range(tasks)
+        )
+        self.heads = _heads(arch, tasks)
+
+    def forward(self, batch):
+        common = self.features(batch)
+        shared = [expert(common) for expert in self.shared]
+        inputs = [table.features(batch) for table in self.tables]
+        private = [
+            [expert(x) for expert in group]
+            for x, group in zip(inputs, self.private)
+        ]
+        tasks = []
+        for i, gate in enumerate(self.gates):
+            # Other tasks contribute to this prediction without receiving its loss.
+            outputs = [
+                value if i == j else value.detach()
+                for j, group in enumerate(private)
+                for value in group
+            ]
+            x = torch.cat([common, inputs[i]], -1)
+            tasks.append(_mixture(gate, x, shared + outputs))
+        return _combine(self.heads, tasks)
+
+
 class Extraction(nn.Module):
     """One PLE level. Tasks see their private experts and the shared experts."""
 
@@ -577,6 +718,52 @@ class PLE(Candidate):
         return _combine(self.heads, tasks)
 
 
+class HiNet(Candidate):
+    """Compact scenario extraction and cross-scene attention before task gates."""
+
+    def __init__(self, arch, sizes):
+        super().__init__(arch, sizes)
+        count = sizes["scenes"] - 2  # PAD and unknown are not experts.
+        if not 2 <= count <= 64:
+            raise ValueError("expected 2–64 distinct training scenes")
+        width = arch.hidden[-1]
+        self.shared = _experts(self.width, arch)
+        self.shared_gate = nn.Linear(self.width, arch.experts)
+        # Factor the scenario experts into common bases and scene-specific
+        # affine transforms. This bounds the parameter count at 64 scenes.
+        self.bases = _experts(self.width, arch)
+        self.scene_gate = nn.Linear(self.width, count * arch.experts)
+        shape = (count, arch.experts, width)
+        self.scale = nn.Parameter(torch.ones(shape))
+        self.bias = nn.Parameter(torch.zeros(shape))
+        self.attention = nn.Sequential(
+            _embedding(sizes["scenes"], arch.dim), nn.Linear(arch.dim, count)
+        )
+        self.task = Extraction(3 * width, arch, sizes["tasks"], final=True)
+        self.heads = _heads(arch, sizes["tasks"])
+
+    def scenario(self, x, scene):
+        shared = _mixture(self.shared_gate, x, [expert(x) for expert in self.shared])
+        basis = torch.stack([expert(x) for expert in self.bases], dim=1)
+        count, experts, _ = self.scale.shape
+        gates = self.scene_gate(x).view(-1, count, experts).float().softmax(-1)
+        # Combine the sub-experts without an explicit four-dimensional tensor.
+        specific = torch.einsum("bse,beh,seh->bsh", gates, basis, self.scale)
+        specific = specific + torch.einsum("bse,seh->bsh", gates, self.bias)
+        index = scene - 2
+        current = _at(specific, index.clamp_min(0))
+        current = torch.where((index >= 0)[:, None], current, shared)
+        own = index[:, None] == torch.arange(count, device=x.device)
+        weights = self.attention(scene).float().masked_fill(own, -torch.inf).softmax(-1)
+        others = (specific * weights.unsqueeze(-1)).sum(1)
+        return torch.cat([shared, current, others], -1)
+
+    def forward(self, batch):
+        features = self.scenario(self.features(batch), batch["scene"])
+        tasks, _ = self.task([features] * len(self.heads), features)
+        return _combine(self.heads, tasks)
+
+
 class ESMM(Candidate):
     def __init__(self, arch, sizes):
         super().__init__(arch, sizes)
@@ -608,15 +795,21 @@ _MODELS = {
     "torch_youtube_dnn": YouTubeDNN,
     "torch_gru4rec": GRU4Rec,
     "torch_sasrec": SASRec,
+    "torch_hstu": HSTU,
+    "torch_generative": CatalogDecoder,
+    "torch_llm4rec": LLM4Rec,
     "torch_bert4rec": BERT4Rec,
     "torch_hgru": HierarchicalGRU,
     "torch_deepfm": DeepFM,
     "torch_wide_deep": WideDeep,
     "torch_dcn": DCN,
+    "torch_wukong": Wukong,
     "torch_din": DIN,
     "torch_dien": DIEN,
     "torch_shared_bottom": SharedBottom,
     "torch_mmoe": MMoE,
+    "torch_stem": STEM,
+    "torch_hinet": HiNet,
     "torch_ple": PLE,
     "torch_esmm": ESMM,
     "torch_multiscene": MultiScene,
@@ -630,7 +823,7 @@ def build_model(config, sizes):
     if algorithm not in _MODELS:
         raise ValueError("unknown PyTorch algorithm")
     cls = _MODELS[algorithm]
-    tasks = 2 if cls in (SharedBottom, MMoE, PLE, ESMM) else 1
+    tasks = 2 if cls in (SharedBottom, MMoE, PLE, ESMM, STEM, HiNet) else 1
     if sizes["tasks"] != tasks:
         raise ValueError(f"{algorithm} requires {tasks} supervised targets")
     params = config["params"]

@@ -154,12 +154,13 @@
           order.sort((a, b) => b.score - a.score);
         }
       }
-      return order.slice(0, 3).map(({ movie, fans, affinity, ranks, score }) => {
+      return order.slice(0, 3).map(({ movie, fans, affinity, ranks, fusion, score }) => {
         let reason = fans + " 位观众喜欢";
         if (model === "content" && affinity) reason = "喜欢过 " + affinity + " 部" + movie.genre + "片";
         if (model === "hybrid") reason = ranks.join(" · ");
         if (model === "rank") reason = "预测喜欢概率 " + (score * 100).toFixed(1) + "%";
-        return { ...movie, reason };
+        const value = { popular: fans, content: affinity, hybrid: fusion, rank: score }[model];
+        return { ...movie, reason, value };
       });
     }
 

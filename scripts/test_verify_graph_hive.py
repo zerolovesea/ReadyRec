@@ -174,7 +174,7 @@ class TestReceipt(unittest.TestCase):
                 plan["node_gpus"] = {"tower": gpu}
             else:
                 plan["gpu"] = gpu
-            for algorithm in ("torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm"):
+            for algorithm in ("torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_stem"):
                 options = dict(secondary_version="feature_" + "d"*32)
                 config.update(algorithm=algorithm, params=dict(config["params"], torch=options))
                 gpu.update(secondary_digest=digest([algorithm]))
@@ -206,6 +206,43 @@ class TestReceipt(unittest.TestCase):
                 self.write(job, plan, version)
                 with self.assertRaises(ValueError):
                     bind(self.db, PROJECT, GRAPH, SITE)
+
+    def test_hinet_binds_scene_and_secondary_at_output_only(self):
+        for make in (fixture, cascade_fixture):
+            job, plan, version = make()
+            opts = dict(secondary_version="feature_" + "d"*32, scene_index=0)
+            gpu = dict(secondary_digest=digest(["torch_hinet"]))
+            config = plan["config"]
+            config.update(algorithm="torch_hinet", params=dict(config["params"], torch=opts))
+            if "cascade" in plan:
+                first, _, last = plan["cascade"]["nodes"]
+                last["config"] = config
+                plan["node_gpus"] = {last["id"]: gpu}
+            else:
+                plan["gpu"] = gpu
+
+            def verify():
+                seal(job, plan)
+                self.write(job, plan, version)
+                return bind(self.db, PROJECT, GRAPH, SITE)
+
+            req = verify()
+            self.assertEqual(req.get("nodes", [req])[-1]["secondary"], gpu["secondary_digest"])
+            self.assertNotIn(b"scene_index", compact(req))
+            for invalid in (None, -1, len(version["columns"]), True):
+                opts["scene_index"] = invalid
+                with self.assertRaises(ValueError):
+                    verify()
+            opts["scene_index"] = 0
+            secondary = gpu.pop("secondary_digest")
+            with self.assertRaises(ValueError):
+                verify()
+            gpu["secondary_digest"] = secondary
+            if "cascade" in plan:
+                first["config"] = config
+                plan["node_gpus"][first["id"]] = gpu
+                with self.assertRaises(ValueError):
+                    verify()
 
     def test_cross_project_unapproved_and_tampering(self):
         self.write(*fixture())

@@ -402,6 +402,42 @@ function unifiedApi() {
   })
 }
 
+it('六类推荐模型集中选型，按任务或骨干搜索，图中点击参数后进入相应编辑项', async () => {
+  const user = userEvent.setup()
+  render(<Models api={unifiedApi()} project="catalog" go={vi.fn()} notice={vi.fn()} id={input.id} />)
+  const side = within(await screen.findByRole('complementary', { name: '资源列表' }))
+  const featured = within(side.getByRole('region', { name: '按任务选模型' }))
+  expect(featured.getAllByRole('button')).toHaveLength(6)
+  for (const [name, layer, label] of [
+    ['WuKong', '交互 / 压缩', '交互块层数'],
+    ['STEM', '共享/专属专家', '专家数量'],
+    ['HiNet', '场景嵌入', '场景字段'],
+    ['HSTU', '门控残差', '注意力层数'],
+    ['LLM4Rec', '行为投影', '嵌入维度'],
+    ['生成式召回', '分组 → 物品', '候选池大小'],
+  ]) {
+    await user.click(featured.getByRole('button', { name }))
+    expect((screen.getByLabelText('运行环境') as HTMLButtonElement).value).toBe('gpu')
+    await user.click(screen.getByRole('button', { name: '设置' + layer }))
+    expect(document.activeElement).toBe(screen.getByLabelText(label))
+  }
+  expect(screen.getByLabelText('损失函数').getAttribute('value')).toMatch(/BPR.*CE/)
+  expect(screen.queryByLabelText('专家数量')).toBeNull()
+  const search = side.getByLabelText('搜索模型')
+  fireEvent.change(search, { target: { value: 'smollm2' } })
+  await user.click(side.getByRole('button', { name: 'LLM4Rec' }))
+  expect(screen.queryByLabelText('注意力头数')).toBeNull()
+  expect(screen.queryByLabelText('隐藏层数')).toBeNull()
+  expect(screen.getByText(/model\.safetensors/)).toBeTruthy()
+  fireEvent.change(search, { target: { value: '多任务多场景' } })
+  expect(side.getByRole('button', { name: 'HiNet' })).toBeTruthy()
+  fireEvent.change(search, { target: { value: '' } })
+  await chooseOption(user, side.getByLabelText('筛选任务与环节'), 'sequence')
+  expect(side.getByRole('button', { name: 'HSTU' })).toBeTruthy()
+  expect(side.getByRole('button', { name: 'SASRec' })).toBeTruthy()
+  expect(side.queryByRole('button', { name: 'WuKong' })).toBeNull()
+})
+
 it('统一模型库和画布节点共用环节，切换算法保留版本和资源并自动匹配引擎', async () => {
   dialog()
   const user = userEvent.setup()
@@ -684,4 +720,45 @@ it('窄屏预检先定位重复的版本名，修复后能看到服务端返回�
   await user.click(check)
   expect(await screen.findByText('请核对模拟资源配置')).toBeTruthy()
   expect(screen.queryByRole('complementary', { name: '属性检查器' })).toBeNull()
+})
+
+it.each([
+  ['strategy', '热门召回', '候选名单'],
+  ['recommendation', '多路 + LR 精排', '个性化排序'],
+  ['classification', '逻辑回归', '正类概率'],
+  ['regression', '线性回归', '数值预测'],
+  ['clustering', 'K-Means', '样本分群'],
+  ['anomaly', '孤立森林', '异常分与标记'],
+  ['selection', '方差筛选', '保留字段清单'],
+])('工作台目标 %s 直达对应模型与评估说明', async (goal, name, outcome) => {
+  const source: FeatureVersion =
+    goal === 'regression'
+      ? {
+          ...input,
+          recommendation: false,
+          label_kind: 'regression',
+          recipe: { ...input.recipe, label_kind: 'regression' },
+        }
+      : input
+  render(
+    <Models
+      api={trainingApi(source)}
+      project="goal"
+      go={vi.fn()}
+      notice={vi.fn()}
+      id={'intent-' + goal + ':f1'}
+    />,
+  )
+  const side = within(await screen.findByRole('complementary', { name: '资源列表' }))
+  expect(side.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true')
+  expect(side.getByText(outcome)).toBeTruthy()
+})
+
+it('回归目标遇到二元标签，沿用指定版本准备新特征，不直接切换到分类', async () => {
+  const go = vi.fn()
+  render(
+    <Models api={trainingApi(input)} project="goal" go={go} notice={vi.fn()} id="intent-regression:f1" />,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: '调整标签与特征' }))
+  expect(go).toHaveBeenCalledWith('features', 'intent-regression:f1')
 })

@@ -37,6 +37,8 @@ const scripts = [
   "sources.js",
   "features.js",
   "films.js",
+  "objectives.js",
+  "tasks.js",
   "resource.js",
   "studio.js",
   "example.js",
@@ -48,13 +50,28 @@ assert(
     index + scripts.map((file) => read("public/" + file)).join("\n"),
   ),
 );
-assert.equal(index.match(/data-net="/g)?.length, 3);
+assert.deepEqual(
+  [...index.matchAll(/data-net="([^"]+)"/g)].map((m) => m[1]),
+  ["wukong", "stem", "hinet", "hstu", "llm4rec", "generative"],
+);
 assert(
   index.includes('data-compute="single"') &&
     index.includes('data-compute="cluster"'),
 );
 assert(ids.includes("ft-options") && ids.includes("ft-rank"));
 const studio = read("src/studio.html");
+assert.deepEqual(
+  [...index.matchAll(/data-goal="([^"]+)"/g)].map((m) => m[1]),
+  [
+    "strategy",
+    "recommendation",
+    "classification",
+    "regression",
+    "clustering",
+    "anomaly",
+    "selection",
+  ],
+);
 assert.equal(studio.match(/role="tabpanel"/g)?.length, 8);
 assert(!/<(?:img|video|iframe)\b|\.(?:gif|webp|png)\b/i.test(studio));
 assert(

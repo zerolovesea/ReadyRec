@@ -83,7 +83,7 @@ func (h *SparkHistory) sanitize(project, id string) error {
 			}
 			if torch && (torchSummary.MatchString(name) ||
 				trainer.MultiTorch(h.Algorithm) && torchSecondary.MatchString(name) ||
-				h.Algorithm == "torch_multiscene" && torchScene.MatchString(name)) {
+				trainer.SceneTorch(h.Algorithm) && torchScene.MatchString(name)) {
 				continue
 			}
 			delete(m, name)

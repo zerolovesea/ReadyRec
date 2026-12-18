@@ -347,11 +347,15 @@ export function TrainingGraph({ onDrop, onRoutes, ...props }: Props) {
       {network?.recommendation && (
         <div className="fit-branches">
           <small>
-            {network.retrieval
-              ? '全目录召回'
-              : feature.recipe.group
-                ? '内置候选 · 热门 + 内容'
-                : '内置候选 · 热门'}
+            {network.group === 'generative'
+              ? '分组码 → 组内物品 · 目录约束'
+              : network.group === 'llm'
+                ? 'SmolLM2-135M · 冻结骨干'
+                : network.retrieval
+                  ? '全目录召回'
+                  : feature.recipe.group
+                    ? '内置候选 · 热门 + 内容'
+                    : '内置候选 · 热门'}
           </small>
           <small>候选池 {config.params.pool}</small>
           <small>Top {config.params.top_k}</small>

@@ -87,19 +87,25 @@ def resource(conn, project, kind, ref):
     return obj, raw
 
 
-def bind_secondary(target, config, gpu, primary):
+SCENE_MODELS = {"torch_multiscene", "torch_hinet"}
+
+
+def bind_model_inputs(target, config, gpu, plan):
     """Forward only the sealed manifest hash, never the second label's version ID."""
     require(isinstance(gpu, dict), "GPU 凭证格式错误")
     options = config["params"].get("torch", {})
     require(isinstance(options, dict), "模型参数格式错误")
+    algorithm = config.get("algorithm")
+    if algorithm in SCENE_MODELS:
+        require(integer(options.get("scene_index")) < len(plan["columns"]), "场景列与特征版本不一致")
     version = options.get("secondary_version", "")
     secondary = gpu.get("secondary_digest", "")
     # Matches trainer.MultiTorch. A missing digest on a two-label run must
     # not silently downgrade it to the single-label verification path.
-    if config.get("algorithm") in ("torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm"):
+    if algorithm in ("torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_stem", "torch_hinet"):
         exact(version, r"feature_[a-f0-9]{32}")
         exact(secondary, r"[a-f0-9]{64}")
-        require(version != config["feature_version"] and secondary != primary, "第二目标与主目标重复")
+        require(version != config["feature_version"] and secondary != plan["input_digest"], "第二目标与主目标重复")
         target["secondary"] = secondary
     else:
         require(version == "" and secondary == "", "单目标模型包含第二目标凭证")
@@ -145,10 +151,11 @@ def bind_nodes(plan, job):
         entry = dict(id=key, inputs=sorted(inputs), algorithm=algorithm, limit=limit,
                      mmr=node.get("diversity", 0) > 0, train=train, predict=predict,
                      model=model, output=output)
-        bind_secondary(entry, node["config"], gpus.get(key, {}), plan["input_digest"])
+        bind_model_inputs(entry, node["config"], gpus.get(key, {}), plan)
         result.append(entry)
     last = result[-1]
-    require(set(stages) - parents == {last["id"]} and not any(n["mmr"] for n in result[:-1])
+    require(set(stages) - parents == {last["id"]}
+            and not any(n["mmr"] or n["algorithm"] in SCENE_MODELS for n in result[:-1])
             and last["algorithm"] == plan["config"]["algorithm"]
             and last["limit"] == plan["config"]["params"]["top_k"]
             and last["train"] == job["train_id"] and last["predict"] == job["predict_id"]
@@ -254,7 +261,7 @@ def bind(path, project, graph, site):
         request["nodes"] = bind_nodes(plan, job)
     else:
         require(not job.get("node_artifacts") and not job.get("node_runs"), "单模型作业包含编排凭证")
-        bind_secondary(request, plan["config"], plan.get("gpu", {}), request["feature"])
+        bind_model_inputs(request, plan["config"], plan.get("gpu", {}), plan)
     return request
 
 

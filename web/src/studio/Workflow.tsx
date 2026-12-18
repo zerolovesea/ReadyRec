@@ -17,6 +17,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { ActionLabel, Indicator, StepDiagram } from './Motion'
+import { TaskStart } from './TaskStart'
 import { markFor } from './SourceMark'
 import { ActivityContext, ActivityList } from './Activity'
 import { Button, IconButton, useResource, type Page, type StudioProps } from './ui'
@@ -302,6 +303,7 @@ function Resume({ flow, go }: { flow: Lineage; go: StudioProps['go'] }) {
           </div>
         </div>
       </div>
+      <TaskStart flow={flow} go={go} />
     </section>
   )
 }

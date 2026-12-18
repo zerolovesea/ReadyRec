@@ -16,7 +16,8 @@ import torch
 
 
 ROW_TASKS = {"torch_mlp", "torch_regression"}
-MULTI = {"torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm"}
+MULTI = {"torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_stem", "torch_hinet"}
+SCENE = {"torch_multiscene", "torch_hinet"}
 RETRIEVAL = {
     "torch_dot",
     "torch_two_tower",
@@ -25,6 +26,9 @@ RETRIEVAL = {
     "torch_sasrec",
     "torch_bert4rec",
     "torch_hgru",
+    "torch_hstu",
+    "torch_generative",
+    "torch_llm4rec",
     "torch_joint",
 }
 SEQUENTIAL = RETRIEVAL | {"torch_din", "torch_dien", "torch_dnn"}
@@ -104,7 +108,7 @@ def read_features(config):
             ):
                 raise ValueError("invalid task label")
             scene = 0
-            if algorithm == "torch_multiscene":
+            if algorithm in SCENE:
                 index = opts["scene_index"]
                 if not 0 <= index < width:
                     raise ValueError("scene column out of range")
@@ -259,7 +263,7 @@ class Features:
         self.items = vocabulary(r.item for r in active)
         self.groups = vocabulary(r.group for r in active)
         self.scenes = vocabulary(r.scene for r in active)
-        if self.algorithm == "torch_multiscene" and not 2 <= len(self.scenes) <= 64:
+        if self.algorithm in SCENE and not 2 <= len(self.scenes) <= 64:
             raise ValueError("expected 2–64 distinct training scenes")
         self.sizes = {
             "users": len(self.users) + 2,
@@ -280,6 +284,15 @@ class Features:
                 if r.item not in articles:
                     articles[r.item] = Profile(self.width)
                 articles[r.item].add(r, subject=False)
+        if self.algorithm == "torch_generative":
+            # Only training items get codes. With no grouping signal, partition
+            # the ordered vocabulary into deterministic, near-square ID blocks.
+            items = sorted(self.items, key=self.items.get)
+            codes = [self.groups[self.group_for[0, i]] for i in items]
+            if len(set(codes)) == 1:
+                width = math.ceil(math.sqrt(len(items)))
+                codes = [i // width for i in range(len(items))]
+            self.sizes["item_codes"] = codes
         self.popular = {
             scene: sorted(
                 (k for k, v in articles.items() if v.positive), key=lambda k: (-articles[k].positive, k)
@@ -321,6 +334,12 @@ class Features:
         def encode(events):
             return [0] * (length - len(events)) + [self.items.get(e[2], 1) for e in events]
 
+        if self.algorithm == "torch_hstu":
+            prefix = history[-length:]
+            return {
+                "history": encode(prefix),
+                "history_time": [0] * (length - len(prefix)) + [e[0] for e in prefix],
+            }
         if self.algorithm != "torch_hgru":
             return {"history": encode(history[-length:])}
         # Keep the current prefix separate from up to four complete sessions.
@@ -462,7 +481,7 @@ def supervised(features, rows, prior=(), *, training=False):
             [groups.setdefault((r.user, r.scene), len(groups)) for r in active]
         )
     if training:
-        if features.algorithm == "torch_multiscene":
+        if features.algorithm in SCENE:
             stats.update(Counter(f"scene_{features.scenes[r.scene]}/rows" for r in active))
         if features.paired:
             if not pairs:

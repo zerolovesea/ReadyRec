@@ -150,7 +150,7 @@ const job: Job = {
     train_app: 'app_' + n.id,
   })),
 }
-function fixture(id = 'graph-cascade') {
+function fixture(id = 'graph-cascade', versions = [feature]) {
   const writes: { path: string; body: Proposal }[] = []
   const graph: Graph = {
     enabled: true,
@@ -163,7 +163,7 @@ function fixture(id = 'graph-cascade') {
   }
   let plan = job.plan
   const api: API = async <T,>(path: string, body?: unknown) => {
-    if (path === '/feature-versions') return { items: [feature] } as T
+    if (path === '/feature-versions') return { items: versions } as T
     if (path === root) return graph as T
     if (path === runPath(job.id)) return job as T
     if (!body) return { items: [] } as T
@@ -181,6 +181,60 @@ function fixture(id = 'graph-cascade') {
   return { writes, go: props.go }
 }
 const button = (name: string) => screen.getByRole('button', { name })
+
+it('单模型转入编排保留 HSTU 的参数、资源、版本和召回位置', async () => {
+  const user = userEvent.setup()
+  const { writes } = fixture('graph-gpu')
+  expect(((await screen.findByLabelText('节点模型')) as HTMLButtonElement).value).toBe('torch_hstu')
+  fireEvent.change(screen.getByLabelText('序列长度'), { target: { value: '48' } })
+  fireEvent.change(screen.getByLabelText('版本名'), { target: { value: 'experiment2' } })
+  await chooseOption(user, screen.getByLabelText('每个执行器核数'), '2')
+  await user.click(button('混合编排'))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect((screen.getByLabelText('序列长度') as HTMLInputElement).value).toBe('48')
+  await user.click(button('保存草稿'))
+  const nodes = writes[0].body.cascade!.nodes
+  expect(nodes[1]).toMatchObject({
+    stage: 'recall',
+    cores: 2,
+    config: {
+      algorithm: 'torch_hstu',
+      version_name: 'experiment2',
+      params: { torch: { sequence_length: 48 } },
+    },
+  })
+  expect(nodes[3].config.algorithm).toBe('torch_wukong')
+})
+
+it('HiNet 要求场景和次标签，只能替换末节点，封存计划包含两个绑定', async () => {
+  const user = userEvent.setup()
+  const second = { ...feature, id: 'f2', name: '转化', recipe: { ...feature.recipe, label: 'converted' } }
+  const { writes } = fixture('graph-cascade', [feature, second])
+  await user.click(await screen.findByTestId('n3'))
+  expect(button('HiNet').getAttribute('aria-disabled')).toBe('true')
+  await user.click(button('编排设置'))
+  await user.click(button('HiNet'))
+  await user.click(button('替换并配置'))
+  expect(screen.getByRole('status').textContent).toContain('次目标')
+  await chooseOption(user, screen.getByLabelText('次目标标签版本'), 'f2')
+  expect(screen.getByRole('status').textContent).toContain('场景')
+  await chooseOption(user, screen.getByLabelText('场景字段'), '1')
+  fireEvent.change(screen.getByLabelText('专家数量'), { target: { value: '5' } })
+  await user.click(button('Spark 预检'))
+  const box = await screen.findByRole('dialog', { name: '确认 Spark 计划' })
+  expect(box.textContent).toContain('场景 cnt')
+  expect(writes[0].body.config).toMatchObject({
+    algorithm: 'torch_hinet',
+    params: { torch: { scene_index: 1, secondary_version: 'f2', experts: 5 } },
+  })
+  const nodes = writes[0].body.cascade!.nodes
+  expect(nodes.at(-1)!.config.algorithm).toBe('torch_hinet')
+  const broken = [...nodes]
+  broken[3] = { ...broken[3], config: { ...broken[3].config, algorithm: 'torch_hinet' } }
+  expect(validateFlow({ ...flow(), nodes: broken }, feature)).toContain('仅限最终节点')
+  await user.click(within(box).getByRole('button', { name: '提交训练' }))
+  expect(writes[1]).toEqual({ path: root + '/runs', body: { plan_id: 'p_flow', digest: 'seal' } })
+})
 
 it('单模型的召回分支可升级为可训练 GPU 节点并保留原排序模型', async () => {
   const user = userEvent.setup(),
@@ -235,7 +289,7 @@ it('更改环节保留其他节点手动布局，断开后重新连线不清空�
   f.nodes[1].y += 9
   const moved = changeStage(f.nodes, f.nodes[3], 'coarse')
   const relocated = moved.find((n) => n.id === 'n4')!
-  expect(relocated.config.name).toBe('粗排 · DeepFM')
+  expect(relocated.config.name).toBe('粗排 · WuKong')
   expect(moved.find((n) => n.id === 'n2')?.x).toBe(f.nodes[1].x)
   expect(moved.find((n) => n.id === 'n2')?.y).toBe(f.nodes[1].y)
   expect(output(moved)?.inputs).toEqual(['n3', 'n4'])
@@ -270,7 +324,7 @@ it('末节点为 CPU 时，交付与历史仍可按上游 PyTorch 模型搜索�
       <SparkHistory api={api} go={go} />
     </>,
   )
-  await user.type(await screen.findByLabelText('搜索已批准模型'), 'deepfm')
+  await user.type(await screen.findByLabelText('搜索已批准模型'), 'wukong')
   const approved = await screen.findByRole('button', { name: /Spark \+ PyTorch GPU.*混合编排/ })
   await user.click(approved)
   expect(go).toHaveBeenCalledWith('spark', route(job.id))

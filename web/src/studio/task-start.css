@@ -1,0 +1,50 @@
+.rr-task-start {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rr-task-start > b {
+  margin-right: 10px;
+  font-size: 13px;
+}
+.rr .rr-task-start button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 35px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: var(--wash);
+  color: var(--ink);
+}
+.rr .rr-task-start button[aria-expanded] {
+  background: transparent;
+  color: var(--muted);
+}
+.rr .rr-task-start button:is(:hover, :focus-visible) {
+  background: var(--select);
+  color: var(--ink);
+}
+.rr-task-start button svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 280ms var(--ease);
+}
+.rr-task-start button:not([aria-expanded]):is(:hover, :focus-visible) svg {
+  transform: translateY(-1px) rotate(-9deg) scale(1.1);
+}
+.rr-task-start button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+@container (max-width:735px) {
+  .rr-task-start > b {
+    flex-basis: 100%;
+  }
+  .rr .rr-task-start button {
+    padding-inline: 9px;
+  }
+}

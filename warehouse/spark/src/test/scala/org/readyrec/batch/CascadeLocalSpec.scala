@@ -64,14 +64,21 @@ object CascadeLocalSpec {
     require(select(n.copy(pool=100,limit=100),"u",None,many,_=>"g").size==100)
     val empty=Result("u","","NO_CANDIDATE",0,0)
     val allRejected=ordered.map{case(i,_)=>Result("u",i,"INELIGIBLE",-1,0)}
-    val gpu=last.copy(algorithm="torch_multiscene")
-    require(checked(gpu,"u",Some(pool),allRejected:+empty,Set.empty,groups).toVector==Vector(empty))
-    rejects(checked(gpu,"u",Some(pool),allRejected.tail:+empty,Set.empty,groups))
-    rejects(checked(gpu,"u",Some(pool),allRejected:+empty,Set("X"),groups))
-    rejects(checked(gpu,"u",Some(pool),allRejected:+empty,Set.empty,groups-"Z"))
-    rejects(checked(gpu,"u",Some(pool),allRejected:+empty.copy(rank=1),Set.empty,groups))
-    rejects(checked(gpu,"u",Some(pool),allRejected:+empty.copy(score=Double.NaN),Set.empty,groups))
-    rejects(checked(gpu,"u",Some(pool),allRejected:+allRejected.head:+empty,Set.empty,groups))
+    for(alg<-Seq("torch_multiscene","torch_hinet")){
+      val gpu=last.copy(algorithm=alg)
+      val config=StudioRankSpec.config(alg)
+      require(node(packet(gpu,config).get("cascade"),config).algorithm==alg)
+      rejects(node(packet(gpu.copy(last=false),config).get("cascade"),config))
+      rejects(node(packet(gpu.copy(stage="recall",inputs=Vector.empty),config).get("cascade"),config))
+      require(checked(gpu,"u",Some(pool),allRejected:+empty,Set.empty,groups).toVector==Vector(empty))
+      rejects(checked(gpu,"u",Some(pool),allRejected.tail:+empty,Set.empty,groups))
+      rejects(checked(gpu,"u",Some(pool),allRejected:+empty,Set("X"),groups))
+      rejects(checked(gpu,"u",Some(pool),allRejected:+empty,Set.empty,groups-"Z"))
+      rejects(checked(gpu,"u",Some(pool),allRejected:+empty.copy(rank=1),Set.empty,groups))
+      rejects(checked(gpu,"u",Some(pool),allRejected:+empty.copy(score=Double.NaN),Set.empty,groups))
+      rejects(checked(gpu,"u",Some(pool),allRejected:+allRejected.head:+empty,Set.empty,groups))
+    }
+    rejects(checked(last.copy(algorithm="torch_stem"),"u",Some(pool),allRejected:+empty,Set.empty,groups))
     println("VERIFIED weighted fusion, tie order, MMR, group quota, 100-item pools and candidate validation")
   }
 

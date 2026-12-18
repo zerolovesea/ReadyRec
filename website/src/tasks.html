@@ -1,0 +1,40 @@
+<section id="tasks" aria-labelledby="task-title">
+  <div class="goal-guide">
+    <h2 id="task-title">想得到什么结果？</h2>
+    <p>用同一份观影记录，试试不同任务。</p>
+    <div class="goal-list" role="group" aria-label="建模任务">
+      <button type="button" aria-pressed="true" data-goal="strategy">{{flame}}常规策略<small>候选榜单</small></button>
+      <button type="button" aria-pressed="false" data-goal="recommendation">{{list-ordered}}推荐排序<small>个性化片单</small></button>
+      <button type="button" aria-pressed="false" data-goal="classification">{{split}}二分类<small>喜欢的概率</small></button>
+      <button type="button" aria-pressed="false" data-goal="regression">{{chart-spline}}数值回归<small>预测评分</small></button>
+      <button type="button" aria-pressed="false" data-goal="clustering">{{chart-scatter}}聚类<small>观众分群</small></button>
+      <button type="button" aria-pressed="false" data-goal="anomaly">{{scan-search}}异常检测<small>异常分数</small></button>
+      <button type="button" aria-pressed="false" data-goal="selection">{{filter}}特征筛选<small>保留字段</small></button>
+    </div>
+  </div>
+  <div class="goal-board">
+    <div class="goal-flow">
+      <div>{{table-2}}<b id="goal-input"></b></div>
+      <svg class="goal-trail" viewBox="0 0 90 32" aria-hidden="true">
+        <path d="M0 4C48 4 26 16 90 16M0 28C48 28 26 16 90 16M0 16H90" />
+        <path class="goal-current" d="M0 4C48 4 26 16 90 16"/>
+      </svg>
+      <div>{{workflow}}<b id="goal-method"></b></div>
+      <svg class="goal-trail" viewBox="0 0 90 32" aria-hidden="true">
+        <path d="M0 16C64 16 42 4 90 4M0 16C64 16 42 28 90 28M0 16H90" />
+        <path class="goal-current" d="M0 16C64 16 42 28 90 28"/>
+      </svg>
+      <div>{{chart-no-axes-column}}<b id="goal-output"></b></div>
+    </div>
+    <div class="goal-control">
+      <span id="goal-parameter"></span>
+      <div class="ft-picker" id="goal-values" role="group" aria-labelledby="goal-parameter"></div>
+    </div>
+    <div class="goal-results" aria-live="polite" aria-atomic="true">
+      <div id="goal-metrics"></div>
+      <table aria-label="观影样例计算结果">
+        <thead id="goal-columns"></thead><tbody id="goal-values-table"></tbody>
+      </table>
+    </div>
+  </div>
+</section>

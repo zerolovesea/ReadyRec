@@ -25,7 +25,7 @@
 
 ## 2. 算法目录与引擎能力
 
-**个人版现状。** 当前[统一模型库](pytorch.md#在页面选模型)提供 38 项模型与筛选器，其中 15 项同时支持本机和 Spark CPU，2 项神经网络使用 Spark CPU，21 项使用 Spark 特征处理和单卡 PyTorch。可直接点画布上的模型节点选型。运行依赖、授权和输入适用性还要通过预检。旧版案例见[本机课程](../batch.md)、[Spark 任务](../warehouse.md)和回归记录。下表区分现行路径与仍待扩展的设计。
+**个人版现状。** 当前[统一模型库](pytorch.md#在页面选模型)提供 44 项模型与筛选器，其中 15 项同时支持本机和 Spark CPU，2 项神经网络使用 Spark CPU，27 项使用 Spark 特征处理和单卡 PyTorch。可直接点画布上的模型节点选型。运行依赖、授权和输入适用性还要通过预检。旧版案例见[本机课程](../batch.md)、[Spark 任务](../warehouse.md)和回归记录。下表区分现行路径与仍待扩展的设计。
 
 | 阶段 | 算法与功能 | 运行和出库条件 |
 | --- | --- | --- |
@@ -33,9 +33,9 @@
 | 首轮 | 封装已有推荐路径。新增本机多路召回、倒数排名融合、规则粗排、逻辑回归精排、分组和去重重排 | CPU 逐节点验证与全链回放。Spark 先运行等价课程子图，其他图按引擎能力检查 |
 | 首轮 | 本机二分类逻辑回归、数值线性回归、方差和相关性筛选 | 单次训练、手动对照、版本入库、跨快照推理。选择器既能独立运行，也能接到训练器前 |
 | 已实现 CPU | FM、随机森林分类与回归、K-Means、孤立森林，Spark MLP 和多路 DNN。本机支持推荐多样性重排 | 见[本机训练](contracts/training.md)和[Spark 模型](contracts/spark-models.md)。独立筛选任务只输出报告 |
-| 已实现 GPU | MLP 二分类与回归，点积、双塔、YouTubeDNN、GRU4Rec、SASRec、BERT4Rec、分层会话 GRU | 逐行任务读取数值特征。召回采用 BPR，按实际可见目录采样。单时点训练快照只允许二分类 MLP 训练与评估 |
-| 已实现 GPU | DNN、DeepFM、Wide & Deep、DCN、DIN、DIEN、Shared-Bottom、MMoE、PLE、ESMM、多场景精排、联合召回与精排 | 双目标使用同快照的两个对齐版本。联合模型整包封存。详见[参数、损失与评估](contracts/torch-models.md) |
-| 已实现混合编排 | 6 个 Spark 与 19 个 PyTorch 推荐模型可在同一画布组合，支持多路召回、加权倒数排名融合、粗排、精排和多样性重排 | 所有路径汇入一个终点。多场景精排仅限终点。只发布整图的最终批量结果。见[编排与交付](cascade.md) |
+| 已实现 GPU | MLP 二分类与回归，点积、双塔、YouTubeDNN、GRU4Rec、SASRec、BERT4Rec、分层会话 GRU、HSTU、LLM4Rec、生成式召回 | 逐行任务读取数值特征。召回采用 BPR，按实际可见目录采样。单时点训练快照只允许二分类 MLP 训练与评估 |
+| 已实现 GPU | DNN、DeepFM、Wide & Deep、DCN、DIN、DIEN、Shared-Bottom、MMoE、PLE、ESMM、WuKong、STEM、HiNet、多场景精排、联合召回与精排 | 双目标使用同快照的两个对齐版本。联合模型整包封存。详见[参数、损失与评估](contracts/torch-models.md) |
+| 已实现混合编排 | 6 个 Spark 与 25 个 PyTorch 推荐模型可在同一画布组合，支持多路召回、加权倒数排名融合、粗排、精排和多样性重排 | 所有路径汇入一个终点。多场景精排与 HiNet 仅限终点。只发布整图的最终批量结果。见[编排与交付](cascade.md) |
 | 后续 | 多分类、SVM、XGBoost、LightGBM、CatBoost、L1、RFE、互信息、IV 筛选、季节朴素基线与滞后特征回归 | 按任务登记目标和切分，分组排序与时序滚动验证分别验收 |
 | 后续 | UserCF、ALS、近似检索、DPP、业务加权打散及分场景单任务自动对照 | 近似检索与精确点积对照，重排核验质量与多样性变化，多场景按场景各自核验 |
 

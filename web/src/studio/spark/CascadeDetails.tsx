@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { gpuCount, shortName, title } from '../trainer/cascade'
-import { isTorch } from '../trainer/torch'
+import { isTorch, networkSummary } from '../trainer/torch'
 import { Button } from '../ui'
 import type { components } from './contracts'
 import { quantity, type Job, type Plan } from './model'
@@ -73,6 +73,7 @@ export function CascadeFacts({ plan: p }: { plan: Plan }) {
                 </td>
                 <td>
                   {shortName(n.config.algorithm)} · {n.config.version_name}
+                  <small className="sg-architecture">{networkSummary(n.config, p.columns)}</small>
                 </td>
                 <td>{n.inputs.join('、') || '特征'}</td>
                 <td>

@@ -260,10 +260,16 @@
     });
     const releaseButton = find(".rw-receipt .rw-dark");
     if (releaseButton) releaseButton.textContent = "交付完成";
-    if (!window.gsap || motion.matches || !visible) return;
+    if (!window.gsap || motion.matches || !visible || document.hidden) return;
 
     context = window.gsap.context(() => {
-      const tl = window.gsap.timeline({ defaults: { ease: "power2.out" } });
+      // Enter the page once. Only the actions inside it repeat.
+      window.gsap.from(page, { opacity: 0.48, y: 4, duration: 0.25 });
+      const tl = window.gsap.timeline({
+        defaults: { ease: "power2.out" },
+        repeat: -1,
+        repeatDelay: 1.8,
+      });
       const flash = cursor.querySelector("i");
       function point(el, time, x = 0.48, y = 0.52) {
         const pos = anchor(el, app, x, y);
@@ -308,7 +314,6 @@
             strokeDashoffset: 0,
             duration,
             ease: "power1.inOut",
-            clearProps: "strokeDasharray,strokeDashoffset",
           },
           time,
         );
@@ -316,7 +321,7 @@
       function select(el, time) {
         tl.from(el, { backgroundColor: "var(--paper)", duration: 0.3 }, time);
       }
-      tl.from(page, { opacity: 0.48, y: 4, duration: 0.25 }, 0).set(
+      tl.set(
         cursor,
         {
           x: app.offsetWidth * 0.65,
@@ -365,6 +370,10 @@
           break;
         }
         case "models": {
+          tl.eventCallback("onRepeat", () => {
+            task.classList.remove("rw-busy");
+            taskText.textContent = "后台任务";
+          });
           point(find(".rw-detail .rw-hot"), 0.61);
           select(find(".rw-detail .rw-hot"), 0.61);
           appear(all(".rw-detail>div"), 0.11);
@@ -404,8 +413,12 @@
             }
           });
           break;
-        case "deploy":
-          releaseButton.textContent = "发布结果";
+        case "deploy": {
+          const resetRelease = () => {
+            releaseButton.textContent = "发布结果";
+          };
+          resetRelease();
+          tl.eventCallback("onRepeat", resetRelease);
           point(find(".rw-form .rw-hot"), 0.5);
           select(find(".rw-form .rw-hot"), 0.5);
           appear(all(".rw-review>div"), 0.57, 0.14);
@@ -428,6 +441,7 @@
           appear(find(".rw-receipt div"), 2.5);
           appear(all(".rw-grid>div"), 1.8);
           break;
+        }
         case "runs":
         case "monitor": {
           const choose =
@@ -440,7 +454,15 @@
             { scaleX: 0, stagger: 0.071, duration: 0.74 },
             0.54,
           );
-          loss.textContent = run.loss[0].toFixed(4);
+          const resetReport = () => {
+            loss.textContent = run.loss[0].toFixed(4);
+            if (scene === "monitor")
+              summary.forEach((el, i) => {
+                el.textContent = i === 3 ? "0%" : "0";
+              });
+          };
+          resetReport();
+          tl.eventCallback("onRepeat", resetReport);
           const progress = { step: 0 };
           tl.to(
             progress,
@@ -458,7 +480,6 @@
           if (scene === "runs") appear(all(".rw-grid>div"), 0.74, 0.15);
           else
             counts.forEach((value, i) => {
-              summary[i].textContent = "0" + (i === 3 ? "%" : "");
               const state = { value: 0 };
               tl.to(
                 state,
@@ -486,6 +507,7 @@
   for (const page of panels)
     tabs.observe(page, { attributes: true, attributeFilter: ["hidden"] });
   motion.addEventListener("change", render);
+  document.addEventListener("visibilitychange", render);
   // The resize observer also provides a first paint without loading a screenshot.
   if ("ResizeObserver" in window) new ResizeObserver(render).observe(app);
   else window.addEventListener("resize", render);

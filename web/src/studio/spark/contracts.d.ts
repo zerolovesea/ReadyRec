@@ -162,10 +162,14 @@ export interface components {
             version: string;
             memory_mb: number;
             free_mb: number;
+            /** @description The worker has safetensors and the PyTorch operations required by LLM4Rec. */
+            llm4rec_runtime?: boolean;
+            /** @description The local SmolLM2-135M weights are readable. The worker verifies the checksum before use. */
+            llm4rec_weights?: boolean;
             code_digest?: string;
             site_digest?: string;
         };
-        /** @description Required only for torch_* algorithms. Model-specific controls retain their defaults when not applicable. */
+        /** @description Required for torch_* algorithms only. Inapplicable controls retain their defaults. HSTU and generative retrieval use sequence length, heads and layers with BPR. LLM4Rec uses BPR and a frozen, locally installed SmolLM2-135M backbone. WuKong accepts hidden widths and interaction depth. STEM and HiNet require a second label version and support configurable experts. HiNet also requires a scene column and, like multi-scene ranking, may only terminate a cascade. */
         TorchParams: {
             /** @enum {unknown} */
             optimizer: "adamw" | "adam" | "sgd";
@@ -258,7 +262,7 @@ export interface components {
             name: string;
             version_name: string;
             /** @enum {unknown} */
-            algorithm: "popular" | "content" | "itemcf" | "hybrid" | "rank_lr" | "logistic" | "linear" | "rank_mlp" | "mlp" | "fm" | "rank_fm" | "kmeans" | "forest_classifier" | "forest_regressor" | "isolation_forest" | "variance" | "correlation" | "torch_mlp" | "torch_regression" | "torch_dnn" | "torch_dot" | "torch_two_tower" | "torch_youtube_dnn" | "torch_gru4rec" | "torch_sasrec" | "torch_bert4rec" | "torch_hgru" | "torch_deepfm" | "torch_wide_deep" | "torch_dcn" | "torch_din" | "torch_dien" | "torch_shared_bottom" | "torch_mmoe" | "torch_ple" | "torch_esmm" | "torch_multiscene" | "torch_joint";
+            algorithm: "popular" | "content" | "itemcf" | "hybrid" | "rank_lr" | "logistic" | "linear" | "rank_mlp" | "mlp" | "fm" | "rank_fm" | "kmeans" | "forest_classifier" | "forest_regressor" | "isolation_forest" | "variance" | "correlation" | "torch_mlp" | "torch_regression" | "torch_dnn" | "torch_dot" | "torch_two_tower" | "torch_youtube_dnn" | "torch_gru4rec" | "torch_sasrec" | "torch_bert4rec" | "torch_hgru" | "torch_hstu" | "torch_generative" | "torch_llm4rec" | "torch_deepfm" | "torch_wide_deep" | "torch_dcn" | "torch_wukong" | "torch_din" | "torch_dien" | "torch_shared_bottom" | "torch_mmoe" | "torch_ple" | "torch_esmm" | "torch_stem" | "torch_hinet" | "torch_multiscene" | "torch_joint";
             feature_version: string;
             params: {
                 top_k: number;

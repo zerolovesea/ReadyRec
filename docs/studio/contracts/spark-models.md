@@ -62,7 +62,7 @@ RR_STUDIO_HIVE_LOCAL=1 go test ./internal/studio/data -run '^TestHiveFrozenFeatu
 
 二分类及精排使用 `loss=bce`，训练折必须同时有正负样本。`negative_ratio=0` 保留全部已观测负样本，1 至 100 按正样本数的指定倍数截断负样本，按带种子的样本号散列值和样本号排序。不会从未曝光物品构造负样本。`positive_weight` 大于 0 且不超过 1000，与训练正样本权重相乘。`threshold` 严格处于 0 和 1 之间，单目标分类用它计算混淆矩阵，推荐继续按分数排位。纯召回和融合仅接受 0/1 权重。零权重事件不参与历史、训练和指标，推理仍覆盖其主体或样本。
 
-线性、FM 和 MLP 使用训练折原始样本权重计算均值和标准差，随后执行负采样与类别加权。全批量梯度下降支持 `intercept`，`epochs` 为 1 至 200，`learning_rate` 大于 0 且至多 1，`l2` 为 0 至 10，`tolerance` 为 0 至 1。截距不正则化。至少两次更新后，相邻训练损失变化不超过容差可提前结束。达到轮数上限时再评估一次最终系数。这里描述的是 Scala 工作器，集群任务暂不提供参数搜索。统一模型库另有 21 种带 GPU 标记的架构，详见[PyTorch 运行与部署](../pytorch.md)和[模型契约](torch-models.md)。
+线性、FM 和 MLP 使用训练折原始样本权重计算均值和标准差，随后执行负采样与类别加权。全批量梯度下降支持 `intercept`，`epochs` 为 1 至 200，`learning_rate` 大于 0 且至多 1，`l2` 为 0 至 10，`tolerance` 为 0 至 1。截距不正则化。至少两次更新后，相邻训练损失变化不超过容差可提前结束。达到轮数上限时再评估一次最终系数。这里描述的是 Scala 工作器，集群任务暂不提供参数搜索。统一模型库另有 27 种带 GPU 标记的架构，详见[PyTorch 运行与部署](../pytorch.md)和[模型契约](torch-models.md)。
 
 随机森林限制 1–100 棵树、深度 1–10。每次分裂抽列比例为 `column_fraction`，行采样率为 `min(row_fraction, max_samples / 有效训练样本数)`，因此 `max_samples` 约束每棵树的期望样本数，具体抽样数量会波动。可设种子、最小叶样本数及是否有放回。分类支持正类权重与训练负采样。分类按 Gini 分裂并报告交叉熵，回归按方差分裂并报告 MSE。关闭早停和置换重要性，`train/importance_0` 至 `train/importance_31` 按实际输入列顺序记录归一化分裂增益。
 
