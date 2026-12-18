@@ -94,3 +94,5 @@ scripts/start-studio.command -movies "$HOME/Downloads/ml-100k.zip"
 | `(cd website && npm ci && npm run pages)` | 构建和检查独立官网 |
 
 数据源标志仅用于标识相应服务，商标归各自权利人所有。参见[图标来源](web/src/studio/marks/README.md)及[官网字体与图标许可](website/public/assets/)。
+
+更多启动选项、集群配置和历史版本操作见[工作台与 v1 / v2 运维指南](README.local.md)。
