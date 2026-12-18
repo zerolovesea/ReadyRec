@@ -6,25 +6,19 @@
 </h1>
 
 <p align="center">
-  <strong>A local-first workbench for recommender systems and machine learning</strong><br>
-  Join tables on a canvas, compare model runs, and deliver predictions from the version you approve.
+  <strong>Any team can build its own recommendation system, fast.</strong><br>
+  Import your data, choose a model, and generate personalized recommendations without writing code.
 </p>
 
 <p align="center">
-  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go 1.25+"></a>
-  <a href="web/package.json"><img src="https://img.shields.io/badge/Node.js-24-417E38?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24"></a>
-  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-38-FAC908?style=flat-square" alt="38 models and selectors"></a>
-</p>
-
-<p align="center">
-  <a href="https://readyrec.work/">Live demo</a> · <a href="#quick-start">Quick start</a> · <a href="#movie-recommendations">Movie recommendations</a> · <a href="#models-and-compute">Models and compute</a> · <a href="README.md">简体中文</a>
+  <a href="https://readyrec.work/#case">Live demo</a> · <a href="#quick-start">Quick start</a> · <a href="#movie-recommendations">Movie recommendations</a> · <a href="#models-and-compute">Models and compute</a> · <a href="README.md">简体中文</a>
 </p>
 
 ![A two-tower retrieval model with separate user and item towers and editable training parameters](website/src/screens/03.png)
 
 ## Quick start
 
-[Explore the demo](https://readyrec.work/) with fictional movie data. To train on your own data, run ReadyRec locally. **A CPU is enough for your first experiment.** Spark, a GPU and an external database are optional.
+[Explore the demo](https://readyrec.work/#case) with fictional movie data. To train on your own data, run ReadyRec locally. **A CPU is enough for your first experiment.** Spark, a GPU and an external database are optional.
 
 Install Git, [Go 1.25+](go.mod), Node.js 24 and npm. The first build downloads dependencies.
 
@@ -81,6 +75,12 @@ The [catalog](docs/studio/pytorch.md) includes **38 models and feature selectors
 - [Run cluster jobs](docs/studio/spark-graph.md) on Spark / YARN and verify Hive output with SQL. Check the queue, permissions and destination before submitting jobs.
 
 ## Development
+
+<p align="center">
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go 1.25+"></a>
+  <a href="web/package.json"><img src="https://img.shields.io/badge/Node.js-24-417E38?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24"></a>
+  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-38-FAC908?style=flat-square" alt="38 models and selectors"></a>
+</p>
 
 [React UI](web/) · [Go services](cmd/) · [Core packages](internal/) · [Spark jobs](warehouse/) · [Website](website/) · [Architecture](docs/studio/architecture.md)
 

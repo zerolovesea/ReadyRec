@@ -6,25 +6,19 @@
 </h1>
 
 <p align="center">
-  <strong>本地优先的推荐系统与机器学习工作台</strong><br>
-  在画布上关联数据、搭建模型，比较每次实验，再把选定版本的预测结果交给业务方。
+  <strong>让任何团队都能快速搭建自己的推荐系统</strong><br>
+  无需写代码。导入业务数据，选好模型，就能为每位用户生成个性化推荐。
 </p>
 
 <p align="center">
-  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go 1.25+"></a>
-  <a href="web/package.json"><img src="https://img.shields.io/badge/Node.js-24-417E38?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24"></a>
-  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-38-FAC908?style=flat-square" alt="38 models and selectors"></a>
-</p>
-
-<p align="center">
-  <a href="https://readyrec.work/">在线演示</a> · <a href="#快速开始">快速开始</a> · <a href="#电影推荐实验">电影推荐实验</a> · <a href="#模型与计算资源">模型与计算资源</a> · <a href="docs/studio/README.md">技术文档</a> · <a href="README.en.md">English</a>
+  <a href="https://readyrec.work/#case">在线演示</a> · <a href="#快速开始">快速开始</a> · <a href="#电影推荐实验">电影推荐实验</a> · <a href="#模型与计算资源">模型与计算资源</a> · <a href="docs/studio/README.md">技术文档</a> · <a href="README.en.md">English</a>
 </p>
 
 ![在模型画布上展开双塔召回模型，查看用户塔、物品塔和训练参数](website/src/screens/03.png)
 
 ## 快速开始
 
-想先看看工作台怎么用？[打开交互演示](https://readyrec.work/)，用虚构的电影数据浏览建模流程。要训练自己的模型，请在本机启动 ReadyRec。**本机 CPU 就能跑通第一个推荐实验**，无需配置 Spark、GPU 或外部数据库。
+想先看看工作台怎么用？[打开交互演示](https://readyrec.work/#case)，用虚构的电影数据浏览建模流程。要训练自己的模型，请在本机启动 ReadyRec。**本机 CPU 就能跑通第一个推荐实验**，无需配置 Spark、GPU 或外部数据库。
 
 准备 Git、[Go 1.25+](go.mod)、Node.js 24 和 npm。首次构建需要联网下载依赖。
 
@@ -81,6 +75,12 @@ scripts/start-studio.command -movies "$HOME/Downloads/ml-100k.zip"
 - **交付集群结果**　配置 Spark / YARN 后提交批量推理，写入授权的 Hive 表并用 SQL 回查。集群任务会消耗计算资源，提交前请核对队列与写入目标。[集群操作](docs/studio/spark-graph.md)
 
 ## 开发与验证
+
+<p align="center">
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go 1.25+"></a>
+  <a href="web/package.json"><img src="https://img.shields.io/badge/Node.js-24-417E38?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24"></a>
+  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-38-FAC908?style=flat-square" alt="38 models and selectors"></a>
+</p>
 
 [React 工作台](web/) · [Go 服务](cmd/) · [核心实现](internal/) · [Spark 作业](warehouse/) · [官网源码](website/) · [系统架构](docs/studio/architecture.md)
 
