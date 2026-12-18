@@ -5,46 +5,27 @@
   </picture>
 </h1>
 
+<p align="center"><strong>让任何团队都能快速搭建自己的推荐系统</strong></p>
+
 <p align="center">
-  <strong>让任何团队都能快速搭建自己的推荐系统</strong><br>
-  无需写代码。导入业务数据，选好模型，就能为每位用户生成个性化推荐。
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go 1.25+"></a>
+  <a href="web/package.json"><img src="https://img.shields.io/badge/Node.js-24-417E38?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24"></a>
+  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-38-FAC908?style=flat-square" alt="38 models and selectors"></a>
 </p>
 
 <p align="center">
-  <a href="https://readyrec.work/#case">在线体验</a> · <a href="#用一张表生成推荐名单">动手练习</a> · <a href="#换成自己的业务数据">接入业务数据</a> · <a href="#怎样判断推荐有没有用">检查效果</a> · <a href="README.en.md">English</a>
+  <a href="https://readyrec.work/">官网</a> · <a href="https://readyrec.work/#case">在线体验</a> · <a href="docs/examples/README.md">电影推荐示例</a> · <a href="docs/studio/README.md">文档</a> · <a href="README.en.md">English</a>
 </p>
 
-[![电影推荐演示，20 位观众各有 3 部推荐，点击体验](docs/examples/demo.png)](https://readyrec.work/#case)
+ReadyRec 是一款可视化的推荐系统开发工具。导入一张用户行为表，就可以用自己的数据训练推荐模型，生成每位用户的推荐列表。数据处理、模型训练和发布都可以在浏览器中完成，无需编写代码。
 
-## 先给一位观众挑三部电影
+[![ReadyRec 电影推荐示例](docs/examples/demo.png)](https://readyrec.work/#case)
 
-小禾喜欢科幻片。今天打开首页，她会看到哪三部没看过的电影？
+## 快速开始
 
-[打开电影推荐演示](https://readyrec.work/#case)，不用安装软件，也不用准备数据。第一次按默认选项往下走就好。
+[在线体验](https://readyrec.work/#case)提供了一组电影评分数据。可以直接在浏览器里训练模型，查看不同观众的片单，或导出 CSV 文件。
 
-1. **告诉系统谁喜欢什么。** 点击「关联三张表」，把观众、电影和评分对上号。保留「4 星及以上」，表示打了 4 星或 5 星就算喜欢。
-2. **让系统试着选片。** 依次点击「编排流程」「配置资源」「开始训练」。系统会从过去的评分里找规律，再用留出的评分检查推荐效果。
-3. **看看每个人的片单。** 点击「批准此版本」，选「离线文件」，再点「发布并生成片单」。切换观众，看看推荐有什么不同。点击「导出 CSV」就能用表格软件查看全部 **20 人、60 条推荐**。
-
-想看你的选择会怎样改变片单？点「调整方案」，把喜欢的标准改成「仅 5 星」，再看看小禾的第一部电影有没有变化。
-
-## 用一张表生成推荐名单
-
-官网用的是演示数据。接下来在自己的电脑上试一次完整流程。仓库里准备了[一张虚构评分表](docs/examples/ratings.csv)，包含 120 位观众对 60 部电影的 2,400 条评分。每行记录一次评分。
-
-| 观众编号 | 电影编号 | 类型 | 评分 | 评分时间（UTC） |
-| --- | --- | --- | ---: | --- |
-| U101 | M105 | Drama | 5 | 2025-01-01 00:00 |
-| U102 | M135 | Action | 3 | 2025-01-01 01:00 |
-
-### 1. 打开工作台
-
-已安装 ReadyRec 的团队可以直接打开工作台。首次从源码运行需要准备一次开发环境，之后的建模操作都在浏览器里完成。
-
-<details>
-<summary><strong>首次安装与启动（可交给技术同事）</strong></summary>
-
-准备 Git、[Go 1.25+](go.mod)、Node.js 24 和 npm。首次构建需要联网，本机 CPU 就够用。
+使用自己的数据时，在本机启动 ReadyRec。首次构建需要 [Go 1.25+](go.mod)、Node.js 24 和 npm。
 
 ```sh
 git clone https://github.com/zerolovesea/ReadyRec.git
@@ -52,91 +33,48 @@ cd ReadyRec
 scripts/start-studio.command
 ```
 
-浏览器会自动打开。保持终端运行，结束时按 `Ctrl+C`。下次在项目目录运行 `scripts/start-studio.command`，或在 macOS 双击该脚本，即可回到原工作区。
+启动后会自动打开浏览器。macOS 用户也可以直接双击 [start-studio.command](scripts/start-studio.command)。本机训练使用 CPU，无需安装 Python 或配置 GPU。
 
-</details>
+## 电影推荐
 
-### 2. 导入评分表
+我们提供了一份[电影评分样例](docs/examples/README.md)，包含 120 位观众对 60 部电影的 2,400 条评分。
 
-新建项目「电影推荐」，点击「仅创建项目」。进入「数据源」，选择「本地文件」，打开项目里的 `docs/examples/ratings.csv`。
+在「数据源」中导入 [ratings.csv](docs/examples/ratings.csv)，将 4 星及以上的评分设为喜欢。选择「内容召回」，把每人的推荐数量设为 3。ReadyRec 会根据观众以往喜欢的电影类型和影片热度，为每位观众挑选 3 部尚未评分的电影。
 
-依次点「核对文件」「确认导入」。预览中应看到 5 列。这张表已经包含电影类型，直接点「确认关联」即可。
+![在模型库中选择内容召回，设置每位观众的推荐数量](docs/examples/model.png)
 
-### 3. 告诉系统怎样算喜欢
+观众 `U101` 评过的 5 部剧情片，最低也给了 4 星。这次推荐给他的 3 部电影也都是剧情片。本次[导出结果](docs/examples/README.md#导出推荐结果)共 360 条，每位观众 3 条。
 
-「特征工程」这一步是给表格里的列分配用途。打开「标签与样本」，核对自动识别的设置。
+## 数据接入与特征工程
 
-| 页面上的名称 | 本次怎么填 | 它回答的问题 |
-| --- | --- | --- |
-| 主体编号 | `user_id` | 推荐给谁？ |
-| 物品编号 | `movie_id` | 推荐什么？ |
-| 物品分组 | `genre` | 哪些电影属于同一类型？ |
-| 事件时间 | `timestamp` | 这次评分发生在什么时候？ |
-| 标签字段、正例阈值（含） | 二元标签，选 `rating`，填 `4` | 打几星算喜欢？ |
+支持导入 CSV、Excel 文件，也可以连接 MySQL、PostgreSQL 或接入已授权的 Hive 表。[查看支持的数据源](docs/studio/connections.md)
 
-点击「切分」，看看哪些记录用于学习，哪些留给系统自测。保留默认比例，点击「保存版本」，命名为 `movies`，再点「保存并配置模型」。
+以电商推荐为例，用户的浏览记录在数据库里，商品分类在 Excel 里。在画布上添加两张表，按商品编号关联，就可以在下方预览每次浏览对应的商品和分类。
 
-### 4. 选一种推荐方式
+![在画布上关联多张表，预览关联后的数据](website/src/screens/02.png)
 
-这次想让喜欢科幻片的人多看到科幻片，所以选 **「内容召回」**。这里的「召回」就是从片库里挑出候选电影。系统会参考每个人喜欢的类型和电影的受欢迎程度。
+在「特征工程」中可以按用户统计最近 7 天的浏览次数、平均评分等。保存为特征版本后，不同模型可以复用同一份数据。
 
-在「模型开发」中选择「本机 CPU」，将「返回数量 Top K」填为 **3**，表示每人最多推荐 3 部。其余设置保持默认，点「训练预检」，通过后点「开始训练」。
+## 模型训练与实验对比
 
-![左侧选择内容召回，右下角将返回数量设为 3，右上角点击训练预检](docs/examples/model.png)
+ReadyRec 内置热门推荐、内容推荐和物品协同过滤（ItemCF）等算法。可以单独训练一个模型，也可以把几种方法选出的商品合并，重新排序。
 
-### 5. 下载名单，核对第一位观众
+在「实验对比」中勾选多次训练记录，就能在同一张图上查看各个版本的训练曲线。每次实验的参数、评估报告和预测样本都可以回到对应版本查看。
 
-1. 回到「工作台」，点「查看并审批」。检查预测样本后点「批准模型」，填写审核意见并确认。
-2. 回到「工作台」，点「编排部署方案」，选择「离线文件」。点「发布预检」和「核对与发布」，依次提交审核、批准发布、确认发布。
-3. 点「交付文件」，确认交付后下载 `predictions.csv`。用表格软件筛选 `query_key` 为 `U101` 的行，按 `rank` 从小到大排列。
+![在实验对比中查看多个模型的训练曲线](website/src/screens/01.png)
 
-用上面的样例和设置实测，文件共 **360 条推荐**。下面是第一位观众的结果，只列出最常用的三列。
+[完整模型列表](docs/studio/pytorch.md) · [多模型编排](docs/studio/cascade.md) · [Spark 训练](docs/studio/spark-graph.md) · [PyTorch GPU 训练](docs/studio/contracts/torch-models.md)
 
-| 推荐给谁 `query_key` | 推荐哪部电影 `item_id` | 展示顺序 `rank` |
-| --- | --- | ---: |
-| U101 | M113 | 1 |
-| U101 | M153 | 2 |
-| U101 | M129 | 3 |
+## 发布与使用
 
-把电影编号和片库里的片名、封面对应起来，就有了首页「猜你喜欢」的展示顺序。要在产品里自动展示，还需要让应用读取这份文件，或[接入本机查询接口](docs/studio/serving.md)读取已生成的结果。
+在模型仓库中批准模型版本后，可以将推荐结果导出为 CSV，供运营团队按用户查看。也可以通过查询接口，按用户编号读取已生成的推荐列表。
 
-## 换成自己的业务数据
+本机支持[定时训练](docs/studio/contracts/operations.md)。使用 Spark 批量生成的推荐结果可以写入 Hive，供其他业务系统读取。
 
-先选一个推荐位置和一个你希望用户做出的动作。沿用上面的流程，把电影评分换成自己的记录。
-
-| 推荐位置 | 推荐给谁 | 推荐什么 | 如何定义喜欢 |
-| --- | --- | --- | --- |
-| 商城首页 | 会员 | 同类商品 | 浏览后收藏记 1，未收藏记 0 |
-| 学习中心 | 学员 | 下一门课 | 试听后报名记 1，未报名记 0 |
-| 文章末尾 | 读者 | 相关阅读 | 阅读进度达到 80% 记 1，否则记 0 |
-
-用 CSV 或 Excel 准备一行一次行为的记录，保留用户编号、内容编号、类别、时间和结果。**用 0 和 1 表示结果时，正例阈值改为 1。** 给用户留出足够的操作时间，再判断是否收藏或报名。只有成交记录时，先补充实际浏览过但未成交的记录，别把没见过的商品都算成不喜欢。
-
-如果类别在另一张商品表里，把浏览记录设为主表，用商品编号关联商品表。检查未匹配的编号和行数变化，避免一条浏览记录被重复计算。[查看文件、数据库和云端接入方法](docs/studio/connections.md)
-
-## 怎样判断推荐有没有用
-
-- **先看名单。** 抽查几位兴趣不同的用户。有没有重复、已看过或已下架的内容？有人拿不到推荐时，检查可选内容是否足够、编号是否匹配。
-- **再和热门榜比。** 用同一份数据和相同的推荐数量再跑一次「热门召回」。在「实验对比」里看命中率（HR），比较哪种方法让更多人至少命中一部后来给了高分的电影。
-- **最后看业务结果。** 先让一小部分用户试用，和原有方案对照，观察收藏率、报名率或读完率。片单覆盖了所有人，只说明人人拿到了推荐。
-
-<details>
-<summary><strong>需要更多模型、定时运行或集群处理？</strong></summary>
-
-- [模型库](docs/studio/pytorch.md)列出 38 项模型与特征筛选器。[本机训练指南](docs/studio/contracts/training.md)介绍 MovieLens、不同算法和评估指标。
-- [运行与备份](docs/studio/contracts/operations.md)介绍本机 CPU 定时训练和历史副本。
-- [混合编排](docs/studio/cascade.md) · [Spark 与 Hive 交付](docs/studio/spark-graph.md) · [PyTorch GPU](docs/studio/contracts/torch-models.md) · [技术文档](docs/studio/README.md)
-
-</details>
+[部署与推理](docs/studio/serving.md) · [工作台与旧版运维指南](README.local.md)
 
 <details>
 <summary><strong>开发、验证与运维</strong></summary>
-
-<p align="center">
-  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go 1.25+"></a>
-  <a href="web/package.json"><img src="https://img.shields.io/badge/Node.js-24-417E38?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24"></a>
-  <a href="docs/studio/pytorch.md"><img src="https://img.shields.io/badge/Models_%26_selectors-38-FAC908?style=flat-square" alt="38 models and selectors"></a>
-</p>
 
 [React 工作台](web/) · [Go 服务](cmd/) · [核心实现](internal/) · [Spark 作业](warehouse/) · [官网源码](website/) · [系统架构](docs/studio/architecture.md)
 
