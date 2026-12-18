@@ -2,7 +2,7 @@
 
 [官网](https://readyrec.work/) · [查看首页源码](public/index.html) · [ReadyRec 源码](https://github.com/zerolovesea/ReadyRec)
 
-官网是独立的静态站点。页面演示电影评分关联、模型开发、实验对比和推荐名单交付。案例记录、指标、CSV 和三张工作台截图都使用虚构的电影推荐数据，没有附带 MovieLens 原始记录。浏览器只保存主题偏好。团队地址仅在用户提交时用于打开 HTTPS 页面。
+官网是独立的静态站点。页面展示数据连接路径、模型结构、可调整的单机和集群流程和电影推荐流程。电影案例在浏览器里用虚构的观众、影片和评分训练热门与内容模型，计算指标并生成 CSV。六张工作台截图使用独立的电影样本，不含 MovieLens 原始记录。浏览器只保存主题偏好。
 
 ## 构建
 
@@ -30,7 +30,7 @@ npm run pages
 
 ## 维护
 
-- 编辑[模板](src/index.html)、[字标](src/ReadyRec.svg)、[电影插画](src/films.svg)、[样式](public/ui.css)、[点线动画](public/signal.js)和[交互](public/motion.js)。GSAP、ScrollTrigger、字体和图标均随网站提供。
-- [三份操作指南](public/docs/)和[三张截图](src/screens/)由官网独立维护。替换前检查示例、字段和画面，确认没有私人地址、真实记录或凭据。用 `shasum -a 256 public/docs/*.md src/screens/*.png` 核对 SHA-256，再更新[构建脚本](scripts/build.cjs)中的摘要。
+- 编辑[模板](src/index.html)、[数据源](src/sources.html)、[模型与编排](src/explore.html)、[电影案例](src/example.html)、[推荐计算](public/films.js)、[字标](src/ReadyRec.svg)、[电影插画](src/films.svg)、[样式](public/ui.css)、[点线动画](public/signal.js)和[交互](public/motion.js)。GSAP、ScrollTrigger、字体和图标均随网站提供。
+- [三份操作指南](public/docs/)和[六张截图](src/screens/)由官网独立维护。替换前检查示例、字段和画面，确认没有私人地址、真实记录或凭据。用 `shasum -a 256 public/docs/*.md src/screens/*.png` 核对 SHA-256，再更新[构建脚本](scripts/build.cjs)中的摘要。
 - 新增静态资源时一并更新发布清单。外部链接需要在[检查脚本](scripts/check.cjs)中登记。页面不依赖外部接口、字体服务或远程图片。
-- 检查正向和反向滚动、键盘切换、放大预览、减少动态效果和移动布局。切换推荐策略后，重新签收才能下载新的示例 CSV。
+- 检查正向和反向滚动、键盘切换、调整模型、切换计算方式、减少动态效果和移动布局。切换推荐策略或观众后，核对下载内容和当前片单一致。

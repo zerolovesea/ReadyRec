@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "pack:html": "node scripts/pack.cjs",
-    "check": "node scripts/build.cjs --check && node --check public/signal.js && node --check public/motion.js && node scripts/check.cjs",
+    "check": "node scripts/build.cjs --check && node --check public/signal.js && node --check public/motion.js && node --check public/features.js && node --check public/sources.js && node --check public/example.js && node scripts/films.test.cjs && node scripts/check.cjs",
     "pages": "npm run build && npm run check && node scripts/pages.cjs"
   },
   "devDependencies": {

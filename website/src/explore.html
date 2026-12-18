@@ -1,0 +1,63 @@
+<section id="models" class="ft-model" aria-labelledby="ft-model-title">
+  <div class="ft-copy">
+    <h2 id="ft-model-title">逐层调整模型结构</h2>
+    <p>切换模型，点选图中的节点查看它的作用。调整下方参数，看看结构如何变化。</p>
+    <div class="ft-picker" role="group" aria-label="选择模型结构">
+      <button type="button" aria-pressed="true" data-net="tower">{{columns-2}}双塔召回</button>
+      <button type="button" aria-pressed="false" data-net="fm">{{combine}}DeepFM</button>
+      <button type="button" aria-pressed="false" data-net="forest">{{network}}随机森林</button>
+    </div>
+    <div class="ft-note" aria-live="polite" aria-atomic="true">
+      <h3 id="ft-layer-name"></h3>
+      <p id="ft-layer-detail"></p>
+    </div>
+    <a class="text-link" href="#product" data-stage="models">查看模型训练 {{arrow-right}}</a>
+  </div>
+  <div class="ft-sketch">
+    <div class="ft-bar"><strong id="ft-name"></strong><span id="ft-task"></span></div>
+    <div class="ft-drawing">
+      <svg id="ft-wires" aria-hidden="true" viewBox="0 0 570 264"></svg>
+      <div class="ft-parts" role="group" aria-label="查看模型各层"></div>
+    </div>
+    <div class="ft-param">
+      <span id="ft-param-label"></span>
+      <div id="ft-values" role="group" aria-labelledby="ft-param-label"></div>
+    </div>
+  </div>
+</section>
+
+<section id="pipeline" class="ft-flow" aria-labelledby="ft-pipe-title">
+  <div class="ft-head">
+    <div>
+      <h2 id="ft-pipe-title">编排一条推荐流程</h2>
+      <p>点选节点更换模型、调整候选数量，也可以跳过精排，缩短流程。</p>
+    </div>
+    <div class="ft-picker" role="group" aria-label="计算方式">
+      <button type="button" aria-pressed="true" data-compute="single">{{monitor}}单机</button>
+      <button type="button" aria-pressed="false" data-compute="cluster">{{server}}集群</button>
+    </div>
+  </div>
+  <div class="ft-scene">
+    <div class="ft-context">
+      <p id="ft-location" aria-live="polite"></p>
+      <button type="button" id="ft-rank" role="switch" aria-checked="true"><i aria-hidden="true"></i>加入精排</button>
+    </div>
+    <div class="ft-board">
+      <svg aria-hidden="true" id="ft-lines"></svg>
+      <div class="ft-nodes" role="group" aria-label="配置推荐节点">
+        <button type="button">{{flame}}<span></span><b></b><small></small></button>
+        <button type="button">{{network}}<span></span><b></b><small></small></button>
+        <button type="button">{{list-filter}}<span></span><b></b><small></small></button>
+        <button type="button">{{layers}}<span></span><b></b><small></small></button>
+        <button type="button">{{list-ordered}}<span></span><b></b><small></small></button>
+      </div>
+    </div>
+    <div class="ft-readout">
+      <div class="ft-result" aria-live="polite" aria-atomic="true">
+        <div class="ft-count"><span id="ft-limit"></span><small>部 / 人</small></div>
+        <div><h3 id="ft-node-title"></h3><p id="ft-node-copy"></p></div>
+      </div>
+      <div class="ft-picker" role="group" id="ft-options"></div>
+    </div>
+  </div>
+</section>

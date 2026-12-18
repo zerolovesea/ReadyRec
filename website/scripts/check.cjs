@@ -23,10 +23,37 @@ for (const [tag] of index.matchAll(/<button\b[^>]*>/g)) {
   assert.equal(tag.split('"').length % 2, 1, "按钮属性引号不匹配 " + tag);
 }
 assert(!index.includes("<dialog"), "启动与预览应在页面内完成");
-assert(index.includes('href="#launch"') && ids.includes("team-form"));
+assert(
+  !/打开工作台|打开团队站点|href="#launch"|data-template=|纯 Spark|Spark \+ PyTorch/.test(
+    index,
+  ),
+);
 assert(index.includes('src="assets/ScrollTrigger.min.js"'));
 assert(offline.includes("gsap.registerPlugin(ScrollTrigger)"));
 assert(offline.includes(read("public/signal.js")), "离线版缺少点线动画");
+const scripts = [
+  "motion.js",
+  "signal.js",
+  "sources.js",
+  "features.js",
+  "films.js",
+  "example.js",
+];
+for (const file of scripts)
+  assert(offline.includes(read("public/" + file)), file);
+assert(
+  !/从行为数据到个性化推荐|工作台预览|模拟数据|模拟演示|放大查看|还原大小|播放推理|lucide-play\b|lucide-pause\b/.test(
+    index + scripts.map((file) => read("public/" + file)).join("\n"),
+  ),
+);
+assert.equal(index.match(/data-net="/g)?.length, 3);
+assert(
+  index.includes('data-compute="single"') &&
+    index.includes('data-compute="cluster"'),
+);
+assert(ids.includes("ft-options") && ids.includes("ft-rank"));
+assert.equal(index.match(/role="tabpanel"/g)?.length, 6);
+assert.equal(index.match(/src="assets\/studio-\d\d.png"/g)?.length, 6);
 const repository = "https://github.com/zerolovesea/ReadyRec";
 const external = new Set([
   repository,
@@ -78,7 +105,7 @@ assert(
 );
 assert(
   !/(?:fetch\(|XMLHttpRequest|WebSocket|sendBeacon|127\.0\.0\.1|localhost)/.test(
-    index + read("public/motion.js") + read("public/signal.js"),
+    index + scripts.map((file) => read("public/" + file)).join("\n"),
   ),
 );
 assert(index.includes("scripts/start-studio.command"));

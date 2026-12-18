@@ -1,0 +1,63 @@
+<section id="case" class="wrap section" aria-labelledby="case-title">
+  <div class="case-guide">
+    <h2 id="case-title">推荐三部没看过的电影</h2>
+    <p>从观众过去的评分里找出偏好，再挑三部新电影。用这组样例就能在浏览器里完成训练和推荐。</p>
+    <ol class="case-steps" aria-label="电影推荐步骤">
+      <li><button type="button" aria-current="step"><span>01</span>关联数据</button></li>
+      <li><button type="button" disabled><span>02</span>定义偏好</button></li>
+      <li><button type="button" disabled><span>03</span>比较模型</button></li>
+      <li><button type="button" disabled><span>04</span>生成片单</button></li>
+    </ol>
+  </div>
+  <div class="desk">
+    <div class="case-panel" id="case-data">
+      <h3 tabindex="-1">先选一位观众</h3>
+      <p>按观众编号和电影编号，把评分表与观众表、电影表关联起来。</p>
+      <div class="case-viewers" role="group" aria-label="选择观众"></div>
+      <div class="case-tables">{{users-round}}<span id="case-users"></span><i></i>{{database}}<span id="case-ratings"></span><i></i>{{film}}<span id="case-movies"></span></div>
+      <div class="case-actions"><button type="button" class="button primary" id="case-join">关联三张表 {{arrow-right}}</button></div>
+    </div>
+    <div class="case-panel" id="case-features" hidden>
+      <h3 tabindex="-1">打几星算喜欢？</h3>
+      <p id="case-history"></p>
+      <div class="case-rail" id="case-films"></div>
+      <div class="ft-picker" role="group" aria-label="喜欢的评分条件">
+        <button type="button" data-stars="4" aria-pressed="true">4 星及以上</button>
+        <button type="button" data-stars="5" aria-pressed="false">仅 5 星</button>
+      </div>
+      <p id="case-labels" role="status"></p>
+      <div class="case-actions">
+        <button type="button" class="text-link" data-back="0">{{arrow-left}} 换位观众</button>
+        <button type="button" class="button primary" id="case-train">训练并比较两个模型 {{arrow-right}}</button>
+      </div>
+    </div>
+    <div class="case-panel" id="case-experiments" hidden>
+      <h3 tabindex="-1">选一个模型生成片单</h3>
+      <p id="case-test"></p>
+      <div class="case-algos" role="group" aria-label="选择推荐模型">
+        <button type="button" data-model="popular" aria-pressed="false">
+          <strong>热门召回</strong><span>大家喜欢的电影优先</span>
+          <b></b><i></i><small></small>
+        </button>
+        <button type="button" data-model="content" aria-pressed="true">
+          <strong>内容召回</strong><span>喜欢过的类型优先</span>
+          <b></b><i></i><small></small>
+        </button>
+      </div>
+      <p class="case-hint">命中率看前三部里有没有那部电影。命中时排得越靠前，NDCG 越高。</p>
+      <div class="case-actions">
+        <button type="button" class="text-link" data-back="1">{{arrow-left}} 改偏好</button>
+        <button type="button" class="button primary" id="case-infer"><span></span>{{arrow-right}}</button>
+      </div>
+    </div>
+    <div class="case-panel" id="case-results" hidden>
+      <h3 tabindex="-1"></h3>
+      <div class="ft-picker" id="case-audience" role="group" aria-label="为其他观众生成片单"></div>
+      <ol id="case-list" aria-live="polite"></ol>
+      <div class="case-actions">
+        <button type="button" class="text-link" data-back="2">{{arrow-left}} 换个模型</button>
+        <a class="button primary" id="case-export" download>{{download}} 导出 CSV</a>
+      </div>
+    </div>
+  </div>
+</section>

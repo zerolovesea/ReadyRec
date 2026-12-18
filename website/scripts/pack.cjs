@@ -16,12 +16,13 @@ function embed(path) {
 }
 
 function pack() {
-  const css = read("ui.css")
-    .toString()
-    .replace(
-      /url\(["']?(assets\/[\w.-]+)["']?\)/g,
-      (_, path) => 'url("' + embed(path) + '")',
-    );
+  const css = (file) =>
+    read(file)
+      .toString()
+      .replace(
+        /url\(["']?(assets\/[\w.-]+)["']?\)/g,
+        (_, path) => 'url("' + embed(path) + '")',
+      );
   const script = (path) =>
     read(path)
       .toString()
@@ -42,8 +43,8 @@ function pack() {
         (_, kind, file) => kind + '="' + embed(file) + '"',
       )
       .replace(
-        '<link rel="stylesheet" href="ui.css">',
-        () => "<style>\n" + css + "</style>",
+        /<link rel="stylesheet" href="([\w-]+\.css)">/g,
+        (_, file) => "<style>\n" + css(file) + "</style>",
       ) +
     "\n<!--\n" +
     legal.join("\n").replaceAll("--", "–") +

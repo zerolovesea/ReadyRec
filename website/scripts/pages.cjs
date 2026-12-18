@@ -12,11 +12,21 @@ const files = [
   "motion.js",
   "signal.js",
   "ui.css",
+  "sources.css",
+  "sources.js",
+  "features.css",
+  "features.js",
+  "films.js",
+  "example.js",
+  "example.css",
   "assets/favicon.svg",
   "assets/studio-mark.png",
   "assets/studio-01.png",
   "assets/studio-02.png",
   "assets/studio-03.png",
+  "assets/studio-04.png",
+  "assets/studio-05.png",
+  "assets/studio-06.png",
   "assets/gsap.min.js",
   "assets/ScrollTrigger.min.js",
   "assets/IS.woff2",
@@ -69,7 +79,7 @@ function stage() {
   version("ui.css", /(url\(["'])(assets\/[^"']+)(["'])/g);
   version(
     "index.html",
-    /((?:href|src)=["'])((?:assets\/|docs\/)[^"']+|ui\.css|signal\.js|motion\.js)(["'])/g,
+    /((?:href|src)=["'])((?:assets\/|docs\/)[^"']+|[\w-]+\.(?:css|js))(["'])/g,
   );
   console.log("已导出 " + files.length + " 个静态文件到 website/output/pages/");
 }
