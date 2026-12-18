@@ -1,0 +1,90 @@
+<div class="res-config">
+  <div class="res-layout">
+    <div class="res-options res-kind" role="radiogroup" aria-label="计算方式">
+      <label><input type="radio" name="res-kind" value="single" checked><span>{{monitor}}单机</span></label>
+      <label><input type="radio" name="res-kind" value="cluster"><span>{{server}}集群</span></label>
+    </div>
+    <div class="res-fields" data-res-fields="single">
+      <div class="res-row">
+        <span id="res-location"><span class="sr">ReadyRec </span>运行位置</span>
+        <div class="res-options" role="radiogroup" aria-labelledby="res-location">
+          <label><input type="radio" name="res-host" value="local" checked><span>本机 CPU</span></label>
+          <label><input type="radio" name="res-host" value="remote"><span>远程主机 CPU</span></label>
+        </div>
+      </div>
+      <div class="res-row">
+        <span id="res-shards">训练分片数</span>
+        <div class="res-options" role="radiogroup" aria-labelledby="res-shards">
+          <label><input type="radio" name="res-shards" value="1"><span>1</span></label>
+          <label><input type="radio" name="res-shards" value="2" checked><span>2</span></label>
+          <label><input type="radio" name="res-shards" value="4"><span>4</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="res-fields" data-res-fields="cluster" hidden>
+      <div class="res-row">
+        <span id="res-executors">Spark 执行器数</span>
+        <div class="res-options" role="radiogroup" aria-labelledby="res-executors">
+          <label><input type="radio" name="res-executors" value="1"><span>1</span></label>
+          <label><input type="radio" name="res-executors" value="2" checked><span>2</span></label>
+        </div>
+      </div>
+      <div class="res-row">
+        <span id="res-cores">每个执行器核数</span>
+        <div class="res-options" role="radiogroup" aria-labelledby="res-cores">
+          <label><input type="radio" name="res-cores" value="1" checked><span>1</span></label>
+          <label><input type="radio" name="res-cores" value="2"><span>2</span></label>
+        </div>
+      </div>
+      <div class="res-row">
+        <span id="res-memory">每个执行器内存</span>
+        <div class="res-options" role="radiogroup" aria-labelledby="res-memory">
+          <label><input type="radio" name="res-memory" value="1" checked><span>1 GiB</span></label>
+          <label><input type="radio" name="res-memory" value="2"><span>2 GiB</span></label>
+        </div>
+      </div>
+    </div>
+    <figure class="res-figure">
+      <svg viewBox="0 0 300 142" fill="none" aria-hidden="true">
+        <defs>
+          <g id="res-traces" stroke="var(--edge)" stroke-width=".9">
+            <path d="M0 70h300M18 46h56l44 24h64l44-24h56M18 94h56l44-24h64l44 24h56" opacity=".55"/>
+            <path d="M59 19h23l54 30h28l54-30h23M59 121h23l54-30h28l54 30h23" opacity=".3"/>
+            <g fill="var(--paper)">
+              <circle cx="18" cy="46" r="2.5"/><circle cx="18" cy="94" r="2.5"/>
+              <circle cx="282" cy="46" r="2.5"/><circle cx="282" cy="94" r="2.5"/>
+            </g>
+          </g>
+          <g id="res-base" transform="matrix(1 .54 -1 .54 0 0)" stroke="#191916">
+            <rect x="-37" y="-37" width="74" height="74" rx="5" fill="#363633"/>
+            <rect x="-39" y="-39" width="78" height="78" rx="6" fill="none" stroke-dasharray="1.8 4.2" stroke-width="5"/>
+          </g>
+          <g id="res-chip">
+            <use href="#res-base" y="13" class="res-level"/>
+            <use href="#res-base" y="6"/>
+            <g transform="matrix(1 .54 -1 .54 0 0)" stroke="#191916">
+              <rect x="-37" y="-37" width="74" height="74" rx="5" fill="#f1f1ed" stroke-width="1.4"/>
+              <rect x="-32" y="-32" width="64" height="64" rx="3" fill="#deded8" stroke="#a5a5a0" stroke-width=".7"/>
+              <circle cx="-33" cy="-33" r="1.2" fill="#191916" stroke="none"/>
+              <rect x="-25" y="-25" width="50" height="50" rx="2.5" fill="#191916"/>
+              <g transform="translate(-2 -2)">
+                <rect x="-25" y="-25" width="50" height="50" rx="2.5" fill="var(--yellow)" stroke-width="1.4"/>
+                <path d="M-21-20h40M-21-19v35" stroke="white" stroke-opacity=".55"/>
+                <path d="M0-25v50" class="res-halves" stroke-width="2.2"/>
+                <path d="M-25 0h50" class="res-quarters" stroke-width="2.2"/>
+              </g>
+            </g>
+          </g>
+        </defs>
+        <use href="#res-traces"/>
+        <path class="res-charge" d="M0 70h300" pathLength="100"/>
+        <path class="res-charge" d="M18 46h56l44 24h64l44 24h56" pathLength="100"/>
+        <path class="res-charge" d="M18 94h56l44-24h64l44-24h56" pathLength="100"/>
+        <use href="#res-chip" class="res-first"/>
+        <use href="#res-chip" class="res-second"/>
+      </svg>
+      <figcaption aria-live="polite" aria-atomic="true"><span>本机 CPU</span><strong>2 分片</strong></figcaption>
+    </figure>
+  </div>
+  <p>本例仅在浏览器内按分片计算。</p>
+</div>

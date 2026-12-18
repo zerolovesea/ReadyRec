@@ -23,10 +23,6 @@
   max-width: 22em;
   text-wrap: balance;
 }
-.rrs-info .rrs-link {
-  margin-top: 17px;
-  color: var(--ink);
-}
 .rrs-categories {
   display: grid;
   grid-template-columns: repeat(3, max-content);
@@ -50,58 +46,12 @@
   background: var(--select);
   font-weight: 560;
 }
-.rrs-selection,
-.rrs-tunnel {
-  display: flex;
-  align-items: center;
-}
-.rrs-selection {
-  gap: 12px;
-  min-height: 32px;
-}
 .rrs-name {
+  display: block;
   font-size: 17px;
   line-height: 1.35;
   letter-spacing: -0.025em;
   font-weight: 570;
-}
-.rrs-tunnel {
-  min-height: 32px;
-  flex: none;
-  color: var(--rrs-subtle);
-  font-size: 12px;
-  gap: 7px;
-}
-.rrs-tunnel:hover,
-.rrs-tunnel[aria-checked="true"] {
-  color: var(--ink);
-}
-.rrs-tunnel span {
-  display: block;
-  width: 28px;
-  height: 16px;
-  padding: 3px;
-  border-radius: 20px;
-  background: var(--line);
-  transition: background 200ms;
-}
-.rrs-tunnel span::before {
-  content: "";
-  display: block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--ink);
-  transition:
-    transform 280ms var(--ease),
-    background 160ms;
-}
-.rrs-tunnel[aria-checked="true"] span {
-  background: var(--yellow);
-}
-.rrs-tunnel[aria-checked="true"] span::before {
-  transform: translateX(12px);
-  background: #171717;
 }
 .rrs-info .rrs-description {
   min-height: 3.5em;
@@ -377,8 +327,7 @@
   .rrs-marks button:is(:hover, :focus-visible) svg {
     transform: none;
   }
-  .rrs-sources :is(button, path, svg, span),
-  .rrs-tunnel span::before {
+  .rrs-sources :is(button, path, svg, span) {
     transition: none;
   }
 }

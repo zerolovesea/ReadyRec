@@ -2,7 +2,7 @@
 
 [官网](https://readyrec.work/) · [查看首页源码](public/index.html) · [ReadyRec 源码](https://github.com/zerolovesea/ReadyRec)
 
-官网是独立的静态站点。页面展示数据连接路径、模型结构、可调整的单机和集群流程和电影推荐流程。电影案例在浏览器里用虚构的观众、影片和评分训练热门与内容模型，计算指标并生成 CSV。六张工作台截图使用独立的电影样本，不含 MovieLens 原始记录。浏览器只保存主题偏好。
+官网是独立的静态站点。工作台的八个场景由 HTML、SVG 和 GSAP 实时渲染。电影案例使用虚构评分在浏览器内训练、评估和推理，包含两路召回、融合和逻辑回归精排。计算资源选项用于构建运行方案，浏览器按分片顺序汇总梯度，不会连接真实数据库、申请集群资源或发布对外服务。页面只保存主题偏好。
 
 ## 构建
 
@@ -14,7 +14,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run pages
 ```
 
-- `npm run build` 从模板生成 `public/index.html`，同步字体、图标和模拟截图，另生成可直接打开的单文件 `design/ReadyRec-v3.html`。
+- `npm run build` 从模板生成 `public/index.html`，同步字体和图标，另生成可直接打开的单文件 `design/ReadyRec-v3.html`。
 - `npm run check` 检查生成结果、交互控件、链接、公开素材摘要和离线封装。单独运行时请先构建。
 - `npm run pages` 依次构建和检查，再按[发布清单](scripts/pages.cjs)重建 `output/pages/`。部署时只上传这个目录中的文件。该目录可随时重新生成，请勿在其中保存源文件。
 
@@ -30,7 +30,7 @@ npm run pages
 
 ## 维护
 
-- 编辑[模板](src/index.html)、[数据源](src/sources.html)、[模型与编排](src/explore.html)、[电影案例](src/example.html)、[推荐计算](public/films.js)、[字标](src/ReadyRec.svg)、[电影插画](src/films.svg)、[样式](public/ui.css)、[点线动画](public/signal.js)和[交互](public/motion.js)。GSAP、ScrollTrigger、字体和图标均随网站提供。
-- [三份操作指南](public/docs/)和[六张截图](src/screens/)由官网独立维护。替换前检查示例、字段和画面，确认没有私人地址、真实记录或凭据。用 `shasum -a 256 public/docs/*.md src/screens/*.png` 核对 SHA-256，再更新[构建脚本](scripts/build.cjs)中的摘要。
+- 编辑[模板](src/index.html)、[动态工作台](src/studio.html)、[数据源](src/sources.html)、[模型与编排](src/explore.html)、[电影案例](src/example.html)、[资源配置](src/resource.html)、[推荐计算](public/films.js)、[字标](src/ReadyRec.svg)、[电影插画](src/films.svg)、[样式](public/ui.css)、[点线动画](public/signal.js)和[交互](public/motion.js)。GSAP、ScrollTrigger、字体和图标均随网站提供。
+- [三份操作指南](public/docs/)由官网独立维护。替换前检查示例、字段和画面，确认没有私人地址、真实记录或凭据。用 `shasum -a 256 public/docs/*.md` 核对 SHA-256，再更新[构建脚本](scripts/build.cjs)中的摘要。
 - 新增静态资源时一并更新发布清单。外部链接需要在[检查脚本](scripts/check.cjs)中登记。页面不依赖外部接口、字体服务或远程图片。
-- 检查正向和反向滚动、键盘切换、调整模型、切换计算方式、减少动态效果和移动布局。切换推荐策略或观众后，核对下载内容和当前片单一致。
+- 检查正向和反向滚动、键盘切换、调整模型、切换计算方式、减少动态效果和移动布局。核对下载文件的 60 行明细与每位观众的片单一致。

@@ -13,9 +13,9 @@ for (const [, id] of index.matchAll(
 )) {
   assert(ids.includes(id), "未知控件 " + id);
 }
-for (const [, name] of index.matchAll(/data-stage="([^"]+)"/g)) {
-  assert(ids.includes(name + "-tab") && ids.includes(name + "-screen"), name);
-}
+assert(
+  !/data-stage=|rrs-tunnel|经\s*SSH/i.test(index + read("public/sources.js")),
+);
 for (const [, id] of index.matchAll(/url\(#([\w-]+)\)/g)) {
   assert(ids.includes(id), "未知 SVG 资源 " + id);
 }
@@ -37,6 +37,8 @@ const scripts = [
   "sources.js",
   "features.js",
   "films.js",
+  "resource.js",
+  "studio.js",
   "example.js",
 ];
 for (const file of scripts)
@@ -52,8 +54,14 @@ assert(
     index.includes('data-compute="cluster"'),
 );
 assert(ids.includes("ft-options") && ids.includes("ft-rank"));
-assert.equal(index.match(/role="tabpanel"/g)?.length, 6);
-assert.equal(index.match(/src="assets\/studio-\d\d.png"/g)?.length, 6);
+const studio = read("src/studio.html");
+assert.equal(studio.match(/role="tabpanel"/g)?.length, 8);
+assert(!/<(?:img|video|iframe)\b|\.(?:gif|webp|png)\b/i.test(studio));
+assert(
+  !/<a\s[^>]*href="#/.test(index.split("<main")[1].split("</main>")[0]),
+  "功能区不应包含页内跳转按钮",
+);
+assert(!index.includes("assets/studio-0"));
 const repository = "https://github.com/zerolovesea/ReadyRec";
 const external = new Set([
   repository,

@@ -81,10 +81,6 @@
 .ft-note {
   min-height: 104px;
 }
-.ft-copy .text-link {
-  margin-top: 10px;
-  color: var(--ink);
-}
 .ft-sketch,
 .ft-scene {
   position: relative;

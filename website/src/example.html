@@ -1,61 +1,159 @@
 <section id="case" class="wrap section" aria-labelledby="case-title">
   <div class="case-guide">
-    <h2 id="case-title">推荐三部没看过的电影</h2>
-    <p>从观众过去的评分里找出偏好，再挑三部新电影。用这组样例就能在浏览器里完成训练和推荐。</p>
+    <h2 id="case-title">搭建电影推荐系统</h2>
+    <p>为 20 位观众各推荐 3 部没看过的电影。</p>
     <ol class="case-steps" aria-label="电影推荐步骤">
-      <li><button type="button" aria-current="step"><span>01</span>关联数据</button></li>
-      <li><button type="button" disabled><span>02</span>定义偏好</button></li>
-      <li><button type="button" disabled><span>03</span>比较模型</button></li>
-      <li><button type="button" disabled><span>04</span>生成片单</button></li>
+      <li><button type="button" aria-current="step">{{database}}<span>数据源</span></button></li>
+      <li><button type="button">{{workflow}}<span>特征<em>工程</em></span></button></li>
+      <li><button type="button">{{waypoints}}<span><em>流程</em>编排</span></button></li>
+      <li><button type="button">{{cpu}}<span><em>计算</em>资源</span></button></li>
+      <li><button type="button" disabled>{{chart-line}}<span>训练<em>评估</em></span></button></li>
+      <li><button type="button" disabled>{{rocket}}<span>部署<em>推理</em></span></button></li>
+      <li><button type="button" disabled>{{activity}}<span><em>结果与</em>监控</span></button></li>
     </ol>
   </div>
   <div class="desk">
     <div class="case-panel" id="case-data">
-      <h3 tabindex="-1">先选一位观众</h3>
-      <p>按观众编号和电影编号，把评分表与观众表、电影表关联起来。</p>
-      <div class="case-viewers" role="group" aria-label="选择观众"></div>
-      <div class="case-tables">{{users-round}}<span id="case-users"></span><i></i>{{database}}<span id="case-ratings"></span><i></i>{{film}}<span id="case-movies"></span></div>
-      <div class="case-actions"><button type="button" class="button primary" id="case-join">关联三张表 {{arrow-right}}</button></div>
+      <h3 tabindex="-1">选择样例数据源</h3>
+      <div class="ft-picker" role="group" aria-label="选择样例来源">
+        <button type="button" data-source="file" aria-pressed="true">{{files}}本地文件</button>
+        <button type="button" data-source="mixed" aria-pressed="false">{{database}}混合来源</button>
+        <button type="button" data-source="hive" aria-pressed="false">{{server}}Hive 数仓</button>
+      </div>
+      <div class="case-tables">
+        <div><svg aria-hidden="true"><use/></svg><div>评分表 <small>主表</small><code></code></div><b></b></div>
+        <div><svg aria-hidden="true"><use/></svg><div>观众表 <small>user_id</small><code></code></div><b></b></div>
+        <div><svg aria-hidden="true"><use/></svg><div>电影表 <small>movie_id</small><code></code></div><b></b></div>
+      </div>
+      <div class="case-field"><span>评分范围</span>
+        <div class="ft-picker" role="group" aria-label="评分范围">
+          <button type="button" data-days="5" aria-pressed="false">近 5 天</button>
+          <button type="button" data-days="7" aria-pressed="true">近 7 天</button>
+        </div>
+      </div>
+      <div class="case-actions"><button type="button" class="button primary" data-go="1">关联三张表 {{arrow-right}}</button></div>
     </div>
     <div class="case-panel" id="case-features" hidden>
-      <h3 tabindex="-1">打几星算喜欢？</h3>
+      <h3 tabindex="-1">定义喜欢的标准</h3>
       <p id="case-history"></p>
-      <div class="case-rail" id="case-films"></div>
-      <div class="ft-picker" role="group" aria-label="喜欢的评分条件">
-        <button type="button" data-stars="4" aria-pressed="true">4 星及以上</button>
-        <button type="button" data-stars="5" aria-pressed="false">仅 5 星</button>
+      <div class="case-rail" id="case-films" aria-label="训练集评分分布"></div>
+      <div class="case-field"><span>正样本</span>
+        <div class="ft-picker" role="group" aria-label="喜欢的评分条件">
+          <button type="button" data-stars="4" aria-pressed="true">4 星及以上</button>
+          <button type="button" data-stars="5" aria-pressed="false">仅 5 星</button>
+        </div>
       </div>
       <p id="case-labels" role="status"></p>
       <div class="case-actions">
-        <button type="button" class="text-link" data-back="0">{{arrow-left}} 换位观众</button>
-        <button type="button" class="button primary" id="case-train">训练并比较两个模型 {{arrow-right}}</button>
+        <button type="button" class="text-link" data-go="0">{{arrow-left}} 数据源</button>
+        <button type="button" class="button primary" data-go="2">编排流程 {{arrow-right}}</button>
+      </div>
+    </div>
+    <div class="case-panel" id="case-pipeline" hidden>
+      <h3 tabindex="-1">编排召回与排序</h3>
+      <div class="ft-picker" role="group" aria-label="召回策略">
+        <button type="button" data-branch="popular" aria-pressed="false">热门</button>
+        <button type="button" data-branch="content" aria-pressed="false">内容</button>
+        <button type="button" data-branch="hybrid" aria-pressed="true">双路融合</button>
+      </div>
+      <div id="case-path" role="img">
+        <svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100"></svg>
+        <span>{{flame}}热门</span><span>{{film}}内容</span><span>{{merge}}去重</span><span>{{layers}}LR 精排</span><span>Top 3</span>
+      </div>
+      <div class="case-field" id="case-sort">
+        <span>精排</span>
+        <div class="ft-picker" role="group" aria-label="精排方式">
+          <button type="button" data-rank="no" aria-pressed="false">跳过</button>
+          <button type="button" data-rank="yes" aria-pressed="true">逻辑回归</button>
+        </div>
+      </div>
+      <div class="case-field" id="case-epochs">
+        <span>训练轮数</span>
+        <div class="ft-picker" role="group" aria-label="训练轮数">
+          <button type="button" data-rounds="10" aria-pressed="false">10</button>
+          <button type="button" data-rounds="20" aria-pressed="true">20</button>
+          <button type="button" data-rounds="40" aria-pressed="false">40</button>
+        </div>
+      </div>
+      <p id="case-strategy"></p>
+      <div class="case-actions">
+        <button type="button" class="text-link" data-go="1">{{arrow-left}} 特征</button>
+        <button type="button" class="button primary" data-go="3">配置资源 {{arrow-right}}</button>
+      </div>
+    </div>
+    <div class="case-panel" id="compute" hidden>
+      <h3 tabindex="-1">配置计算资源 <small id="case-plan"></small></h3>
+      {{resource}}
+      <div id="case-reconcile" hidden><span>集群训练需要 Hive 数据。</span><button class="text-link" type="button">改用 Hive 样例</button></div>
+      <div class="case-actions">
+        <button type="button" class="text-link" data-go="2">{{arrow-left}} 编排</button>
+        <button type="button" class="button primary" id="case-train">开始训练 {{arrow-right}}</button>
       </div>
     </div>
     <div class="case-panel" id="case-experiments" hidden>
-      <h3 tabindex="-1">选一个模型生成片单</h3>
-      <p id="case-test"></p>
-      <div class="case-algos" role="group" aria-label="选择推荐模型">
-        <button type="button" data-model="popular" aria-pressed="false">
-          <strong>热门召回</strong><span>大家喜欢的电影优先</span>
-          <b></b><i></i><small></small>
-        </button>
-        <button type="button" data-model="content" aria-pressed="true">
-          <strong>内容召回</strong><span>喜欢过的类型优先</span>
-          <b></b><i></i><small></small>
-        </button>
+      <h3 tabindex="-1">训练评估 <small id="case-version"></small></h3>
+      <p id="case-execution"></p>
+      <figure class="case-loss">
+        <figcaption><span>LR 训练损失</span><b></b></figcaption>
+        <svg role="img" viewBox="0 0 500 70" preserveAspectRatio="none">
+          <path id="case-fill"/><path id="case-curve" pathLength="1"/>
+        </svg>
+      </figure>
+      <div class="case-metrics">
+        <div><span>选择模型</span><span>命中率@3</span><span>NDCG@3</span></div>
+        <div id="case-scores" role="group" aria-label="选择待审批的模型"></div>
       </div>
-      <p class="case-hint">命中率看前三部里有没有那部电影。命中时排得越靠前，NDCG 越高。</p>
       <div class="case-actions">
-        <button type="button" class="text-link" data-back="1">{{arrow-left}} 改偏好</button>
-        <button type="button" class="button primary" id="case-infer"><span></span>{{arrow-right}}</button>
+        <button type="button" class="text-link" data-go="3">{{arrow-left}} 资源</button>
+        <button type="button" class="button primary" id="case-approve">批准此版本 {{arrow-right}}</button>
+      </div>
+    </div>
+    <div class="case-panel" id="case-release" hidden>
+      <h3 tabindex="-1">部署与推理</h3>
+      <div class="case-package">
+        {{package-check}}<div><strong id="case-package"></strong><p id="case-package-data"></p></div>
+        <span>已批准</span>
+      </div>
+      <div class="case-field" id="case-channel">
+        <span>交付方式</span>
+        <div class="ft-picker" role="group" aria-label="交付方式">
+          <button type="button" data-channel="file" aria-pressed="true">离线文件</button>
+          <button type="button" data-channel="query" aria-pressed="false">在线查询</button>
+        </div>
+      </div>
+      <div class="case-field">推理范围 <b>全部 20 位观众</b></div>
+      <div class="case-field">每人返回 <b>3 部未看电影</b></div>
+      <p id="case-target"></p>
+      <div class="case-actions">
+        <button type="button" class="text-link" data-go="4">{{arrow-left}} 指标</button>
+        <button type="button" class="button primary" id="case-publish"><span>发布并生成片单</span>{{arrow-right}}</button>
       </div>
     </div>
     <div class="case-panel" id="case-results" hidden>
-      <h3 tabindex="-1"></h3>
-      <div class="ft-picker" id="case-audience" role="group" aria-label="为其他观众生成片单"></div>
-      <ol id="case-list" aria-live="polite"></ol>
+      <h3 tabindex="-1">结果与监控 <small id="case-outcome"></small></h3>
+      <div id="case-kpis"></div>
+      <div class="ft-picker" role="group" aria-label="查看交付与监控">
+        <button type="button" data-result="list" aria-pressed="true">推荐结果</button>
+        <button type="button" data-result="report" aria-pressed="false">指标监控</button>
+      </div>
+      <div id="case-catalog">
+        <div id="case-audience">
+          <button type="button" class="icon" aria-label="上一位观众">{{chevron-left}}</button>
+          <strong></strong>
+          <button type="button" class="icon" aria-label="下一位观众">{{chevron-right}}</button>
+          <small></small>
+        </div>
+        <ol id="case-list" aria-live="polite"></ol>
+      </div>
+      <div id="case-report" hidden>
+        <div class="case-field">命中率@3 <b></b></div>
+        <div class="case-field">NDCG@3 <b></b></div>
+        <div class="case-field">空片单 <b></b></div>
+        <div class="case-field">影片覆盖 <b></b></div>
+        <div id="case-genres"></div>
+      </div>
       <div class="case-actions">
-        <button type="button" class="text-link" data-back="2">{{arrow-left}} 换个模型</button>
+        <button type="button" class="text-link" data-go="0">{{arrow-left}} 调整方案</button>
         <a class="button primary" id="case-export" download>{{download}} 导出 CSV</a>
       </div>
     </div>

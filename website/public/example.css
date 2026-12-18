@@ -1,16 +1,15 @@
 #case {
   max-width: 1150px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.58fr);
-  gap: 7%;
+  grid-template-columns: minmax(260px, 0.93fr) minmax(0, 2fr);
+  gap: 6%;
   align-items: center;
   border: 0;
-  scroll-margin-top: clamp(-74px, -6vw, -38px);
+  scroll-margin-top: clamp(-78px, -6vw, -38px);
 }
 .case-guide p {
-  margin-top: 16px;
-  max-width: 24em;
-  line-height: 1.8;
+  margin-top: 12px;
+  font-size: 14px;
 }
 .case-steps,
 #case-list {
@@ -19,80 +18,99 @@
   padding: 0;
 }
 .case-steps {
-  margin-top: 24px;
+  display: grid;
+  gap: 2px;
+  margin-top: 23px;
+  max-width: 265px;
 }
 .case-steps button {
+  width: 100%;
+  position: relative;
   display: flex;
   align-items: center;
-  position: relative;
-  gap: 14px;
+  gap: 13px;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 11px 15px;
   color: var(--muted);
-  font-size: 16px;
-  height: 52px;
-  transition: color 0.22s;
+  border-radius: 11px;
 }
-.case-steps button:disabled {
-  cursor: default;
+.case-steps em {
+  font-style: normal;
 }
-.case-steps button:not(:disabled):hover,
-.case-steps [aria-current] {
+.case-steps svg {
+  transition: transform 0.26s var(--ease);
+  width: 18px;
+  height: 18px;
+}
+.case-steps button:hover svg {
+  transform: translateY(-2px) rotate(-7deg);
+}
+.case-steps button:not(:disabled):hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+.case-steps button[aria-current],
+.case-steps button[aria-current]:hover {
+  background: var(--select);
   color: var(--ink);
   font-weight: 560;
 }
-.case-steps span {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--wash);
-  font: 12px var(--mono);
-  transition:
-    background 0.3s,
-    transform 0.3s var(--ease);
+.case-steps button:disabled {
+  cursor: default;
+  color: color-mix(in srgb, var(--muted) 76%, var(--paper));
 }
-.case-steps [aria-current] span {
-  background: var(--yellow);
-  color: #19160e;
-  transform: scale(1.08);
-}
-.case-steps button:not([aria-current]):not(:disabled) span {
-  background: var(--select);
-  color: var(--action);
-}
-.case-steps button:not(:disabled):hover span {
-  transform: scale(1.1);
-}
-.case-steps li:not(:last-child) button::after {
+.case-steps button::after {
   content: "";
-  position: absolute;
-  bottom: -7px;
-  left: 16px;
-  height: 14px;
-  border-left: 1px dotted var(--edge);
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+.case-steps .case-done::after {
+  background: var(--good);
+}
+.case-steps [aria-current]::after {
+  background: var(--yellow);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--yellow) 17%, transparent);
 }
 .desk {
   border-radius: 22px;
   background: var(--wash);
-  padding: clamp(20px, 3.4vw, 42px);
+  padding: clamp(20px, 3.1vw, 38px);
   font-size: 14px;
+  min-width: 0;
 }
 .case-panel {
-  min-height: 365px;
+  min-height: 394px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 17px;
   animation: enter 0.32s var(--ease);
 }
 .case-panel h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
   font-size: 21px;
   font-weight: 560;
   line-height: 1.5;
   outline: 0;
 }
 .case-panel p {
-  line-height: 1.75;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.case-panel h3 small,
+#case-audience small,
+#case-list small {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--muted);
 }
 .case-actions {
   margin-top: auto;
@@ -101,7 +119,7 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding-top: 12px;
+  padding-top: 10px;
 }
 .case-actions .primary {
   margin-left: auto;
@@ -116,121 +134,19 @@
 .case-actions .text-link:hover svg {
   transform: translateX(-3px);
 }
-.case-viewers,
-.case-algos {
-  display: grid;
-  width: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 4px 0;
-}
-.case-viewers button,
-.case-algos button {
-  display: flex;
-  flex-direction: column;
-  padding: 7px 7px 13px;
-  align-items: center;
-  background: var(--paper);
-  border-radius: 14px;
-  box-shadow:
-    0 2px 7px #00000006,
-    inset 0 0 0 1px var(--line);
-  font-size: 16px;
-  font-weight: 550;
-  transition:
-    transform 0.24s var(--ease),
-    box-shadow 0.24s,
-    background 0.24s;
-}
-.case-viewers button:hover,
-.case-algos button:hover {
-  transform: translateY(-3px);
-  box-shadow:
-    0 6px 16px #0000000d,
-    inset 0 0 0 1px var(--edge);
-}
-.case-viewers [aria-pressed="true"],
-.case-algos [aria-pressed="true"] {
-  background: var(--select);
-  box-shadow: inset 0 0 0 1.5px var(--yellow);
-}
-.case-viewers svg {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3/2;
-  display: block;
-  margin-bottom: 9px;
-  border-radius: 9px;
-  transition: transform 0.3s var(--ease);
-}
-.case-viewers button:hover svg {
-  transform: rotate(-1deg) scale(1.02);
-}
-.case-viewers small,
-.case-algos span,
-.case-algos small,
-#case-list small {
-  font-size: 13px;
-  color: var(--muted);
-  font-weight: 400;
-}
-.case-viewers button[aria-pressed="true"] small,
-.case-algos button[aria-pressed="true"] :is(span, small) {
-  color: var(--action);
-}
-.case-tables {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.case-tables i {
-  width: 6%;
-  border-top: 1px dotted var(--edge);
-}
-.case-tables svg {
-  width: 15px;
-  height: 15px;
-}
-.case-rail {
-  display: grid;
-  width: 100%;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-  margin-block: 6px;
-}
-.case-rail b,
-.case-rail small {
-  font-size: 13px;
-  font-weight: 450;
-}
-.case-rail i {
-  display: block;
-  width: 60%;
-  height: calc(var(--stars) * 11px);
-  border-radius: 5px;
-  background: var(--line);
-  margin: 5px auto;
-  animation: case-bar 0.38s var(--ease);
-  transform-origin: bottom;
-}
-.case-rail > div {
-  align-self: end;
-}
-.case-match {
-  color: var(--ink);
-}
-.case-match i {
-  background: var(--yellow);
+.case-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
 }
 .case-panel .ft-picker {
   background: var(--paper);
+  box-shadow: 0 1px 2px #00000005;
+}
+.case-panel .ft-picker button {
+  padding: 5px 13px;
+  min-height: 33px;
+  font-size: 13px;
 }
 .case-panel .ft-picker button[aria-pressed="true"] {
   background: var(--ink);
@@ -239,65 +155,323 @@
 .case-panel .ft-picker button[aria-pressed="false"]:hover {
   background: var(--soft);
 }
-.case-algos {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.case-algos button {
-  padding: 18px;
-  align-items: flex-start;
-  text-align: start;
-  gap: 5px;
-}
-.case-algos b {
-  margin-top: 12px;
-  font-size: 15px;
-  font-weight: 550;
-}
-.case-algos small {
-  font: 12px var(--mono);
-  white-space: pre;
-}
-.case-algos i {
+.case-field,
+#case-audience,
+#case-reconcile {
+  display: flex;
   width: 100%;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--line);
-  overflow: hidden;
-  margin-bottom: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
-.case-algos i::before {
-  content: "";
+.case-field b {
+  font-weight: 540;
+}
+.case-tables {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.case-tables > div,
+.case-package {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 10px 18px;
+  min-width: 0;
+}
+.case-tables svg,
+.case-package svg {
+  width: 25px;
+  height: 25px;
+}
+.case-tables small {
+  font-size: 11px;
+  color: var(--action);
+  background: var(--select);
+  border-radius: 5px;
+  padding: 2px 5px;
+  margin-left: 6px;
+}
+.case-tables code {
   display: block;
-  height: 100%;
-  width: calc(100% * var(--value));
-  background: var(--ink);
-  animation: case-score 0.54s var(--ease);
-  transform-origin: left;
+  color: var(--muted);
+  font-size: 12px;
 }
-@keyframes case-score {
-  from {
-    transform: scaleX(0);
-  }
+.case-tables b {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.case-rail {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: 100%;
+  gap: 10px;
+  min-height: 148px;
+  align-items: end;
+  text-align: center;
+  font-size: 13px;
+  background: var(--paper);
+  border-radius: 13px;
+  padding: 15px;
+}
+.case-rail i {
+  display: block;
+  width: 57%;
+  margin: 5px auto;
+  background: var(--line);
+  border-radius: 5px;
+  transform-origin: bottom;
+  animation: case-bar 0.36s var(--ease);
+}
+.case-rail b {
+  font: 13px var(--mono);
+}
+.case-rail small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.case-rail .case-match i {
+  background: var(--yellow);
+}
+.case-rail .case-match small {
+  color: var(--ink);
 }
 @keyframes case-bar {
   from {
-    transform: scaleY(0.2);
+    transform: scaleY(0.08);
   }
 }
-.case-hint {
+#case-path {
+  position: relative;
+  width: 100%;
+  height: 130px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle, var(--line) 0.8px, transparent 0.9px) center / 14px
+      14px,
+    var(--paper);
+}
+#case-path > svg {
+  width: 100%;
+  height: 100%;
+}
+#case-path > svg > path {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+#case-path > svg > path:nth-child(even) {
+  stroke: var(--yellow);
+  stroke-width: 2.5;
+  stroke-dasharray: 17 83;
+  stroke-linecap: round;
+  animation: case-track 2s linear infinite;
+}
+@keyframes case-track {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+#case-path span {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-width: 18%;
+  padding: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+  background: var(--paper);
+  box-shadow:
+    0 2px 12px #00000009,
+    inset 0 0 0 1px var(--line);
+  border-radius: 10px;
+  transition:
+    left 0.38s var(--ease),
+    top 0.38s var(--ease);
+}
+#case-path span:last-child {
+  background: var(--select);
+  box-shadow: none;
+  color: var(--action);
+  font-weight: 560;
+}
+#case-reconcile {
+  font-size: 13px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#case-reconcile button {
+  color: var(--action);
+  font-size: 13px;
+  background: var(--select);
+  padding: 0 11px;
+}
+.case-loss {
+  width: 100%;
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 15px 18px;
+  margin: 0;
+}
+.case-loss figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+.case-loss b {
+  font-weight: 500;
+}
+.case-loss svg {
+  display: block;
+  width: 100%;
+  height: 74px;
+  overflow: visible;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--line) 0 1px,
+    transparent 1px 24px
+  );
+}
+#case-fill {
+  fill: var(--yellow);
+  opacity: 0.17;
+}
+#case-curve {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  fill: none;
+  animation: trace-loss 0.8s var(--ease) backwards;
+}
+@keyframes trace-loss {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.case-metrics {
+  width: 100%;
   font-size: 13px;
 }
-#case-list {
-  width: 100%;
+.case-metrics > div:first-child,
+#case-scores > button {
   display: grid;
-  gap: 11px;
+  grid-template-columns: minmax(0, 1.5fr) 1fr 1fr;
+  text-align: right;
+  border-radius: 7px;
+  padding: 7px 12px;
+  gap: 6px;
+}
+.case-metrics > div:first-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+.case-metrics span:first-child {
+  text-align: left;
+}
+#case-scores button {
+  width: 100%;
+}
+#case-scores button span:first-child {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#case-scores button span:first-child::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  transition:
+    box-shadow 0.2s,
+    background 0.2s;
+}
+#case-scores button:hover {
+  background: var(--soft);
+}
+#case-scores button[aria-pressed="true"] span:first-child::before {
+  background: #191919;
+  box-shadow: inset 0 0 0 3px var(--yellow);
+}
+#case-scores button[aria-pressed="true"] {
+  background: var(--select);
+  font-weight: 540;
+}
+.case-package {
+  width: 100%;
+  padding-block: 18px;
+}
+.case-package > span {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--good);
+}
+#case-release .case-field {
+  min-height: 38px;
+}
+#case-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+#case-kpis div {
+  background: var(--paper);
+  border-radius: 10px;
+  padding: 10px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#case-kpis b {
+  display: block;
+  color: var(--ink);
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  font-weight: 540;
+}
+#case-audience {
+  justify-content: flex-start;
+  gap: 10px;
+}
+#case-audience small {
+  margin-left: auto;
+}
+#case-audience strong {
+  font-size: 14px;
+  font-weight: 540;
+  min-width: 86px;
+  text-align: center;
+}
+#case-catalog,
+#case-report {
+  width: 100%;
+  min-height: 212px;
+  animation: enter 0.28s var(--ease);
+}
+#case-list {
+  display: grid;
+  gap: 9px;
+  margin-top: 10px;
 }
 #case-list li {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 13px;
   font-weight: 520;
-  font-size: 16px;
+  font-size: 15px;
   animation: enter 0.38s var(--ease) backwards;
 }
 #case-list li:nth-child(2) {
@@ -311,93 +485,85 @@
   font: 13px var(--mono);
 }
 #case-list li svg {
-  width: 94px;
+  width: 74px;
   height: auto;
   aspect-ratio: 3/2;
-  border-radius: 7px;
+  border-radius: 6px;
 }
 #case-list small {
   display: block;
   margin-top: 2px;
 }
-@media (max-width: 1000px) {
-  #case {
-    gap: 4%;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
-  }
+#case-report {
+  display: grid;
+  gap: 10px;
+}
+#case-genres {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  font-size: 12px;
+}
+#case-genres span::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 4px;
+  margin-top: 6px;
+  background: linear-gradient(
+    to right,
+    var(--yellow) var(--freq),
+    var(--line) var(--freq)
+  );
 }
 @media (max-width: 900px) {
   #case {
     grid-template-columns: minmax(0, 1fr);
     gap: 17px;
-    max-width: 640px;
+    max-width: 700px;
   }
   .case-guide p {
-    max-width: none;
     margin-top: 10px;
     font-size: 14px;
   }
   .case-steps {
     display: flex;
     justify-content: space-between;
-    margin: 17px 0 0;
+    max-width: none;
+    margin-top: 16px;
   }
   .case-steps button {
-    font-size: 14px;
+    font-size: 13px;
     gap: 7px;
     height: auto;
+    padding: 8px 7px;
+    flex-direction: column;
   }
-  .case-steps li:not(:last-child) button::after {
+  .case-steps button::after {
     display: none;
   }
-  .case-steps span {
-    width: 24px;
-    height: 24px;
-    font-size: 11px;
+  .case-steps em {
+    display: none;
   }
 }
-@media (max-width: 580px) {
+@media (max-width: 620px) {
   .desk {
     padding: 18px 15px;
     font-size: 13px;
     border-radius: 16px;
   }
   .case-panel {
-    min-height: 320px;
-    gap: 12px;
+    min-height: 355px;
+    gap: 13px;
   }
   .case-panel h3 {
-    font-size: 18px;
+    font-size: 17px;
   }
   .case-steps button {
-    font-size: 13px;
-    flex-direction: column;
-    gap: 5px;
-    min-width: 55px;
-  }
-  .case-viewers,
-  .case-algos {
-    gap: 7px;
-  }
-  .case-viewers button {
-    font-size: 14px;
-    padding: 5px 5px 9px;
-    border-radius: 10px;
-  }
-  .case-viewers small {
-    font-size: 11px;
-    line-height: 1.45;
-    text-wrap: balance;
-  }
-  .case-viewers svg {
-    border-radius: 6px;
-  }
-  .case-tables {
     font-size: 12px;
-    gap: 4px;
-  }
-  .case-tables i {
-    width: 4%;
+    gap: 5px;
+    padding: 7px;
   }
   .case-actions {
     gap: 6px;
@@ -411,37 +577,98 @@
   .case-actions .button {
     padding: 0 11px;
   }
-  .case-algos button {
-    padding: 10px;
-    font-size: 14px;
+  .case-tables > div,
+  .case-package {
+    padding: 10px 12px;
+    gap: 10px;
   }
-  .case-algos small,
-  .case-algos span {
-    font-size: 11px;
+  .case-package strong {
+    font-size: 13px;
+  }
+  .case-rail {
+    padding: 12px;
+    gap: 5px;
+  }
+  .case-rail i {
+    width: 75%;
+  }
+  .case-panel .ft-picker button {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .case-panel > .ft-picker {
+    width: 100%;
+  }
+  .case-panel > .ft-picker svg,
+  #case-path span svg {
+    display: none;
+  }
+  #case-path span {
+    font-size: 12px;
+    padding: 8px 5px;
+    border-radius: 6px;
+  }
+  .case-metrics > div:first-child,
+  #case-scores > button {
+    padding: 6px 5px;
+    font-size: 12px;
+  }
+  #case-kpis div {
+    padding: 8px 10px;
+  }
+  #case-kpis b {
+    font-size: 18px;
   }
   #case-list li {
-    gap: 10px;
+    gap: 9px;
     font-size: 14px;
   }
   #case-list li svg {
-    width: 72px;
+    width: 62px;
   }
   #case-list li small {
     font-size: 12px;
   }
-  .case-panel .ft-picker {
-    width: 100%;
+  #case-audience {
+    gap: 4px;
+  }
+  #case-report {
+    min-height: 205px;
+  }
+  #case-genres {
+    gap: 4px;
+    font-size: 11px;
   }
 }
 @media (max-width: 370px) {
-  .case-tables svg,
-  .case-actions .text-link svg {
-    display: none;
+  .case-steps button {
+    padding: 6px 4px;
+    font-size: 11px;
   }
   .case-panel .ft-picker button {
-    padding: 6px 8px;
+    padding-inline: 6px;
   }
-  .case-algos button {
-    padding: 10px 7px;
+  .case-tables small,
+  .case-package svg {
+    display: none;
+  }
+  #case-path span {
+    font-size: 11px;
+  }
+  .case-loss {
+    padding: 12px 8px;
+  }
+  .case-loss figcaption {
+    font-size: 12px;
+  }
+  .case-panel h3 small {
+    font-size: 11px;
+  }
+  #case-scores button span:first-child {
+    font-size: 11px;
+    gap: 5px;
+  }
+  #case-list li span {
+    display: none;
   }
 }

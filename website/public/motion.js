@@ -42,19 +42,19 @@
   let sequence;
   // Move the scroll position as well as the tab. The next scroll continues
   // from the chapter selected with a pointer or keyboard.
-  function scrollToChapter(tab, behavior) {
+  function scrollToChapter(tab) {
     const index = stages.indexOf(tab);
     if (index < 0 || !sequence) return;
     window.scrollTo({
       top:
         sequence.start +
         ((sequence.end - sequence.start) * index) / (stages.length - 1),
-      behavior,
+      behavior: "instant",
     });
   }
   function activate(tab, focus = false) {
     select(tab, focus);
-    scrollToChapter(tab, "instant");
+    scrollToChapter(tab);
   }
   for (const list of all("[role=tablist]")) {
     const tabs = all("[role=tab]", list);
@@ -79,21 +79,6 @@
   }
 
   const screen = one(".screen");
-  for (const link of all("[data-stage]")) {
-    link.addEventListener("click", (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-        return;
-      const tab = byId(link.dataset.stage + "-tab");
-      if (!sequence) {
-        select(tab);
-        return;
-      }
-      event.preventDefault();
-      tab.focus({ preventScroll: true });
-      scrollToChapter(tab, "smooth");
-    });
-  }
-
   const licenseToggle = byId("license-toggle");
   licenseToggle.addEventListener("click", () => {
     const list = byId("licenses");

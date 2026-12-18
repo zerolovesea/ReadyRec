@@ -44,54 +44,123 @@
     evenings.map(([n, rating], day) => ({
       userId, movieId: movieId(n), rating, time: Date.UTC(2025, 0, day + 1, 12) / 1000,
     })),
-  );
+  ).sort((a, b) => a.time - b.time);
 
-  function train(threshold) {
+  // Full-batch logistic regression. All shards use the same weights during an
+  // epoch. Only after summing their gradients do we take one update step.
+  function fitRanker(samples, epochs, shards) {
+    const parts = Array.from({ length: shards }, () => []);
+    samples.forEach((sample, i) => parts[i % shards].push(sample));
+    const weights = [0, 0, 0];
+    const loss = [];
+    const logit = (x) => weights[0] + weights[1] * x[1] + weights[2] * x[2];
+    const probability = (x) => 1 / (1 + Math.exp(-logit(x)));
+    for (let epoch = 0; epoch < epochs; epoch++) {
+      const gradients = parts.map((part) => {
+        const gradient = [0, 0, 0];
+        for (const { x, y } of part) {
+          const residual = probability(x) - y;
+          for (let j = 0; j < x.length; j++) gradient[j] += residual * x[j];
+        }
+        return gradient;
+      });
+      for (let j = 0; j < weights.length; j++) {
+        const sum = gradients.reduce((total, gradient) => total + gradient[j], 0);
+        weights[j] -= 0.5 * sum / samples.length;
+      }
+      const total = samples.reduce((sum, { x, y }) =>
+        sum + Math.log1p(Math.exp(y ? -logit(x) : logit(x))), 0);
+      loss.push(total / samples.length);
+    }
+    return { loss, probability };
+  }
+
+  const models = ["popular", "content", "hybrid", "rank"];
+  const poolSize = 10;
+
+  function train(threshold, { epochs = 20, ratings: rows = ratings, shards = 1 } = {}) {
     threshold = Number(threshold);
+    epochs = Number(epochs);
+    shards = Number(shards);
     if (![4, 5].includes(threshold)) throw new RangeError("请选择 4 星或 5 星");
+    if (![10, 20, 40].includes(epochs) || ![1, 2, 4].includes(shards))
+      throw new RangeError("请核对训练轮数和分片数");
+
     const catalog = new Map(movies.map((movie) => [movie.id, movie]));
     const users = new Map(viewers.map(({ id }) => [id, {
-      events: [], seen: new Set(), likes: new Map(),
+      seen: new Set(), likes: new Map(), test: null,
     }]));
-    for (const row of ratings) {
+    const fans = new Map(movies.map(({ id }) => [id, new Set()]));
+    const features = (user, movie) => [
+      1, user.likes.get(movie.genre) || 0, fans.get(movie.id).size,
+    ];
+    const nights = new Map();
+    for (const row of rows) {
       const user = users.get(row.userId);
       const movie = catalog.get(row.movieId);
       if (!user || !movie) throw new Error("评分无法关联到观众或电影");
-      user.events.push({ ...row, genre: movie.genre });
+      if (!nights.has(row.time)) nights.set(row.time, []);
+      nights.get(row.time).push({ user, movie, y: Number(row.rating >= threshold) });
     }
+    const times = [...nights.keys()].sort((a, b) => a - b);
+    const last = nights.get(times.pop());
+    if (!times.length || last.length !== users.size ||
+        last.some(({ y }) => !y) || new Set(last.map(({ user }) => user)).size !== users.size)
+      throw new Error("每位观众最后一晚须留出一条喜欢的电影评分");
+    for (const { user, movie } of last) user.test = movie.id;
 
-    const fans = new Map(movies.map(({ id }) => [id, new Set()]));
-    let trainCount = 0;
+    // Build every feature vector before observing ANY rating from that night,
+    // including other viewers' ratings. First-night examples train only the bias.
+    const samples = [];
     let positiveCount = 0;
-    for (const user of users.values()) {
-      user.events.sort((a, b) => b.time - a.time);
-      user.test = user.events.find((row) => row.rating >= threshold);
-      if (!user.test) throw new Error("此观众没有可留出的正样本");
-      for (const event of user.events) {
-        if (event.time >= user.test.time) continue;
-        trainCount++;
-        user.seen.add(event.movieId);
-        if (event.rating < threshold) continue;
+    for (const time of times) {
+      const night = nights.get(time);
+      for (const { user, movie, y } of night)
+        samples.push({ x: features(user, movie), y });
+      for (const { user, movie, y } of night) {
+        user.seen.add(movie.id);
+        if (!y) continue;
         positiveCount++;
-        fans.get(event.movieId).add(event.userId);
-        user.likes.set(event.genre, (user.likes.get(event.genre) || 0) + 1);
+        fans.get(movie.id).add(user);
+        user.likes.set(movie.genre, (user.likes.get(movie.genre) || 0) + 1);
       }
     }
+    const ranker = fitRanker(samples, epochs, shards);
 
     function topThree(user, model, exclude) {
-      const affinity = (m) => model === "content" ? user.likes.get(m.genre) || 0 : 0;
-      const popularity = (m) => fans.get(m.id).size;
-      return movies
-        .filter((movie) => !exclude.has(movie.id))
-        .sort((a, b) => affinity(b) - affinity(a) || popularity(b) - popularity(a) ||
-          a.id.localeCompare(b.id))
-        .slice(0, 3)
-        .map((movie) => ({
-          ...movie,
-          reason: affinity(movie)
-            ? "喜欢过 " + affinity(movie) + " 部" + movie.genre + "片"
-            : popularity(movie) + " 位观众喜欢",
-        }));
+      const candidates = movies.filter((m) => !exclude.has(m.id)).map((movie) => {
+        const x = features(user, movie);
+        return { movie, x, affinity: x[1], fans: x[2], fusion: 0, ranks: [] };
+      });
+      const byId = (a, b) => a.movie.id.localeCompare(b.movie.id);
+      const byFans = (a, b) => b.fans - a.fans || byId(a, b);
+      const popular = [...candidates].sort(byFans).slice(0, poolSize);
+      const content = [...candidates].sort((a, b) => b.affinity - a.affinity || byFans(a, b))
+        .slice(0, poolSize);
+      let order = model === "popular" ? popular : content;
+      if (model === "hybrid" || model === "rank") {
+        // The two lists point at the same catalog entries, so an overlap
+        // contributes two reciprocal ranks to exactly one candidate.
+        for (const [label, list] of [["热门", popular], ["内容", content]]) {
+          list.forEach((item, i) => {
+            item.fusion += 1 / (60 + i + 1);
+            item.ranks.push(label + "第 " + (i + 1));
+          });
+        }
+        order = candidates.filter((item) => item.fusion > 0)
+          .sort((a, b) => b.fusion - a.fusion || byId(a, b)).slice(0, poolSize);
+        if (model === "rank") {
+          for (const item of order) item.score = ranker.probability(item.x);
+          order.sort((a, b) => b.score - a.score);
+        }
+      }
+      return order.slice(0, 3).map(({ movie, fans, affinity, ranks, score }) => {
+        let reason = fans + " 位观众喜欢";
+        if (model === "content" && affinity) reason = "喜欢过 " + affinity + " 部" + movie.genre + "片";
+        if (model === "hybrid") reason = ranks.join(" · ");
+        if (model === "rank") reason = "预测喜欢概率 " + (score * 100).toFixed(1) + "%";
+        return { ...movie, reason };
+      });
     }
 
     function evaluate(model) {
@@ -99,7 +168,7 @@
       let gain = 0;
       for (const user of users.values()) {
         const index = topThree(user, model, user.seen)
-          .findIndex((movie) => movie.id === user.test.movieId);
+          .findIndex((movie) => movie.id === user.test);
         if (index < 0) continue;
         hits++;
         gain += 1 / Math.log2(index + 2);
@@ -108,14 +177,18 @@
     }
 
     return {
-      trainCount, testCount: users.size, positiveCount,
-      metrics: { popular: evaluate("popular"), content: evaluate("content") },
+      trainCount: samples.length, testCount: users.size, positiveCount, loss: ranker.loss,
+      metrics: Object.fromEntries(models.map((model) => [model, evaluate(model)])),
       recommend(userId, model) {
         const user = users.get(userId);
-        if (!user || !["popular", "content"].includes(model))
+        if (!user || !models.includes(model))
           throw new RangeError("请选择有效的观众和模型");
-        // Delivery is later than evaluation. The test film has now been watched too.
-        return topThree(user, model, new Set(user.events.map((row) => row.movieId)));
+        // Only delivery excludes the holdout and films watched before the
+        // selected window. Neither is used to fit the models or to score hits.
+        const watched = new Set(user.seen).add(user.test);
+        for (const row of ratings)
+          if (row.userId === userId && row.time < times[0]) watched.add(row.movieId);
+        return topThree(user, model, watched);
       },
     };
   }

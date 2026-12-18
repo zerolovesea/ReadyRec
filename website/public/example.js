@@ -1,15 +1,55 @@
 (() => {
   "use strict";
   const { viewers, movies, ratings, train } = window.ReadyRecFilms;
+  const resources = window.ReadyRecResources;
   const area = document.getElementById("case");
   const one = (selector) => area.querySelector(selector);
   const all = (selector) => [...area.querySelectorAll(selector)];
   const panels = all(".case-panel");
   const steps = all(".case-steps button");
-  const models = all("[data-model]");
-  const choices = viewers.slice(0, 3);
-  const catalog = new Map(movies.map((movie) => [movie.id, movie]));
-  const press = (button, on) => button.setAttribute("aria-pressed", String(on));
+  const names = {
+    popular: "热门召回",
+    content: "内容召回",
+    hybrid: "双路融合",
+    rank: "双路融合 + LR",
+  };
+  const sources = {
+    file: [
+      ["csv", "ratings.csv"],
+      ["csv", "users.csv"],
+      ["excel", "movies.xlsx"],
+    ],
+    mixed: [
+      ["mysql", "MySQL · ratings"],
+      ["postgres", "PostgreSQL · users"],
+      ["excel", "movies.xlsx"],
+    ],
+    hive: [
+      ["hive", "Hive · ratings"],
+      ["hive", "Hive · users"],
+      ["hive", "Hive · movies"],
+    ],
+  };
+  const form = {
+    source: "file",
+    days: "7",
+    stars: "4",
+    branch: "hybrid",
+    rank: "yes",
+    rounds: "20",
+    channel: "file",
+    result: "list",
+  };
+  let step = 0,
+    version = 0,
+    experiment,
+    approved,
+    delivery,
+    person = 0;
+  const percent = (value) => Math.round(value * 100) + "%";
+  const rows = () => ratings.slice(-Number(form.days) * viewers.length);
+  const model = () =>
+    form.branch === "hybrid" && form.rank === "yes" ? "rank" : form.branch;
   const el = (tag, text) => {
     const item = document.createElement(tag);
     item.textContent = text;
@@ -25,123 +65,331 @@
     poster.append(art);
     return poster;
   }
-  function historyFor(user) {
-    return ratings
-      .filter((row) => row.userId === user.id)
-      .sort((a, b) => a.time - b.time)
-      .map((row) => ({ ...row, ...catalog.get(row.movieId) }));
+  function choices(key) {
+    const buttons = all("[data-" + key + "]");
+    for (const button of buttons)
+      button.setAttribute(
+        "aria-pressed",
+        String(form[key] === button.dataset[key]),
+      );
+    return buttons;
   }
-
-  let viewer = choices[0],
-    threshold = 4,
-    algorithm = "content",
-    run;
-  function changeViewer(user) {
-    viewer = user;
-    for (const button of all("[data-viewer]"))
-      press(button, button.dataset.viewer === user.id);
-    one("#case-join").firstChild.textContent = "关联" + user.name + "的评分 ";
+  function sourceTables() {
+    const counts = [rows().length, viewers.length, movies.length];
+    all(".case-tables > div").forEach((row, i) => {
+      const [icon, name] = sources[form.source][i];
+      row.querySelector("use").setAttribute("href", "#rrs-mark-" + icon);
+      row.querySelector("code").textContent = name;
+      row.querySelector("b").textContent = counts[i] + " 行";
+    });
   }
-  for (const user of choices) {
-    const favorite = historyFor(user).find((r) => r.rating === 5);
-    for (const target of [one(".case-viewers"), one("#case-audience")]) {
-      const button = el("button", user.name);
-      button.type = "button";
-      button.dataset.viewer = user.id;
-      if (target === one(".case-viewers")) {
-        button.prepend(cover(favorite));
-        button.append(el("small", "喜欢《" + favorite.title + "》"));
-      }
-      button.addEventListener("click", () => {
-        changeViewer(user);
-        if (target === one("#case-audience")) showResults();
-      });
-      target.append(button);
-    }
-  }
-  one("#case-users").textContent = viewers.length + " 位观众";
-  one("#case-ratings").textContent = ratings.length + " 条评分";
-  one("#case-movies").textContent = movies.length + " 部电影";
-  changeViewer(viewer);
-
-  function showFeatures() {
-    const history = historyFor(viewer);
-    // Everyone's latest rating in this dataset is five stars and held out.
-    const trainRows = history.slice(0, -1);
-    const positives = trainRows.filter((x) => x.rating >= threshold).length;
+  function featureStats() {
+    const input = rows();
+    const trainRows = input.filter((r) => r.time < input.at(-1).time);
+    const positives = trainRows.filter(
+      (r) => r.rating >= Number(form.stars),
+    ).length;
     one("#case-history").textContent =
-      viewer.name +
-      "的 " +
-      history.length +
-      " 条评分已关联。留出最后一条检验模型，用前 " +
+      "已关联 " +
+      input.length +
+      " 条评分 · 训练 " +
       trainRows.length +
-      " 条学习偏好。";
-    all("[data-stars]").forEach((b) =>
-      press(b, Number(b.dataset.stars) === threshold),
-    );
+      " 条 · 留出最后一天测试";
     one("#case-films").replaceChildren(
-      ...trainRows.map((row) => {
+      ...[1, 2, 3, 4, 5].map((stars) => {
+        const count = trainRows.filter((r) => r.rating === stars).length;
         const part = el("div", "");
-        part.classList.toggle("case-match", row.rating >= threshold);
+        part.classList.toggle("case-match", stars >= Number(form.stars));
         const bar = el("i", "");
-        bar.style.setProperty("--stars", row.rating);
-        part.append(el("b", row.rating + " 星"), bar, el("small", row.genre));
-        part.title = row.title;
+        bar.style.height = Math.max(2, (count / trainRows.length) * 205) + "px";
+        part.append(el("b", count), bar, el("small", stars + " 星"));
         return part;
       }),
     );
     one("#case-labels").textContent =
-      viewer.name +
-      "喜欢其中 " +
-      positives +
-      " 部。这条规则会用于全部 " +
-      viewers.length +
-      " 位观众。";
+      positives + " 条喜欢记录 · 特征为类型偏好、影片热度";
   }
-  all("[data-stars]").forEach((button) =>
-    button.addEventListener("click", () => {
-      threshold = Number(button.dataset.stars);
-      run = undefined;
-      showFeatures();
-    }),
-  );
-
-  function selectModel(model) {
-    algorithm = model;
-    for (const button of models) press(button, button.dataset.model === model);
-    one("#case-infer span").textContent = "为" + viewer.name + "生成片单";
-  }
-  models.forEach((b) =>
-    b.addEventListener("click", () => selectModel(b.dataset.model)),
-  );
-  function showMetrics() {
-    run = train(threshold);
-    one("#case-test").textContent =
-      "用 " +
-      run.trainCount +
-      " 条评分训练，" +
-      run.positiveCount +
-      " 条算喜欢。看看模型能否为 " +
-      run.testCount +
-      " 位观众找回各自留出的电影。";
-    for (const button of models) {
-      const metric = run.metrics[button.dataset.model];
-      button.querySelector("b").textContent =
-        "命中率 " + (metric.hit * 100).toFixed(0) + "%";
-      button.querySelector("i").style.setProperty("--value", metric.hit);
-      button.querySelector("small").textContent =
-        "NDCG@3   " + metric.ndcg.toFixed(3);
+  function flow() {
+    const mode = model();
+    const dual = form.branch === "hybrid";
+    const ranked = mode === "rank";
+    one("#case-sort").hidden = !dual;
+    one("#case-epochs").hidden = !ranked;
+    const labels = {
+      popular: "按喜欢人数排序。",
+      content: "优先推荐观众喜欢的类型。",
+      hybrid: "两路候选合并去重，按综合名次选出前 3 部。",
+      rank: "按预测喜欢概率，从 10 部候选中选出前 3 部。",
+    };
+    one("#case-strategy").textContent = labels[mode];
+    const positions = dual
+      ? [
+          [13, 24],
+          [13, 76],
+          [ranked ? 39 : 50, 50],
+          ranked ? [65, 50] : null,
+          [89, 50],
+        ]
+      : [
+          mode === "popular" ? [26, 50] : null,
+          mode === "content" ? [26, 50] : null,
+          null,
+          null,
+          [74, 50],
+        ];
+    one("#case-path").setAttribute(
+      "aria-label",
+      names[mode] + "，每人推荐三部",
+    );
+    all("#case-path span").forEach((node, i) => {
+      const point = positions[i];
+      node.hidden = !point;
+      if (!point) return;
+      node.style.left = point[0] + "%";
+      node.style.top = point[1] + "%";
+    });
+    const svg = one("#case-path svg");
+    svg.replaceChildren();
+    const edges = dual
+      ? [
+          [0, 2],
+          [1, 2],
+          ...(ranked
+            ? [
+                [2, 3],
+                [3, 4],
+              ]
+            : [[2, 4]]),
+        ]
+      : [[mode === "popular" ? 0 : 1, 4]];
+    for (const [from, to] of edges) {
+      const [x, y] = positions[from],
+        [u, v] = positions[to],
+        mid = (x + u) / 2;
+      const line = document.createElementNS(svg.namespaceURI, "path");
+      line.setAttribute(
+        "d",
+        "M" +
+          x +
+          " " +
+          y +
+          " C" +
+          mid +
+          " " +
+          y +
+          " " +
+          mid +
+          " " +
+          v +
+          " " +
+          u +
+          " " +
+          v,
+      );
+      line.setAttribute("pathLength", "100");
+      svg.append(line, line.cloneNode());
     }
-    selectModel(algorithm);
   }
-  function showResults() {
-    const films = run.recommend(viewer.id, algorithm);
-    one("#case-results h3").textContent =
-      viewer.name +
-      "的片单 · " +
-      (algorithm === "content" ? "内容召回" : "热门召回");
+
+  function preflight() {
+    const source = one('[data-source][aria-pressed="true"]').textContent.trim();
+    one("#case-plan").textContent = source + " · " + names[model()];
+    const conflict =
+      resources.read().kind === "cluster" && form.source !== "hive";
+    one("#case-reconcile").hidden = !conflict;
+    one("#case-train").disabled = conflict;
+    return !conflict;
+  }
+  function plot(loss) {
+    const low = Math.min(...loss),
+      high = Math.max(...loss);
+    const line = loss
+      .map(
+        (value, i) =>
+          (i === 0 ? "M" : "L") +
+          ((i * 500) / (loss.length - 1)).toFixed(2) +
+          " " +
+          (6 + ((high - value) * 57) / Math.max(0.0001, high - low)).toFixed(2),
+      )
+      .join(" ");
+    one("#case-curve").setAttribute("d", line);
+    one("#case-fill").setAttribute("d", line + " L500 70 H0 Z");
+    const report =
+      loss.length +
+      " 轮 · " +
+      loss[0].toFixed(4) +
+      " → " +
+      loss.at(-1).toFixed(4);
+    one(".case-loss b").textContent = report;
+    one(".case-loss svg").setAttribute("aria-label", "训练损失 " + report);
+  }
+  function training() {
+    if (!preflight()) return;
+    const hardware = resources.read();
+    const run = train(form.stars, {
+      epochs: form.rounds,
+      shards: hardware.shards,
+      ratings: rows(),
+    });
+    experiment = { id: ++version, run, model: model(), hardware };
+    approved = false;
+    delivery = null;
+    const cpu = hardware.host === "remote" ? "远程 CPU" : "本机 CPU";
+    const resource =
+      hardware.kind === "cluster"
+        ? hardware.label +
+          " · " +
+          hardware.executors * hardware.memoryGiB +
+          " GiB"
+        : cpu;
+    one("#case-version").textContent = "v" + version + " · " + names[model()];
+    one("#case-execution").textContent =
+      resource +
+      " · " +
+      hardware.shards +
+      " 分片 · " +
+      run.trainCount +
+      " 条训练 / " +
+      run.testCount +
+      " 条测试";
+    one(".case-loss").hidden = model() !== "rank";
+    if (model() === "rank") plot(run.loss);
+    const show = Object.keys(names).slice(
+      0,
+      form.branch === "hybrid" ? (model() === "rank" ? 4 : 3) : 2,
+    );
+    one("#case-scores").replaceChildren(
+      ...show.map((key) => {
+        const box = el("button", "");
+        box.type = "button";
+        box.setAttribute("aria-pressed", String(key === model()));
+        box.addEventListener("click", () => {
+          if (experiment.model === key) return;
+          experiment.model = key;
+          approved = false;
+          delivery = null;
+          progress();
+          all("#case-scores button").forEach((row) =>
+            row.setAttribute("aria-pressed", String(row === box)),
+          );
+          one("#case-version").textContent =
+            "v" + experiment.id + " · " + names[key];
+        });
+        const metric = run.metrics[key];
+        box.append(
+          el("span", names[key]),
+          el("span", percent(metric.hit)),
+          el("span", metric.ndcg.toFixed(3)),
+        );
+        return box;
+      }),
+    );
+    go(4);
+  }
+  function release() {
+    const { id, model: chosen, hardware } = experiment;
+    const cluster = hardware.kind === "cluster";
+    one("#case-package").textContent = names[chosen] + " · v" + id;
+    one("#case-package-data").textContent =
+      (hardware.host === "remote" ? "远程 CPU" : hardware.label) +
+      " · " +
+      form.stars +
+      " 星及以上";
+    one("#case-channel").hidden = cluster;
+    one("#case-target").textContent = cluster
+      ? "本页生成批量结果，不写入外部表。"
+      : form.channel === "query"
+        ? "按观众查询预计算片单，仅当前网页有效。"
+        : "导出全部推荐明细，每部电影一行。";
+    one("#case-publish span").textContent = cluster
+      ? "批量推理"
+      : form.channel === "query"
+        ? "发布并查询"
+        : "发布并生成片单";
+  }
+  function publish() {
+    if (!approved) return;
+    const { id, run, model: chosen, hardware } = experiment;
+    const catalog = viewers.map((user) => run.recommend(user.id, chosen));
+    const cluster = hardware.kind === "cluster";
+    delivery = {
+      catalog,
+      queries: 0,
+      query: !cluster && form.channel === "query",
+    };
+    const lines = catalog.flatMap((list, i) =>
+      list.map((movie, j) => [
+        viewers[i].id,
+        form.stars,
+        chosen,
+        j + 1,
+        movie.id,
+        movie.title,
+        movie.genre,
+        movie.reason,
+      ]),
+    );
+    const csv = [
+      "user_id,min_stars,model,rank,movie_id,title,genre,reason",
+      ...lines.map((row) =>
+        row.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(","),
+      ),
+    ];
+    const file = one("#case-export");
+    file.download = "readyrec-movies-v" + id + ".csv";
+    file.href =
+      "data:text/csv;charset=utf-8," +
+      encodeURIComponent("\ufeff" + csv.join("\r\n") + "\r\n");
+    const empty = catalog.filter((list) => !list.length).length;
+    one("#case-outcome").textContent =
+      "v" +
+      id +
+      " · " +
+      (cluster ? "批推完成" : delivery.query ? "页内查询已启用" : "已发布");
+    const kpis = [
+      ["覆盖观众", viewers.length - empty + " 人"],
+      ["推荐明细", lines.length + " 行"],
+      ["覆盖率", percent(1 - empty / viewers.length)],
+    ];
+    one("#case-kpis").replaceChildren(
+      ...kpis.map(([key, value]) => {
+        const item = el("div", key);
+        item.append(el("b", value));
+        return item;
+      }),
+    );
+    const metric = run.metrics[chosen];
+    const allFilms = catalog.flat();
+    const numbers = [
+      percent(metric.hit),
+      metric.ndcg.toFixed(3),
+      empty + " 人",
+      new Set(allFilms.map((m) => m.id)).size + " / " + movies.length,
+    ];
+    all("#case-report .case-field b").forEach((node, i) => {
+      node.textContent = numbers[i];
+    });
+    one("#case-genres").replaceChildren(
+      ...Array.from(new Set(movies.map((m) => m.genre)), (genre) => {
+        const count = allFilms.filter((m) => m.genre === genre).length;
+        const item = el("span", genre + " " + count);
+        item.style.setProperty("--freq", percent(count / allFilms.length));
+        return item;
+      }),
+    );
+    person = 0;
+    form.result = "list";
+    choices("result");
+    go(6);
+  }
+  function showViewer() {
+    const user = viewers[person];
+    one("#case-audience strong").textContent = user.name + " · " + user.id;
+    one("#case-audience small").textContent = delivery.query
+      ? "页内查询 " + ++delivery.queries + " 次"
+      : person + 1 + " / " + viewers.length;
     one("#case-list").replaceChildren(
-      ...films.map((movie, i) => {
+      ...delivery.catalog[person].map((movie, i) => {
         const item = el("li", "");
         const details = el("div", movie.title);
         details.append(el("small", movie.genre + " · " + movie.reason));
@@ -153,58 +401,114 @@
         return item;
       }),
     );
-    const file = one("#case-export");
-    const rows = films.map((movie, i) => [
-      viewer.id,
-      threshold,
-      algorithm,
-      i + 1,
-      movie.id,
-      movie.title,
-      movie.genre,
-      movie.reason,
-    ]);
-    const csv = [
-      "user_id,min_stars,model,rank,movie_id,title,genre,reason",
-      ...rows.map((row) =>
-        row.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(","),
-      ),
-    ];
-    file.download =
-      "readyrec-" + viewer.id + "-" + algorithm + "-" + threshold + ".csv";
-    file.href =
-      "data:text/csv;charset=utf-8," +
-      encodeURIComponent("\ufeff" + csv.join("\r\n") + "\r\n");
   }
-
+  function results() {
+    const list = form.result === "list";
+    one("#case-catalog").hidden = !list;
+    one("#case-report").hidden = list;
+    if (list) showViewer();
+  }
+  function progress() {
+    steps.forEach((button, i) => {
+      button.disabled =
+        i === 4
+          ? !experiment
+          : i === 5
+            ? !approved
+            : i === 6
+              ? !delivery
+              : false;
+      button.classList.toggle("case-done", i < step);
+      if (i === step) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+  }
+  function invalidate() {
+    experiment = null;
+    approved = false;
+    delivery = null;
+    one("#case-export").removeAttribute("href");
+    progress();
+  }
   function go(index) {
-    if (index === 1) showFeatures();
-    if (index === 2) showMetrics();
-    if (index === 3) showResults();
+    step = index;
     panels.forEach((panel, i) => {
       panel.hidden = i !== index;
     });
-    steps.forEach((step, i) => {
-      step.disabled = i > index;
-      if (i === index) step.setAttribute("aria-current", "step");
-      else step.removeAttribute("aria-current");
-    });
-    const panel = panels[index];
-    panel.querySelector("h3").focus({ preventScroll: true });
+    [sourceTables, featureStats, flow, preflight, null, release, results][
+      index
+    ]?.();
+    progress();
+    panels[index].querySelector("h3").focus({ preventScroll: true });
     window.ScrollTrigger?.refresh();
-    const bounds = panel.getBoundingClientRect();
-    if (
-      bounds.bottom > innerHeight ||
-      bounds.top < document.querySelector(".mast").offsetHeight
-    ) {
-      panel.scrollIntoView({ block: "center" });
+    const box = one(".desk").getBoundingClientRect();
+    const header = document.querySelector(".mast").offsetHeight;
+    if (box.top < header || box.bottom > innerHeight)
+      one(".desk").scrollIntoView({
+        block: box.height > innerHeight - header ? "start" : "center",
+      });
+  }
+  for (const key of Object.keys(form)) {
+    for (const button of choices(key))
+      button.addEventListener("click", () => {
+        const value = button.dataset[key];
+        if (form[key] === value) return;
+        form[key] = value;
+        choices(key);
+        if (key === "result") {
+          results();
+          return;
+        }
+        if (key === "channel") {
+          delivery = null;
+          progress();
+          release();
+          return;
+        }
+        invalidate();
+        if (key === "source") {
+          resources.setKind(value === "hive" ? "cluster" : "single");
+        }
+        if (key === "source" || key === "days") sourceTables();
+        if (key === "stars") featureStats();
+        if (["branch", "rank", "rounds"].includes(key)) flow();
+      });
+  }
+  one("#compute").addEventListener("resourcechange", () => {
+    invalidate();
+    preflight();
+  });
+  one("#case-reconcile button").addEventListener("click", () => {
+    form.source = "hive";
+    choices("source");
+    sourceTables();
+    invalidate();
+    preflight();
+  });
+  one("#case-train").addEventListener("click", training);
+  one("#case-approve").addEventListener("click", () => {
+    approved = true;
+    go(5);
+  });
+  one("#case-publish").addEventListener("click", publish);
+  all("#case-audience button").forEach((button, i) =>
+    button.addEventListener("click", () => {
+      person = (person + (i === 0 ? -1 : 1) + viewers.length) % viewers.length;
+      showViewer();
+    }),
+  );
+  steps.forEach((button, i) => button.addEventListener("click", () => go(i)));
+  all("[data-go]").forEach((button) =>
+    button.addEventListener("click", () => go(Number(button.dataset.go))),
+  );
+  sourceTables();
+  // Previous links to the standalone resource section now focus the same project.
+  function resourceLink() {
+    if (location.hash === "#compute") {
+      go(3);
+      area.scrollIntoView({ block: "start" });
     }
   }
-  steps.forEach((button, i) => button.addEventListener("click", () => go(i)));
-  all("[data-back]").forEach((button) =>
-    button.addEventListener("click", () => go(Number(button.dataset.back))),
-  );
-  one("#case-join").addEventListener("click", () => go(1));
-  one("#case-train").addEventListener("click", () => go(2));
-  one("#case-infer").addEventListener("click", () => go(3));
+  window.addEventListener("hashchange", resourceLink);
+  resourceLink();
 })();

@@ -46,7 +46,7 @@ SOFTWARE.
   <div class="rrs-layout">
     <div class="rrs-info">
       <h2 id="rrs-title">连接各类数据源</h2>
-      <p>从文件、数据库或云端导入数据。<br>点选图标，查看每种来源的读取路径。</p>
+      <p>本地文件、数据库和云数仓里的表，可以放在同一个项目里。</p>
       <div class="rrs-categories" role="group" aria-label="选择数据源类别">
         <button type="button" data-rrs-pick="database" aria-pressed="true">数据库</button>
         <button type="button" data-rrs-pick="cloud" aria-pressed="false">云托管</button>
@@ -56,17 +56,9 @@ SOFTWARE.
         <button type="button" data-rrs-pick="hive" aria-pressed="false">Hive 数仓</button>
       </div>
       <div class="rrs-detail">
-        <div class="rrs-selection">
-          <strong class="rrs-name">MySQL</strong>
-          <button class="rrs-tunnel" type="button" role="switch" aria-checked="false" aria-label="经 SSH 转发">
-            <span aria-hidden="true"></span>经 SSH
-          </button>
-        </div>
-        <p class="rrs-description">先测试连接，查看表结构。选好字段并确认后，再将数据导入项目。</p>
+        <strong class="rrs-name">MySQL</strong>
+        <p class="rrs-description">按需读取表中的字段，无需先导出 CSV。</p>
       </div>
-      <a class="rrs-link text-link" href="#product" data-stage="sources">查看数据接入
-        <svg class="lucide-arrow-right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-      </a>
       <span class="rrs-live" role="status"></span>
     </div>
     <div class="rrs-map" role="group" aria-label="选择具体数据源，查看导入路径示意">

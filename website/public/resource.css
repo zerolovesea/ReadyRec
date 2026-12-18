@@ -1,0 +1,194 @@
+.res-config {
+  width: 100%;
+  container: resources / inline-size;
+}
+.res-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.12fr) minmax(0, 1fr);
+  gap: 14px 5%;
+  align-items: center;
+}
+.res-fields {
+  display: grid;
+  gap: 7px;
+}
+.res-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.res-options {
+  display: flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--soft);
+  font-size: 13px;
+  min-width: 130px;
+}
+.res-options label {
+  position: relative;
+  cursor: pointer;
+  flex: 1 0 auto;
+}
+.res-options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.res-options span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 33px;
+  padding-inline: 9px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--muted) 78%, var(--ink));
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.res-options input:hover + span {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 50%, transparent);
+}
+.res-options input:focus-visible + span {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+}
+.res-options input:checked + span {
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow:
+    0 1px 3px #0001,
+    0 2px 8px #00000008;
+}
+.res-kind {
+  justify-self: start;
+  align-self: start;
+  font-size: 14px;
+}
+.res-kind span {
+  min-height: 37px;
+  padding-inline: 16px;
+}
+.res-kind input:checked + span {
+  color: #171717;
+  background: var(--yellow);
+}
+.res-config p {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.res-figure {
+  grid-area: 1 / 2 / 3 / 3;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.res-figure svg {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  overflow: visible;
+}
+.res-figure figcaption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.res-figure strong {
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ink);
+}
+.res-first {
+  transform: translate(150px, 67px);
+}
+.res-second {
+  transform: translate(150px, 67px) scale(0.55);
+  opacity: 0;
+}
+.res-pair .res-first {
+  transform: translate(79px, 67px) scale(0.79);
+}
+.res-pair .res-second {
+  transform: translate(221px, 67px) scale(0.79);
+  opacity: 1;
+}
+.res-level {
+  opacity: var(--res-level, 0);
+}
+.res-halves {
+  opacity: var(--res-halves, 0);
+}
+.res-quarters {
+  opacity: var(--res-quarters, 0);
+}
+.res-charge {
+  stroke: var(--yellow);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 4 108;
+  stroke-dashoffset: 6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .res-first,
+  .res-second {
+    transition:
+      transform 0.48s var(--ease),
+      opacity 0.32s;
+  }
+  .res-level,
+  .res-halves,
+  .res-quarters {
+    transition: opacity 0.3s;
+  }
+}
+@container resources (max-width: 489px) {
+  .res-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+  }
+  .res-figure {
+    order: 1;
+    grid-template-columns: minmax(0, 218px) minmax(84px, max-content);
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+  }
+  .res-figure figcaption {
+    flex-direction: column-reverse;
+    align-items: start;
+    gap: 0;
+  }
+  .res-fields {
+    order: 2;
+  }
+  .res-config p {
+    margin-top: 9px;
+  }
+}
+@container resources (max-width: 305px) {
+  .res-row,
+  .res-options:not(.res-kind) {
+    font-size: 12px;
+  }
+  .res-row .res-options span {
+    padding-inline: 6px;
+  }
+}
