@@ -1,7 +1,7 @@
 <div class="rw-window">
   <div class="rw-top" aria-hidden="true">
     <div class="rw-brand">{{brand}}{{panel-left}}</div>
-    <b>电影推荐</b>{{chevron-down}}{{chevron-right}}<span class="rw-title">数据源</span>
+    <b>阅读平台</b>{{chevron-down}}{{chevron-right}}<span class="rw-title">数据源</span>
     <div class="rw-task">{{activity}}<span>后台任务</span></div>
     <span class="rw-tool rw-wide">{{search}} 搜索　⌘ K</span>{{moon}}<i>R</i>
   </div>
@@ -23,23 +23,23 @@
         <div class="rw-line"><b>已导入　3</b><span class="rw-tool">{{search}} 搜索表、来源或字段</span></div>
         <div class="rw-source">
           <i>{{check}}</i><svg aria-hidden="true"><use href="#rrs-mark-postgres"/></svg>
-          <b>观众<small>PostgreSQL · v1</small></b><small>20 行</small>2 列 {{chevron-down}}
+          <b>读者<small>PostgreSQL · v1</small></b><small>20 行</small>2 列 {{chevron-down}}
         </div>
         <div class="rw-source">
           <i>{{check}}</i><svg aria-hidden="true"><use href="#rrs-mark-mysql"/></svg>
-          <b>评分<small>MySQL · v1</small></b><small>140 行</small>4 列 {{chevron-up}}
+          <b>阅读<small>MySQL · v1</small></b><small>140 行</small>4 列 {{chevron-up}}
         </div>
-        <div class="rw-fields"><span>观众编号</span><span>电影编号</span><span>评分</span><span>评分时间</span></div>
+        <div class="rw-fields"><span>读者编号</span><span>文章编号</span><span>进度</span><span>阅读时间</span></div>
         <div class="rw-source">
           <i>{{check}}</i><svg aria-hidden="true"><use href="#rrs-mark-excel"/></svg>
-          <b>电影<small>Excel · v1</small></b><small>25 行</small>3 列 {{chevron-down}}
+          <b>文章<small>Excel · v1</small></b><small>25 行</small>3 列 {{chevron-down}}
         </div>
       </div>
       <div class="rw-picked">
         <b>本次建模输入</b>
-        <div><svg aria-hidden="true"><use href="#rrs-mark-mysql"/></svg>评分<small>主表</small></div>
-        <div><svg aria-hidden="true"><use href="#rrs-mark-postgres"/></svg>观众<small>待关联</small></div>
-        <div><svg aria-hidden="true"><use href="#rrs-mark-excel"/></svg>电影<small>待关联</small></div>
+        <div><svg aria-hidden="true"><use href="#rrs-mark-mysql"/></svg>阅读<small>主表</small></div>
+        <div><svg aria-hidden="true"><use href="#rrs-mark-postgres"/></svg>读者<small>待关联</small></div>
+        <div><svg aria-hidden="true"><use href="#rrs-mark-excel"/></svg>文章<small>待关联</small></div>
         <span class="rw-dark">配置表关联 {{chevron-right}}</span>
       </div>
     </div>
@@ -56,21 +56,21 @@
   <div class="rw-frame" role="tabpanel" id="data-screen" aria-labelledby="data-tab" hidden>
     <div class="rw-library">
       <b>数据表　3</b><small>{{search}} 搜索数据表</small>
-      <b>{{database}}电影评分</b>
-      <span>{{chevron-down}}观众</span><small>Ｔ　观众编号</small><small>Ｔ　昵称</small>
-      <span class="rw-hot">{{chevron-down}}评分</span><small>Ｔ　观众编号</small><small>Ｔ　电影编号</small><small>＃　评分</small><small>Ｔ　评分时间</small>
-      <span>{{chevron-down}}电影</span><small>Ｔ　电影编号</small><small>Ｔ　片名</small><small>Ｔ　类型</small>
+      <b>{{database}}阅读记录</b>
+      <span>{{chevron-down}}读者</span><small>Ｔ　读者编号</small><small>Ｔ　昵称</small>
+      <span class="rw-hot">{{chevron-down}}阅读</span><small>Ｔ　读者编号</small><small>Ｔ　文章编号</small><small>＃　进度</small><small>Ｔ　阅读时间</small>
+      <span>{{chevron-down}}文章</span><small>Ｔ　文章编号</small><small>Ｔ　标题</small><small>Ｔ　栏目</small>
     </div>
     <div class="rw-line"><span class="rw-tool">{{database}}项目数据源</span><span class="rw-tool rw-wide">{{plus}}添加表</span><span class="rw-end">{{eye}}预览</span><span class="rw-dark">确认关联 {{chevron-right}}</span></div>
     <div class="rw-board rw-join">
       <svg class="rw-wiring" aria-hidden="true"></svg>
-      <div class="rw-entity"><b><svg aria-hidden="true"><use href="#rrs-mark-postgres"/></svg>观众</b><span>观众编号</span><span>昵称</span></div>
-      <div class="rw-entity"><b><svg aria-hidden="true"><use href="#rrs-mark-excel"/></svg>电影</b><span>电影编号</span><span>片名</span><span>类型</span></div>
-      <div class="rw-entity"><b><svg aria-hidden="true"><use href="#rrs-mark-mysql"/></svg>评分</b><span>观众编号</span><span>电影编号</span><span>评分</span><span>评分时间</span></div>
+      <div class="rw-entity"><b><svg aria-hidden="true"><use href="#rrs-mark-postgres"/></svg>读者</b><span>读者编号</span><span>昵称</span></div>
+      <div class="rw-entity"><b><svg aria-hidden="true"><use href="#rrs-mark-excel"/></svg>文章</b><span>文章编号</span><span>标题</span><span>栏目</span></div>
+      <div class="rw-entity"><b><svg aria-hidden="true"><use href="#rrs-mark-mysql"/></svg>阅读</b><span>读者编号</span><span>文章编号</span><span>进度</span><span>阅读时间</span></div>
     </div>
     <div class="rw-form">
-      <b>关联设置</b><b>评分 {{arrow-right}} 电影</b>
-      关联方式<span>左连接 {{chevron-down}}</span>左表字段<span>电影编号 {{chevron-down}}</span>右表字段<span>电影编号 {{chevron-down}}</span>
+      <b>关联设置</b><b>阅读 {{arrow-right}} 文章</b>
+      关联方式<span>左连接 {{chevron-down}}</span>左表字段<span>文章编号 {{chevron-down}}</span>右表字段<span>文章编号 {{chevron-down}}</span>
       <div>匹配率 <b>100%</b></div><div>行数变化 <b>1.00×</b></div>
     </div>
     <div class="rw-foot"><div class="rw-line"><b>数据预览</b>字段统计<small>140 行</small></div><div class="rw-grid"></div></div>
@@ -80,20 +80,20 @@
       <b>特征工程</b><span>{{tag}}标签与样本</span><b>添加算子</b>
       <span>{{clock}}窗口计数</span><span>{{chart-no-axes-column}}窗口均值</span><span>{{sigma}}窗口求和</span>
       <span>{{binary}}数值转换</span><span>{{hash}}哈希编码</span><span>{{combine}}交叉编码</span><span>{{code-xml}}SQL 表达式</span>
-      <b>输出列　3</b><span>01　偏好标签</span><span class="rw-hot">02　题材偏好</span><span>03　影片热度</span>
+      <b>输出列　3</b><span>01　深读标签</span><span class="rw-hot">02　栏目偏好</span><span>03　文章热度</span>
     </div>
     <div class="rw-line"><span class="rw-tool">{{workflow}}数据关联</span><span class="rw-end">{{eye}}预览</span><span class="rw-dark">{{save}}保存版本</span></div>
     <div class="rw-board rw-net">
-      <div class="rw-caption">{{tag}}评分 {{chevron-right}} {{layers}}3 个输出 {{chevron-right}} 140 行</div>
+      <div class="rw-caption">{{tag}}阅读 {{chevron-right}} {{layers}}3 个输出 {{chevron-right}} 140 行</div>
       <svg class="rw-wiring" aria-hidden="true"></svg>
-      <div class="rw-card">{{database}}<b>评分<small>电影评分表</small></b></div>
-      <div class="rw-card">{{tag}}<b>偏好标签<small>评分 ≥ 4</small></b></div>
-      <div class="rw-card rw-hot">{{clock}}<b>题材偏好<small>历史喜欢次数</small></b></div>
-      <div class="rw-card">{{users}}<b>影片热度<small>历史喜欢人数</small></b></div>
+      <div class="rw-card">{{database}}<b>阅读<small>阅读记录表</small></b></div>
+      <div class="rw-card">{{tag}}<b>深读标签<small>进度 ≥ 80%</small></b></div>
+      <div class="rw-card rw-hot">{{clock}}<b>栏目偏好<small>历史深读次数</small></b></div>
+      <div class="rw-card">{{users}}<b>文章热度<small>历史深读人数</small></b></div>
       <div class="rw-card">{{boxes}}<b>特征矩阵<small>3 个输出</small></b></div>
     </div>
     <div class="rw-form">
-      <b>特征设置 · 2 / 3</b>输出列名<span>题材偏好</span>算子<span>窗口计数 {{chevron-down}}</span>分组字段<span>观众编号 · 类型</span>
+      <b>特征设置 · 2 / 3</b>输出列名<span>栏目偏好</span>算子<span>窗口计数 {{chevron-down}}</span>分组字段<span>读者编号 · 栏目</span>
       观察窗（天）<span class="rw-hot">7</span><div>训练集 <b>120 行</b></div><div>测试集 <b>20 行</b></div>
     </div>
     <div class="rw-foot"><div class="rw-line"><b>样本预览</b>特征统计<small>按时间切分</small></div><div class="rw-grid"></div></div>
@@ -109,13 +109,13 @@
     <div class="rw-board rw-stack">
       <div class="rw-caption">{{database}}140 行 {{chevron-right}}{{cpu}}单机 CPU</div>
       <svg class="rw-wiring" aria-hidden="true"></svg>
-      <div class="rw-card">{{database}}<b>电影评分 v1<small>120 行训练样本</small></b></div>
+      <div class="rw-card">{{database}}<b>阅读记录 v1<small>120 行训练样本</small></b></div>
       <div class="rw-detail"><b>{{boxes}}多路 + LR 精排</b>
-        <div>{{flame}}热门召回<small>10 部</small></div>
-        <div>{{layers}}内容召回<small>10 部</small></div>
-        <div>{{combine}}融合去重<small>10 部</small></div>
+        <div>{{flame}}热门召回<small>10 篇</small></div>
+        <div>{{layers}}内容召回<small>10 篇</small></div>
+        <div>{{combine}}融合去重<small>10 篇</small></div>
         <div class="rw-hot">{{chart-no-axes-combined}}LR 精排<small>20 轮</small></div>
-        <svg class="rw-score" viewBox="0 0 140 160" aria-label="题材偏好、影片热度与偏置共同决定预测概率">
+        <svg class="rw-score" viewBox="0 0 140 160" aria-label="栏目偏好、文章热度与偏置共同决定预测概率">
           <path pathLength="1000" d="M65 18 C108 18 101 75 101 114"/>
           <path pathLength="1000" d="M65 58 Q89 58 101 114"/>
           <path pathLength="1000" d="M65 98 Q83 98 101 114"/>
@@ -123,7 +123,7 @@
           <circle cx="65" cy="18" r="5"/><circle cx="65" cy="58" r="5"/><circle cx="65" cy="98" r="5"/>
           <circle cx="101" cy="114" r="10"/><circle cx="101" cy="138" r="4"/>
           <text x="101" y="118" text-anchor="middle" fill="#111">σ</text>
-          <g fill="currentColor" text-anchor="end"><text x="55" y="22">题材偏好</text><text x="55" y="62">影片热度</text><text x="55" y="102">偏置</text><text x="89" y="142">预测概率</text></g>
+          <g fill="currentColor" text-anchor="end"><text x="55" y="22">栏目偏好</text><text x="55" y="62">文章热度</text><text x="55" y="102">偏置</text><text x="89" y="142">预测概率</text></g>
         </svg>
       </div>
       <div class="rw-card">{{chart-column}}<b>模型评估<small>HitRate · NDCG</small></b></div>
@@ -150,19 +150,19 @@
   <div class="rw-frame rw-tall" role="tabpanel" id="pipeline-screen" aria-labelledby="pipeline-tab" hidden>
     <div class="rw-library">
       <b>模型库</b><small>{{search}}搜索模型</small><b>推荐 · 召回</b>
-      <span>{{flame}}热门</span><span>{{layers}}内容</span><span>{{history}}HSTU</span><span>{{brain}}LLM4Rec</span><span>{{waypoints}}生成式召回</span>
-      <b>推荐 · 排序</b><span class="rw-hot">{{chart-column}}LR</span><span>{{component}}WuKong</span><span>{{split}}STEM</span><span>{{network}}HiNet</span>
+      <span>{{flame}}热门</span><span>{{layers}}内容</span><span>{{network}}ItemCF</span><span>{{history}}HSTU</span><span>{{waypoints}}生成式召回</span>
+      <b>推荐 · 排序</b><span class="rw-hot">{{chart-column}}LR</span><span>{{component}}DeepFM</span><span>{{split}}STEM</span><span>{{network}}HiNet</span>
     </div>
     <div class="rw-line"><b>{{workflow}}编排设置</b><span class="rw-tool rw-wide">{{history}}任务记录</span><span class="rw-end">{{network}}整理画布</span><span class="rw-dark">{{save}}保存草稿</span></div>
     <div class="rw-board rw-pipe">
       <div class="rw-caption">{{plus}}召回　{{plus}}粗排　{{plus}}精排　{{plus}}重排</div>
       <svg class="rw-wiring" aria-hidden="true"></svg>
-      <div class="rw-card">{{database}}<b>特征版本<small>电影评分 v1</small></b></div>
-      <div class="rw-card">{{flame}}<b>热门召回<small>10 部</small></b></div>
-      <div class="rw-card">{{layers}}<b>内容召回<small>10 部</small></b></div>
-      <div class="rw-card">{{combine}}<b>融合去重<small>候选池 10 部</small></b></div>
+      <div class="rw-card">{{database}}<b>特征版本<small>阅读记录 v1</small></b></div>
+      <div class="rw-card">{{flame}}<b>热门召回<small>10 篇</small></b></div>
+      <div class="rw-card">{{layers}}<b>内容召回<small>10 篇</small></b></div>
+      <div class="rw-card">{{combine}}<b>融合去重<small>候选池 10 篇</small></b></div>
       <div class="rw-card rw-hot">{{chart-column}}<b>LR 精排<small>20 轮</small></b></div>
-      <div class="rw-card">{{box}}<b>推荐片单<small>每人 3 部</small></b></div>
+      <div class="rw-card">{{box}}<b>推荐列表<small>每人 3 篇</small></b></div>
     </div>
     <div class="rw-form"><b>节点设置</b>当前模型<span>LR 精排 {{chevron-down}}</span>输入<span>融合去重</span>Top K<span>3</span>
       <b>执行顺序</b><span>召回　热门</span><span>召回　内容</span><span>融合　去重</span><span class="rw-hot">精排　LR</span>
@@ -180,18 +180,18 @@
         <div>{{circle-check}}审核状态 <b>已通过</b></div>
       </div>
     </div>
-    <div class="rw-line rw-receipt"><div>{{file-check-2}} <b>movies.csv</b> · 60 行</div><span class="rw-dark">发布结果</span></div>
-    <div class="rw-foot"><div class="rw-line"><b>推理结果</b><small>小禾 · U01</small></div><div class="rw-grid"></div></div>
+    <div class="rw-line rw-receipt"><div>{{file-check-2}} <b>articles.csv</b> · 60 行</div><span class="rw-dark">发布结果</span></div>
+    <div class="rw-foot"><div class="rw-line"><b>推理结果</b><small>小禾 · R01</small></div><div class="rw-grid"></div></div>
   </div>
   <div class="rw-home" role="tabpanel" id="monitor-screen" aria-labelledby="monitor-tab" hidden>
     <div class="rw-line"><strong>监控报表</strong><span class="rw-tool">{{refresh-cw}}刷新</span></div>
     <div class="rw-line rw-route"><b>{{box}}多路 LR · v1 {{chevron-down}}</b>{{chevron-right}} 首页推荐</div>
     <div class="rw-summary">
-      <div>覆盖人数<strong>20</strong></div><div>推荐明细<strong>60</strong></div><div>空名单<strong>0</strong></div><div>命中率<strong>75%</strong></div>
+      <div>覆盖人数<strong>20</strong></div><div>推荐明细<strong>60</strong></div><div>空名单<strong>0</strong></div><div>命中率<strong>60%</strong></div>
     </div>
     <div class="rw-charts">
       <div class="rw-trace"><b>训练损失</b><small>20 轮</small><strong></strong><div></div></div>
-      <div class="rw-bars"><b>推荐类型分布</b><small>首页推荐 · 60 行</small></div>
+      <div class="rw-bars"><b>推荐栏目分布</b><small>首页推荐 · 60 行</small></div>
     </div>
   </div>
   <div class="rw-pointer" aria-hidden="true"><i></i>{{mouse-pointer-2}}</div>

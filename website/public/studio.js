@@ -22,10 +22,10 @@
     return el;
   }
 
-  // All eight screens tell the same story, using the film exercise's default run.
-  const { movies, ratings, viewers, train } = window.ReadyRecFilms;
+  // All eight screens tell the same story, from reading history to the article feed.
+  const { items, events, people, train } = window.ReadyRecScenarios.reading;
   const run = train(4, { epochs: 20 });
-  const examples = viewers.flatMap((user) => run.recommend(user.id, "rank"));
+  const examples = people.flatMap((user) => run.recommend(user.id, "rank"));
   const percent = (x) => Math.round(x * 100) + "%";
   const versions = [
     ["热门召回", run.metrics.popular],
@@ -33,10 +33,12 @@
     ["多路融合", run.metrics.hybrid],
     ["多路 LR", run.metrics.rank],
   ];
-  const history = ratings.filter(
-    (r) => r.userId === viewers[0].id && r.time !== ratings.at(-1).time,
+  const history = events.filter(
+    (r) => r.userId === people[0].id && r.time !== events.at(-1).time,
   );
   const traces = app.querySelectorAll(".rw-trace");
+  const low = Math.min(...run.loss),
+    high = Math.max(...run.loss);
   for (const trace of traces) {
     const graph = svg(trace.querySelector("div"), "svg", {
       viewBox: "0 0 300 132",
@@ -45,7 +47,7 @@
     });
     const points = run.loss.map((y, i) => [
       (i * 300) / (run.loss.length - 1),
-      (0.68 - y) * 900,
+      6 + ((high - y) * 120) / Math.max(0.0001, high - low),
     ]);
     svg(graph, "path", { d: "M" + points.join(" L"), pathLength: 1000 });
     trace.querySelector("strong").textContent = run.loss.at(-1).toFixed(4);
@@ -60,9 +62,9 @@
     bar(barGraphs[0], name, percent(metric.hit), metric.hit);
     bar(barGraphs[1], name, metric.ndcg.toFixed(3), metric.ndcg);
   }
-  for (const genre of new Set(movies.map((m) => m.genre))) {
-    const count = examples.filter((m) => m.genre === genre).length;
-    bar(barGraphs[2], genre, count + " 部", count / examples.length);
+  for (const category of new Set(items.map((m) => m.category))) {
+    const count = examples.filter((m) => m.category === category).length;
+    bar(barGraphs[2], category, count + " 篇", count / examples.length);
   }
   function table(section, head, rows) {
     const grid = app.querySelector("#" + section + "-screen .rw-grid");
@@ -71,36 +73,36 @@
       for (const value of row) add(line, "span", value);
     }
   }
-  const filmFor = (row) => movies.find((m) => m.id === row.movieId);
+  const articleFor = (row) => items.find((m) => m.id === row.itemId);
   table(
     "data",
-    ["观众编号", "电影编号", "片名", "评分", "类型", "昵称"],
+    ["读者编号", "文章编号", "标题", "进度", "栏目", "昵称"],
     history
       .slice(0, 3)
       .map((row) => [
         row.userId,
-        row.movieId,
-        filmFor(row).title,
-        row.rating,
-        filmFor(row).genre,
-        viewers[0].name,
+        row.itemId,
+        articleFor(row).title,
+        row.progress + "%",
+        articleFor(row).category,
+        people[0].name,
       ]),
   );
   table(
     "features",
-    ["观众编号", "类型", "评分", "偏好标签", "题材偏好", "影片热度"],
+    ["读者编号", "栏目", "进度", "深读标签", "栏目偏好", "文章热度"],
     history.slice(-3).map((row) => {
-      const earlier = ratings.filter((r) => r.time < row.time && r.rating >= 4);
-      const genre = filmFor(row).genre;
+      const earlier = events.filter((r) => r.time < row.time && r.level >= 4);
+      const category = articleFor(row).category;
       return [
         row.userId,
-        genre,
-        row.rating,
-        Number(row.rating >= 4),
+        category,
+        row.progress + "%",
+        Number(row.level >= 4),
         earlier.filter(
-          (r) => r.userId === row.userId && filmFor(r).genre === genre,
+          (r) => r.userId === row.userId && articleFor(r).category === category,
         ).length,
-        earlier.filter((r) => r.movieId === row.movieId).length,
+        earlier.filter((r) => r.itemId === row.itemId).length,
       ];
     }),
   );
@@ -117,20 +119,20 @@
   );
   table(
     "deploy",
-    ["排名", "电影编号", "电影名称", "类型", "预测概率"],
+    ["排名", "文章编号", "文章标题", "栏目", "预测概率"],
     examples
       .slice(0, 3)
       .map((m, i) => [
         i + 1,
         m.id,
         m.title,
-        m.genre,
+        m.category,
         m.reason.split(" ").at(-1),
       ]),
   );
   const summary = app.querySelectorAll(".rw-summary strong");
   const counts = [
-    viewers.length,
+    people.length,
     examples.length,
     0,
     Math.round(run.metrics.rank.hit * 100),

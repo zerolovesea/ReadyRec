@@ -10,9 +10,25 @@
 #pipeline {
   scroll-margin-top: 36px;
 }
-.goal-guide p {
-  margin-top: 10px;
-  font-size: 14px;
+.goal-scenes {
+  margin-top: 18px;
+  width: 100%;
+  max-width: 296px;
+}
+.goal-scenes button {
+  flex: auto;
+  font-size: 13px;
+  padding-inline: 4px;
+  gap: 5px;
+}
+.goal-scenes svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 365px) {
+  .goal-scenes svg {
+    display: none;
+  }
 }
 .goal-list {
   display: grid;
@@ -277,7 +293,7 @@
     font-size: 12px;
   }
   .goal-results td i {
-    right: 54px;
+    right: 64px;
     height: 5px;
   }
   .goal-results {

@@ -1,6 +1,16 @@
 const assert = require("node:assert/strict");
 require("../public/films.js");
-const { viewers, movies, ratings, train } = globalThis.ReadyRecFilms;
+require("../public/scenarios.js");
+const { viewers, movies, ratings } = globalThis.ReadyRecFilms;
+// Keep the original independent movie reference in its native field names.
+const train = (threshold, {ratings: rows, ...config} = {}) => {
+  const run = globalThis.ReadyRecScenarios.film.train(threshold, {
+    ...config, events: rows?.map(({userId, movieId, rating, time}) =>
+      ({userId, itemId:movieId, level:rating, time}))
+  });
+  return {...run, recommend: (...args) => run.recommend(...args)
+    .map(({category, ...rest})=>({...rest,genre:category}))};
+};
 const ids = (rows) => rows.map(({ id }) => id);
 const genres = new Map(movies.map((m) => [m.id, m.genre]));
 const users = new Set(ids(viewers));

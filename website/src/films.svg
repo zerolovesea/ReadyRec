@@ -95,5 +95,225 @@
       <path d="M81 68H86V74H81ZM90 68H96V80H90Z" fill="#f4d783"/>
       <use href="#emulsion"/>
     </symbol>
+    <symbol id="cover-coffee" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="#e6a761"/>
+      <circle cx="86" cy="46" r="41" fill="#ffd886"/>
+      <path d="M0 79L180 63V120H0Z" fill="#c46c3d"/>
+      <ellipse cx="105" cy="94" rx="61" ry="10" fill="#743524"/>
+      <ellipse cx="87" cy="89" rx="48" ry="10" fill="#e6c395"/>
+      <path d="M114 47Q146 40 138 61T110 74" fill="none" stroke="#fff3ce" stroke-width="8"/>
+      <path d="M45 42H122Q116 91 87 91T45 42Z" fill="#fff1cd"/>
+      <path d="M45 42Q64 93 108 79Q64 112 45 42" fill="#efcea2"/>
+      <ellipse cx="83.5" cy="42" rx="38.5" ry="11" fill="#f8dea8"/>
+      <ellipse cx="83.5" cy="44" rx="34" ry="8" fill="#442919"/>
+      <path d="M76 36C55 24 85 22 72 11M90 33Q79 24 92 14" fill="none" stroke="#fffce4" stroke-width="3"/>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-tent" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="#aecab4"/>
+      <circle cx="121" cy="32" r="19" fill="#ffe7a0"/>
+      <path d="M0 21L85 72L180 35V120H0Z" fill="#618676"/>
+      <path d="M0 72L180 92V120H0Z" fill="#23443d"/>
+      <use href="#trees" x="127" y="21" fill="#25483f"/>
+      <path d="M21 94L66 29L118 36L155 87L113 98Z" fill="#ffc542"/>
+      <path d="M66 29L118 36L155 87L113 98Z" fill="#d26930"/>
+      <path d="M39 95L66 48L93 97Z" fill="#3c382a"/>
+      <path d="M66 26L112 99M64 29L20 95" fill="none" stroke="#ffeeab" stroke-width="3"/>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-bag" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="#93b5ab"/>
+      <path d="M0 0H50L138 120H0Z" fill="#b7c5aa"/>
+      <path d="M0 98L180 74V120H0Z" fill="#537a72"/>
+      <ellipse cx="107" cy="99" rx="55" ry="8" fill="#2c504a"/>
+      <g transform="rotate(-10 90 60)">
+        <path d="M68 47V34C68 4 106 3 106 34V47" fill="none" stroke="#233f41" stroke-width="7"/>
+        <path d="M44 36H131L126 102H49Z" fill="#f9d468"/>
+        <path d="M49 102L61 85L65 37H44Z" fill="#d99030"/>
+        <path d="M65 36V100M111 36V100" stroke="#ae6234" stroke-width="2" stroke-dasharray="3 2"/>
+        <rect x="78" y="50" width="24" height="17" fill="#f8edc3"/>
+        <path d="M84 58H96" stroke="#39433a" stroke-width="3"/>
+      </g>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-paper" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="#e0b091"/>
+      <path d="M125 0H180V120H20Z" fill="#bb745d"/>
+      <g transform="rotate(-19 90 60)">
+        <rect x="65" y="25" width="67" height="90" rx="4" fill="#7e413a"/>
+        <rect x="52" y="17" width="69" height="90" rx="3" fill="#ffebc3"/>
+        <rect x="50" y="13" width="69" height="90" rx="3" fill="#2f5058"/>
+        <path d="M59 14V103" stroke="#1d3539" stroke-width="2"/>
+        <path d="M108 14V103" stroke="#e0a949" stroke-width="4"/>
+        <rect x="70" y="28" width="29" height="19" fill="#ffeaba"/>
+        <path d="M76 34H93M76 39H87" stroke="#443b36" stroke-width="2"/>
+      </g>
+      <use href="#emulsion"/>
+    </symbol>
+    <symbol id="cover-audio" viewBox="0 0 180 120">
+      <rect width="180" height="120" fill="#f7bb63"/>
+      <circle cx="90" cy="57" r="48" fill="#fbd993"/>
+      <ellipse cx="100" cy="104" rx="48" ry="6" fill="#d69649"/>
+      <g transform="rotate(-14 90 60)">
+        <path d="M47 75C30 -3 150 -3 133 75" fill="none" stroke="#1d2629" stroke-width="11"/>
+        <path d="M47 75Q41 54 48 42M133 75Q139 54 132 42" fill="none" stroke="#b8743a" stroke-width="6"/>
+        <rect x="41" y="60" width="29" height="40" rx="12" fill="#484946"/>
+        <rect x="110" y="60" width="29" height="40" rx="12" fill="#484946"/>
+        <rect x="58" y="56" width="17" height="48" rx="8" fill="#1d2629"/>
+        <rect x="105" y="56" width="17" height="48" rx="8" fill="#1d2629"/>
+      </g>
+      <use href="#emulsion"/>
+    </symbol>
+    <g id="merch">
+      <rect width="180" height="120" fill="currentColor"/>
+      <circle cx="85" cy="50" r="43" fill="#ffefb3" opacity=".54"/>
+      <path d="M0 88L180 68V120H0Z" fill="#321736" opacity=".19"/>
+      <ellipse cx="98" cy="99" rx="56" ry="7" fill="#201a21" opacity=".38"/>
+    </g>
+    <symbol id="product-SKU01" viewBox="0 0 180 120">
+      <use href="#merch" color="#e5a261"/>
+      <path d="M108 48Q148 29 132 73L111 85M71 85Q38 76 27 35L16 32" fill="none" stroke="#543126" stroke-width="8"/>
+      <path d="M69 37H107L124 87Q93 107 52 88Z" fill="#394445"/>
+      <path d="M67 36H111M90 24V35" stroke="#34231e" stroke-width="9"/>
+      <path d="M72 42L63 86H73L80 42" fill="#fff" opacity=".35"/>
+    </symbol>
+    <symbol id="product-SKU02" viewBox="0 0 180 120">
+      <use href="#merch" color="#f5ac65"/>
+      <path d="M64 56H113L123 94Q91 104 53 94Z" fill="#fff2c6"/>
+      <path d="M114 62Q149 58 132 82L117 85" fill="none" stroke="#fff2c6" stroke-width="6"/>
+      <path d="M66 76H111L116 91Q88 97 60 91Z" fill="#693b26"/>
+      <path d="M43 22H134L104 58H74Z" fill="#345559"/>
+      <path d="M63 25L81 53M87 25V53M111 25L97 53" stroke="#678882" stroke-width="5"/>
+      <rect x="48" y="54" width="81" height="7" rx="3" fill="#252c2a"/>
+    </symbol>
+    <symbol id="product-SKU03" viewBox="0 0 180 120">
+      <use href="#merch" color="#d18d68"/>
+      <path d="M87 39V26L129 20" stroke="#24242a" fill="none" stroke-width="5"/>
+      <rect x="119" y="11" width="24" height="13" rx="6" fill="#442922"/>
+      <path d="M58 34H116L105 60H70Z" fill="#38494b"/>
+      <rect x="59" y="55" width="55" height="44" rx="6" fill="#25282c"/>
+      <rect x="64" y="72" width="45" height="21" rx="3" fill="#be864c"/>
+    </symbol>
+    <symbol id="product-SKU04" viewBox="0 0 180 120"><use href="#cover-coffee" width="180" height="120"/></symbol>
+    <symbol id="product-SKU05" viewBox="0 0 180 120">
+      <use href="#merch" color="#c18f79"/>
+      <path d="M60 18H113L119 98H51Z" fill="#ffecbd"/>
+      <path d="M58 27H115" stroke="#57372b" stroke-width="5"/>
+      <ellipse cx="85" cy="62" rx="13" ry="18" transform="rotate(36 85 62)" fill="#6b3927"/>
+      <path d="M94 48Q80 54 86 62T76 76" stroke="#f6c073" stroke-width="3" fill="none"/>
+    </symbol>
+    <symbol id="product-SKU06" viewBox="0 0 180 120"><use href="#cover-tent" width="180" height="120"/></symbol>
+    <symbol id="product-SKU07" viewBox="0 0 180 120">
+      <use href="#merch" color="#8bb3a0"/>
+      <path d="M52 18L121 99M44 98L133 56" fill="none" stroke="#283c38" stroke-width="7"/>
+      <path d="M42 16H104L119 56H57Z" fill="#d4842f"/>
+      <path d="M58 56H137V67H62Z" fill="#ffce67"/>
+      <path d="M58 48H105" stroke="#ffedca" stroke-width="4"/>
+    </symbol>
+    <symbol id="product-SKU08" viewBox="0 0 180 120">
+      <use href="#merch" color="#85ac94"/>
+      <path d="M66 63H114L126 97H53Z" fill="#c64c23"/>
+      <path d="M82 65V48M98 65V48M51 39L66 53H114L129 39M49 52H131" fill="none" stroke="#243438" stroke-width="7"/>
+      <path d="M90 12Q76 31 80 39Q92 54 102 37Q105 30 90 12Z" fill="#ffb41e"/>
+      <path d="M90 26L84 40H96Z" fill="#fffee2"/>
+      <rect x="73" y="75" width="34" height="10" fill="#ffdb8e"/>
+    </symbol>
+    <symbol id="product-SKU09" viewBox="0 0 180 120">
+      <use href="#merch" color="#c0b787"/>
+      <g transform="rotate(-16 89 57)">
+        <rect x="40" y="37" width="104" height="45" rx="12" fill="#446c5a"/>
+        <ellipse cx="44" cy="59" rx="16" ry="23" fill="#91ae73"/>
+        <path d="M75 36V82M116 36V82" stroke="#293229" stroke-width="9"/>
+      </g>
+    </symbol>
+    <symbol id="product-SKU10" viewBox="0 0 180 120">
+      <use href="#merch" color="#789898"/>
+      <path d="M70 45V26C70 4 110 4 110 26V45" fill="none" stroke="#254445" stroke-width="5"/>
+      <path d="M59 48L73 29H107L122 48Z M69 79H112L121 99H59Z" fill="#254445"/>
+      <path d="M67 49H113V81H67Z" fill="#ffce42"/>
+      <path d="M78 53V78M102 53V78" stroke="#fff8b6" stroke-width="6"/>
+    </symbol>
+    <symbol id="product-SKU11" viewBox="0 0 180 120"><use href="#cover-bag" width="180" height="120"/></symbol>
+    <symbol id="product-SKU12" viewBox="0 0 180 120">
+      <use href="#merch" color="#98b5bb"/>
+      <circle cx="90" cy="25" r="12" fill="none" stroke="#2f4038" stroke-width="6"/>
+      <rect x="53" y="22" width="74" height="78" rx="21" fill="#314b4f"/>
+      <rect x="61" y="60" width="58" height="33" rx="10" fill="#587775"/>
+      <path d="M65 70H114M84 40H96" stroke="#ffe1a3" stroke-width="5"/>
+    </symbol>
+    <symbol id="product-SKU13" viewBox="0 0 180 120">
+      <use href="#merch" color="#94b29f"/>
+      <path d="M62 27H118L111 98H69Z" fill="#fff1ce"/>
+      <path d="M64 44H117L114 75H66Z" fill="#d18c40"/>
+      <rect x="58" y="19" width="64" height="13" rx="5" fill="#37504b"/>
+    </symbol>
+    <symbol id="product-SKU14" viewBox="0 0 180 120">
+      <use href="#merch" color="#96b9c9"/>
+      <path d="M89 11V88Q88 107 73 97L69 89" fill="none" stroke="#26424a" stroke-width="6"/>
+      <path d="M26 58Q46 -20 150 46Q122 43 114 55Q104 45 72 57Q62 45 26 58Z" fill="#d65937"/>
+      <path d="M72 57Q65 35 88 17Q114 31 114 55Q97 46 72 57" fill="#ffbd48"/>
+    </symbol>
+    <symbol id="product-SKU15" viewBox="0 0 180 120">
+      <use href="#merch" color="#8ca996"/>
+      <rect x="36" y="32" width="108" height="64" rx="16" fill="#d68b44"/>
+      <path d="M38 46H143" stroke="#ffdf8b" stroke-width="9"/>
+      <path d="M122 45L128 63" stroke="#304747" stroke-width="7"/>
+    </symbol>
+    <symbol id="product-SKU16" viewBox="0 0 180 120"><use href="#cover-paper" width="180" height="120"/></symbol>
+    <symbol id="product-SKU17" viewBox="0 0 180 120">
+      <use href="#merch" color="#e5b090"/>
+      <g transform="rotate(-40 90 60)">
+        <rect x="45" y="50" width="100" height="19" rx="5" fill="#465c64"/>
+        <path d="M20 60L48 50V69Z M123 50H132V69H123Z" fill="#f5cb6a"/>
+        <path d="M89 45H145V68" stroke="#27312f" stroke-width="6" fill="none"/>
+      </g>
+    </symbol>
+    <symbol id="product-SKU18" viewBox="0 0 180 120">
+      <use href="#merch" color="#d08f77"/>
+      <g transform="rotate(12 90 60)">
+        <rect x="56" y="18" width="67" height="85" rx="4" fill="#fff1bf"/>
+        <path d="M72 22V100M82 22V100M92 22V100M102 22V100M112 22V100M67 34H120M67 46H120M67 58H120M67 70H120M67 82H120M67 94H120" stroke="#bb9271" stroke-width="2"/>
+        <path d="M57 18V102" stroke="#563932" stroke-width="10"/>
+      </g>
+    </symbol>
+    <symbol id="product-SKU19" viewBox="0 0 180 120">
+      <use href="#merch" color="#b3998b"/>
+      <path d="M44 37H118V98H44Z" fill="#ed9459"/>
+      <path d="M55 24H132V88H55Z" fill="#fbe079"/>
+      <path d="M105 88L132 65H105Z" fill="#fcf4ce"/>
+    </symbol>
+    <symbol id="product-SKU20" viewBox="0 0 180 120">
+      <use href="#merch" color="#b0877c"/>
+      <path d="M41 36L120 16L140 86L60 105Z" fill="#573439"/>
+      <path d="M64 30L93 23L109 87L91 78L80 94Z" fill="#eebd55"/>
+    </symbol>
+    <symbol id="product-SKU21" viewBox="0 0 180 120"><use href="#cover-audio" width="180" height="120"/></symbol>
+    <symbol id="product-SKU22" viewBox="0 0 180 120">
+      <use href="#merch" color="#e7b26a"/>
+      <rect x="58" y="14" width="64" height="86" rx="6" fill="#283139"/>
+      <circle cx="90" cy="33" r="10" fill="#c7ad8c"/>
+      <circle cx="90" cy="70" r="22" fill="#646266"/>
+      <circle cx="90" cy="70" r="13" fill="#131e23"/>
+    </symbol>
+    <symbol id="product-SKU23" viewBox="0 0 180 120">
+      <use href="#merch" color="#dd994e"/>
+      <path d="M61 42L73 88M118 42L106 88" stroke="#283749" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="66" cy="42" r="20" fill="#fff1c3"/>
+      <circle cx="113" cy="42" r="20" fill="#fff1c3"/>
+      <path d="M74 42H83M96 42H105" stroke="#332d2a" stroke-width="9"/>
+    </symbol>
+    <symbol id="product-SKU24" viewBox="0 0 180 120">
+      <use href="#merch" color="#e4a85e"/>
+      <rect x="33" y="23" width="115" height="78" rx="8" fill="#b75635"/>
+      <circle cx="78" cy="61" r="34" fill="#2e333a"/>
+      <circle cx="78" cy="61" r="12" fill="#fdd469"/>
+      <path d="M128 38V76L109 84" fill="none" stroke="#efe4c5" stroke-width="6"/>
+    </symbol>
+    <symbol id="product-SKU25" viewBox="0 0 180 120">
+      <use href="#merch" color="#c8976a"/>
+      <path d="M45 63V44C45 10 134 10 134 44V63" fill="none" stroke="#39362e" stroke-width="8"/>
+      <rect x="35" y="41" width="110" height="56" rx="21" fill="#285c61"/>
+      <path d="M47 59H133M47 69H133M47 79H133" stroke="#81a294" stroke-dasharray="4 5" stroke-width="4"/>
+    </symbol>
   </defs>
 </svg>

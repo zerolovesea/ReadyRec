@@ -47,26 +47,79 @@
   color: var(--muted);
   padding: 6px 15px;
 }
-.ft-copy .ft-picker {
-  display: grid;
-  width: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.ft-library {
   margin: 22px 0;
-}
-.ft-copy .ft-picker button {
-  font-size: clamp(13px, 1vw, 14px);
-  min-height: 40px;
+  display: grid;
   gap: 5px;
-  padding: 6px 2px;
 }
-.ft-copy .ft-picker svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
+.ft-library [role="group"] {
+  display: grid;
+  grid-template-columns: 3.5em 1fr;
+  align-items: start;
+  font-size: 13px;
 }
-.ft-copy .ft-picker [aria-pressed="true"] svg {
+.ft-library [role="group"] > span {
+  color: var(--muted);
+  line-height: 34px;
+}
+.ft-library [role="group"] > div + div {
+  grid-column: 2;
+  margin-top: 3px;
+}
+.ft-library [role="group"] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 2px;
+}
+.ft-library button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  min-height: 34px;
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s;
+}
+.ft-library button svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.32s var(--ease);
+}
+.ft-library button:hover {
   color: var(--ink);
+  background: var(--soft);
+}
+.ft-library button:hover svg {
+  transform: translateY(-2px) rotate(-12deg);
+}
+.ft-library button[aria-pressed="true"] {
+  color: var(--action);
+  background: var(--select);
+}
+.ft-library button[aria-pressed="true"] svg {
   fill: var(--yellow);
+}
+@media (min-width: 801px) and (max-width: 1150px), (max-width: 480px) {
+  .ft-library button {
+    padding: 6px 7px;
+    font-size: 13px;
+  }
+  .ft-library button svg {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .ft-library [role="group"] {
+    grid-template-columns: 3.25em 1fr;
+  }
+  .ft-library button {
+    padding: 5px;
+  }
 }
 #ft-options {
   flex-wrap: wrap;
@@ -116,7 +169,7 @@
   line-height: 1.74;
 }
 .ft-note {
-  min-height: 104px;
+  min-height: 92px;
 }
 .ft-sketch,
 .ft-scene {
@@ -191,6 +244,22 @@
 #ft-wires[data-layer="2"] [data-area="2"] {
   fill: var(--yellow);
   stroke: #28230c;
+}
+#ft-wires[data-layer="0"] [data-area="0"] + .ft-token,
+#ft-wires[data-layer="1"] [data-area="1"] + .ft-token,
+#ft-wires[data-layer="2"] [data-area="2"] + .ft-token {
+  fill: #211d0d;
+}
+#ft-wires .ft-block {
+  transition: fill 0.25s var(--ease);
+}
+#ft-wires {
+  cursor: pointer;
+}
+#ft-wires[data-hover="0"] [data-area="0"],
+#ft-wires[data-hover="1"] [data-area="1"],
+#ft-wires[data-hover="2"] [data-area="2"] {
+  stroke-width: 2;
 }
 #ft-wires path.ft-charge {
   stroke: var(--yellow);
@@ -318,6 +387,7 @@
 #ft-options {
   background: var(--paper);
   flex: none;
+  max-width: 53%;
 }
 #ft-options button {
   min-width: 50px;
@@ -539,9 +609,6 @@
   .ft-note {
     min-height: 0;
   }
-  .ft-copy .ft-picker {
-    margin: 20px 0;
-  }
   .ft-head {
     align-items: flex-start;
     flex-direction: column;
@@ -554,6 +621,7 @@
     min-height: 3.5em;
   }
   #ft-options {
+    max-width: none;
     width: 100%;
   }
   #ft-options button {
@@ -613,9 +681,6 @@
   .ft-nodes button b {
     font-size: 14px;
   }
-  .ft-copy .ft-picker {
-    width: 100%;
-  }
   .ft-picker button {
     font-size: 13px;
     flex: 1;
@@ -652,11 +717,6 @@
   }
   .ft-count span {
     font-size: 30px;
-  }
-}
-@media (min-width: 801px) and (max-width: 1000px), (max-width: 440px) {
-  .ft-copy .ft-picker svg {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

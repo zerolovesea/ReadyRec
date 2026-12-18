@@ -1,6 +1,8 @@
 (() => {
   "use strict";
-  const { viewers, movies, ratings, train } = window.ReadyRecFilms;
+  const { people, items, events, train, labels } =
+    window.ReadyRecScenarios.shop;
+  const signals = { 4: "加购或下单", 5: "仅下单" };
   const resources = window.ReadyRecResources;
   const area = document.getElementById("case");
   const one = (selector) => area.querySelector(selector);
@@ -10,30 +12,31 @@
   const names = {
     popular: "热门召回",
     content: "内容召回",
+    itemcf: "ItemCF + 热门",
     hybrid: "双路融合",
     rank: "双路融合 + LR",
   };
   const sources = {
     file: [
-      ["csv", "ratings.csv"],
-      ["csv", "users.csv"],
-      ["excel", "movies.xlsx"],
+      ["csv", "events.csv"],
+      ["csv", "visitors.csv"],
+      ["excel", "items.xlsx"],
     ],
     mixed: [
-      ["mysql", "MySQL · ratings"],
-      ["postgres", "PostgreSQL · users"],
-      ["excel", "movies.xlsx"],
+      ["mysql", "MySQL · events"],
+      ["postgres", "PostgreSQL · visitors"],
+      ["excel", "items.xlsx"],
     ],
     hive: [
-      ["hive", "Hive · ratings"],
-      ["hive", "Hive · users"],
-      ["hive", "Hive · movies"],
+      ["hive", "Hive · events"],
+      ["hive", "Hive · visitors"],
+      ["hive", "Hive · items"],
     ],
   };
   const form = {
     source: "file",
     days: "7",
-    stars: "4",
+    signal: "4",
     branch: "hybrid",
     rank: "yes",
     rounds: "20",
@@ -47,7 +50,7 @@
     delivery,
     person = 0;
   const percent = (value) => Math.round(value * 100) + "%";
-  const rows = () => ratings.slice(-Number(form.days) * viewers.length);
+  const rows = () => events.slice(-Number(form.days) * people.length);
   const model = () =>
     form.branch === "hybrid" && form.rank === "yes" ? "rank" : form.branch;
   const el = (tag, text) => {
@@ -55,13 +58,13 @@
     item.textContent = text;
     return item;
   };
-  function cover(movie) {
+  function cover(product) {
     const ns = "http://www.w3.org/2000/svg";
     const poster = document.createElementNS(ns, "svg");
     poster.setAttribute("viewBox", "0 0 180 120");
     poster.setAttribute("aria-hidden", "true");
     const art = document.createElementNS(ns, "use");
-    art.setAttribute("href", "#cover-" + movie.cover);
+    art.setAttribute("href", "#product-" + product.id);
     poster.append(art);
     return poster;
   }
@@ -75,7 +78,7 @@
     return buttons;
   }
   function sourceTables() {
-    const counts = [rows().length, viewers.length, movies.length];
+    const counts = [rows().length, people.length, items.length];
     all(".case-tables > div").forEach((row, i) => {
       const [icon, name] = sources[form.source][i];
       row.querySelector("use").setAttribute("href", "#rrs-mark-" + icon);
@@ -87,27 +90,31 @@
     const input = rows();
     const trainRows = input.filter((r) => r.time < input.at(-1).time);
     const positives = trainRows.filter(
-      (r) => r.rating >= Number(form.stars),
+      (r) => r.level >= Number(form.signal),
     ).length;
     one("#case-history").textContent =
       "已关联 " +
       input.length +
-      " 条评分 · 训练 " +
+      " 条行为记录 · 训练 " +
       trainRows.length +
       " 条 · 留出最后一天测试";
-    one("#case-films").replaceChildren(
-      ...[1, 2, 3, 4, 5].map((stars) => {
-        const count = trainRows.filter((r) => r.rating === stars).length;
+    one("#case-actions-chart").replaceChildren(
+      ...[1, 2, 3, 4, 5].map((signal) => {
+        const count = trainRows.filter((r) => r.level === signal).length;
         const part = el("div", "");
-        part.classList.toggle("case-match", stars >= Number(form.stars));
+        part.classList.toggle("case-match", signal >= Number(form.signal));
         const bar = el("i", "");
         bar.style.height = Math.max(2, (count / trainRows.length) * 205) + "px";
-        part.append(el("b", count), bar, el("small", stars + " 星"));
+        part.append(
+          el("b", count),
+          bar,
+          el("small", labels.actions[signal - 1]),
+        );
         return part;
       }),
     );
     one("#case-labels").textContent =
-      positives + " 条喜欢记录 · 特征为类型偏好、影片热度";
+      positives + " 条正样本 · 计算品类偏好和商品热度";
   }
   function flow() {
     const mode = model();
@@ -116,12 +123,14 @@
     one("#case-sort").hidden = !dual;
     one("#case-epochs").hidden = !ranked;
     const labels = {
-      popular: "按喜欢人数排序。",
-      content: "优先推荐观众喜欢的类型。",
-      hybrid: "两路候选合并去重，按综合名次选出前 3 部。",
-      rank: "按预测喜欢概率，从 10 部候选中选出前 3 部。",
+      popular: "按有正反馈的访客人数排序。",
+      content: "优先推荐访客偏好的品类。",
+      itemcf: "按商品共现找相似款，不足 3 件时用热门商品补齐。",
+      hybrid: "两路候选合并去重，按综合名次选出前 3 件。",
+      rank: "从 10 件候选商品中选出转化概率最高的 3 件。",
     };
     one("#case-strategy").textContent = labels[mode];
+    one("#case-path b").textContent = mode === "itemcf" ? "ItemCF" : "内容";
     const positions = dual
       ? [
           [13, 24],
@@ -132,14 +141,14 @@
         ]
       : [
           mode === "popular" ? [26, 50] : null,
-          mode === "content" ? [26, 50] : null,
+          mode !== "popular" ? [26, 50] : null,
           null,
           null,
           [74, 50],
         ];
     one("#case-path").setAttribute(
       "aria-label",
-      names[mode] + "，每人推荐三部",
+      names[mode] + "，每人推荐三件商品",
     );
     all("#case-path span").forEach((node, i) => {
       const point = positions[i];
@@ -226,10 +235,10 @@
   function training() {
     if (!preflight()) return;
     const hardware = resources.read();
-    const run = train(form.stars, {
+    const run = train(form.signal, {
       epochs: form.rounds,
       shards: hardware.shards,
-      ratings: rows(),
+      events: rows(),
     });
     experiment = { id: ++version, run, model: model(), hardware };
     approved = false;
@@ -254,10 +263,9 @@
       " 条测试";
     one(".case-loss").hidden = model() !== "rank";
     if (model() === "rank") plot(run.loss);
-    const show = Object.keys(names).slice(
-      0,
-      form.branch === "hybrid" ? (model() === "rank" ? 4 : 3) : 2,
-    );
+    const show = ["popular", "content", "itemcf"];
+    if (form.branch === "hybrid") show.push("hybrid");
+    if (model() === "rank") show.push("rank");
     one("#case-scores").replaceChildren(
       ...show.map((key) => {
         const box = el("button", "");
@@ -266,6 +274,7 @@
         box.addEventListener("click", () => {
           if (experiment.model === key) return;
           experiment.model = key;
+          one(".case-loss").hidden = key !== "rank";
           approved = false;
           delivery = null;
           progress();
@@ -293,24 +302,23 @@
     one("#case-package-data").textContent =
       (hardware.host === "remote" ? "远程 CPU" : hardware.label) +
       " · " +
-      form.stars +
-      " 星及以上";
+      signals[form.signal];
     one("#case-channel").hidden = cluster;
     one("#case-target").textContent = cluster
       ? "本页生成批量结果，不写入外部表。"
       : form.channel === "query"
-        ? "按观众查询预计算片单，仅当前网页有效。"
-        : "导出全部推荐明细，每部电影一行。";
+        ? "按访客查询推荐清单，仅当前网页有效。"
+        : "导出全部推荐明细，每件商品一行。";
     one("#case-publish span").textContent = cluster
       ? "批量推理"
       : form.channel === "query"
         ? "发布并查询"
-        : "发布并生成片单";
+        : "生成推荐清单";
   }
   function publish() {
     if (!approved) return;
     const { id, run, model: chosen, hardware } = experiment;
-    const catalog = viewers.map((user) => run.recommend(user.id, chosen));
+    const catalog = people.map((user) => run.recommend(user.id, chosen));
     const cluster = hardware.kind === "cluster";
     delivery = {
       catalog,
@@ -318,25 +326,25 @@
       query: !cluster && form.channel === "query",
     };
     const lines = catalog.flatMap((list, i) =>
-      list.map((movie, j) => [
-        viewers[i].id,
-        form.stars,
+      list.map((product, j) => [
+        people[i].id,
+        signals[form.signal],
         chosen,
         j + 1,
-        movie.id,
-        movie.title,
-        movie.genre,
-        movie.reason,
+        product.id,
+        product.title,
+        product.category,
+        product.reason,
       ]),
     );
     const csv = [
-      "user_id,min_stars,model,rank,movie_id,title,genre,reason",
+      "visitor_id,positive_event,model,rank,sku_id,product_name,category,reason",
       ...lines.map((row) =>
         row.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(","),
       ),
     ];
     const file = one("#case-export");
-    file.download = "readyrec-movies-v" + id + ".csv";
+    file.download = "readyrec-shop-v" + id + ".csv";
     file.href =
       "data:text/csv;charset=utf-8," +
       encodeURIComponent("\ufeff" + csv.join("\r\n") + "\r\n");
@@ -347,9 +355,9 @@
       " · " +
       (cluster ? "批推完成" : delivery.query ? "页内查询已启用" : "已发布");
     const kpis = [
-      ["覆盖观众", viewers.length - empty + " 人"],
+      ["覆盖访客", people.length - empty + " 人"],
       ["推荐明细", lines.length + " 行"],
-      ["覆盖率", percent(1 - empty / viewers.length)],
+      ["覆盖率", percent(1 - empty / people.length)],
     ];
     one("#case-kpis").replaceChildren(
       ...kpis.map(([key, value]) => {
@@ -359,21 +367,21 @@
       }),
     );
     const metric = run.metrics[chosen];
-    const allFilms = catalog.flat();
+    const allProducts = catalog.flat();
     const numbers = [
       percent(metric.hit),
       metric.ndcg.toFixed(3),
       empty + " 人",
-      new Set(allFilms.map((m) => m.id)).size + " / " + movies.length,
+      new Set(allProducts.map((m) => m.id)).size + " / " + items.length,
     ];
     all("#case-report .case-field b").forEach((node, i) => {
       node.textContent = numbers[i];
     });
     one("#case-genres").replaceChildren(
-      ...Array.from(new Set(movies.map((m) => m.genre)), (genre) => {
-        const count = allFilms.filter((m) => m.genre === genre).length;
+      ...Array.from(new Set(items.map((m) => m.category)), (genre) => {
+        const count = allProducts.filter((m) => m.category === genre).length;
         const item = el("span", genre + " " + count);
-        item.style.setProperty("--freq", percent(count / allFilms.length));
+        item.style.setProperty("--freq", percent(count / allProducts.length));
         return item;
       }),
     );
@@ -383,19 +391,19 @@
     go(6);
   }
   function showViewer() {
-    const user = viewers[person];
+    const user = people[person];
     one("#case-audience strong").textContent = user.name + " · " + user.id;
     one("#case-audience small").textContent = delivery.query
       ? "页内查询 " + ++delivery.queries + " 次"
-      : person + 1 + " / " + viewers.length;
+      : person + 1 + " / " + people.length;
     one("#case-list").replaceChildren(
-      ...delivery.catalog[person].map((movie, i) => {
+      ...delivery.catalog[person].map((product, i) => {
         const item = el("li", "");
-        const details = el("div", movie.title);
-        details.append(el("small", movie.genre + " · " + movie.reason));
+        const details = el("div", product.title);
+        details.append(el("small", product.category + " · " + product.reason));
         item.append(
           el("span", String(i + 1).padStart(2, "0")),
-          cover(movie),
+          cover(product),
           details,
         );
         return item;
@@ -470,7 +478,7 @@
           resources.setKind(value === "hive" ? "cluster" : "single");
         }
         if (key === "source" || key === "days") sourceTables();
-        if (key === "stars") featureStats();
+        if (key === "signal") featureStats();
         if (["branch", "rank", "rounds"].includes(key)) flow();
       });
   }
@@ -493,7 +501,7 @@
   one("#case-publish").addEventListener("click", publish);
   all("#case-audience button").forEach((button, i) =>
     button.addEventListener("click", () => {
-      person = (person + (i === 0 ? -1 : 1) + viewers.length) % viewers.length;
+      person = (person + (i === 0 ? -1 : 1) + people.length) % people.length;
       showViewer();
     }),
   );

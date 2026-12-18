@@ -1,8 +1,8 @@
 <section id="case" class="wrap section" aria-labelledby="case-title">
   <div class="case-guide">
-    <h2 id="case-title">搭建电影推荐系统</h2>
-    <p>为 20 位观众各推荐 3 部没看过的电影。</p>
-    <ol class="case-steps" aria-label="电影推荐步骤">
+    <h2 id="case-title">独立站商品推荐</h2>
+    <p>用浏览、加购和订单记录，搭建「猜你喜欢」。</p>
+    <ol class="case-steps" aria-label="商品推荐步骤">
       <li><button type="button" aria-current="step">{{database}}<span>数据源</span></button></li>
       <li><button type="button">{{workflow}}<span>特征<em>工程</em></span></button></li>
       <li><button type="button">{{waypoints}}<span><em>流程</em>编排</span></button></li>
@@ -21,12 +21,12 @@
         <button type="button" data-source="hive" aria-pressed="false">{{server}}Hive 数仓</button>
       </div>
       <div class="case-tables">
-        <div><svg aria-hidden="true"><use/></svg><div>评分表 <small>主表</small><code></code></div><b></b></div>
-        <div><svg aria-hidden="true"><use/></svg><div>观众表 <small>user_id</small><code></code></div><b></b></div>
-        <div><svg aria-hidden="true"><use/></svg><div>电影表 <small>movie_id</small><code></code></div><b></b></div>
+        <div><svg aria-hidden="true"><use/></svg><div>行为表 <small>主表</small><code></code></div><b></b></div>
+        <div><svg aria-hidden="true"><use/></svg><div>访客表 <small>visitor_id</small><code></code></div><b></b></div>
+        <div><svg aria-hidden="true"><use/></svg><div>商品表 <small>sku_id</small><code></code></div><b></b></div>
       </div>
-      <div class="case-field"><span>评分范围</span>
-        <div class="ft-picker" role="group" aria-label="评分范围">
+      <div class="case-field"><span>行为范围</span>
+        <div class="ft-picker" role="group" aria-label="行为范围">
           <button type="button" data-days="5" aria-pressed="false">近 5 天</button>
           <button type="button" data-days="7" aria-pressed="true">近 7 天</button>
         </div>
@@ -34,13 +34,13 @@
       <div class="case-actions"><button type="button" class="button primary" data-go="1">关联三张表 {{arrow-right}}</button></div>
     </div>
     <div class="case-panel" id="case-features" hidden>
-      <h3 tabindex="-1">定义喜欢的标准</h3>
+      <h3 tabindex="-1">哪些行为算转化？</h3>
       <p id="case-history"></p>
-      <div class="case-rail" id="case-films" aria-label="训练集评分分布"></div>
+      <div class="case-rail" id="case-actions-chart" aria-label="训练集行为分布"></div>
       <div class="case-field"><span>正样本</span>
-        <div class="ft-picker" role="group" aria-label="喜欢的评分条件">
-          <button type="button" data-stars="4" aria-pressed="true">4 星及以上</button>
-          <button type="button" data-stars="5" aria-pressed="false">仅 5 星</button>
+        <div class="ft-picker" role="group" aria-label="转化条件">
+          <button type="button" data-signal="4" aria-pressed="true">加购或下单</button>
+          <button type="button" data-signal="5" aria-pressed="false">仅下单</button>
         </div>
       </div>
       <p id="case-labels" role="status"></p>
@@ -54,11 +54,12 @@
       <div class="ft-picker" role="group" aria-label="召回策略">
         <button type="button" data-branch="popular" aria-pressed="false">热门</button>
         <button type="button" data-branch="content" aria-pressed="false">内容</button>
+        <button type="button" data-branch="itemcf" aria-pressed="false">ItemCF</button>
         <button type="button" data-branch="hybrid" aria-pressed="true">双路融合</button>
       </div>
       <div id="case-path" role="img">
         <svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100"></svg>
-        <span>{{flame}}热门</span><span>{{film}}内容</span><span>{{merge}}去重</span><span>{{layers}}LR 精排</span><span>Top 3</span>
+        <span>{{flame}}热门</span><span>{{layers}}<b>内容</b></span><span>{{merge}}去重</span><span>{{layers}}LR 精排</span><span>Top 3</span>
       </div>
       <div class="case-field" id="case-sort">
         <span>精排</span>
@@ -121,12 +122,12 @@
           <button type="button" data-channel="query" aria-pressed="false">在线查询</button>
         </div>
       </div>
-      <div class="case-field">推理范围 <b>全部 20 位观众</b></div>
-      <div class="case-field">每人返回 <b>3 部未看电影</b></div>
+      <div class="case-field">推理范围 <b>全部 20 位访客</b></div>
+      <div class="case-field">每人返回 <b>3 件未浏览的商品</b></div>
       <p id="case-target"></p>
       <div class="case-actions">
         <button type="button" class="text-link" data-go="4">{{arrow-left}} 指标</button>
-        <button type="button" class="button primary" id="case-publish"><span>发布并生成片单</span>{{arrow-right}}</button>
+        <button type="button" class="button primary" id="case-publish"><span>生成推荐清单</span>{{arrow-right}}</button>
       </div>
     </div>
     <div class="case-panel" id="case-results" hidden>
@@ -138,9 +139,9 @@
       </div>
       <div id="case-catalog">
         <div id="case-audience">
-          <button type="button" class="icon" aria-label="上一位观众">{{chevron-left}}</button>
+          <button type="button" class="icon" aria-label="上一位访客">{{chevron-left}}</button>
           <strong></strong>
-          <button type="button" class="icon" aria-label="下一位观众">{{chevron-right}}</button>
+          <button type="button" class="icon" aria-label="下一位访客">{{chevron-right}}</button>
           <small></small>
         </div>
         <ol id="case-list" aria-live="polite"></ol>
@@ -148,8 +149,8 @@
       <div id="case-report" hidden>
         <div class="case-field">命中率@3 <b></b></div>
         <div class="case-field">NDCG@3 <b></b></div>
-        <div class="case-field">空片单 <b></b></div>
-        <div class="case-field">影片覆盖 <b></b></div>
+        <div class="case-field">空名单 <b></b></div>
+        <div class="case-field">商品覆盖 <b></b></div>
         <div id="case-genres"></div>
       </div>
       <div class="case-actions">

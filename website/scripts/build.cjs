@@ -33,11 +33,11 @@ function icon(_, name) {
 // The site must never collect material from the application's documentation or workspace.
 const reviewed = {
   "public/docs/data.md":
-    "70476443a005e0f34b723fb80242e7d63c2c35849169a1646fa704f83142dded",
+    "d95776f2a1ee9b703a49b995643036f588fe55e64e4afce0e0045b9951bc5940",
   "public/docs/experiments.md":
-    "03fdd4277d1c2907aaa306c13ce3b03846ed9cdc29f9fa8cebbd9ca0ce3cba0e",
+    "0bbc6384080af7343e72aa07219a657b8d49c8fb299d09c3c99770423478c6df",
   "public/docs/serving.md":
-    "061aa7b76230114d164835f2a06171d2e4bfd6ed15465804c7477d8059ae2a71",
+    "02f1578d067a6cb346eb0fb61860a03a77d41b187d4382d29a07e335e936c8d1",
 };
 for (const [file, hash] of Object.entries(reviewed)) {
   if (createHash("sha256").update(read(file)).digest("hex") !== hash) {

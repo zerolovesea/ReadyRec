@@ -37,6 +37,7 @@ const scripts = [
   "sources.js",
   "features.js",
   "films.js",
+  "scenarios.js",
   "objectives.js",
   "tasks.js",
   "resource.js",
@@ -52,7 +53,28 @@ assert(
 );
 assert.deepEqual(
   [...index.matchAll(/data-net="([^"]+)"/g)].map((m) => m[1]),
-  ["wukong", "stem", "hinet", "hstu", "llm4rec", "generative"],
+  [
+    "itemcf",
+    "popular",
+    "content",
+    "tower",
+    "hstu",
+    "llm4rec",
+    "generative",
+    "rrf",
+    "lr",
+    "fm",
+    "dnn",
+    "deepfm",
+    "wukong",
+    "stem",
+    "hinet",
+    "diversity",
+    "quota",
+    "topk",
+    "forest",
+    "isolation",
+  ],
 );
 assert(
   index.includes('data-compute="single"') &&
@@ -60,6 +82,22 @@ assert(
 );
 assert(ids.includes("ft-options") && ids.includes("ft-rank"));
 const studio = read("src/studio.html");
+require("../public/films.js");
+require("../public/scenarios.js");
+for (const item of globalThis.ReadyRecScenarios.shop.items) {
+  assert(ids.includes("product-" + item.id), "缺少商品插画 " + item.id);
+}
+assert.deepEqual(
+  [...index.matchAll(/data-scene="([^"]+)"/g)].map((m) => m[1]),
+  ["shop", "reading", "film"],
+);
+assert(studio.includes("阅读平台") && index.includes("独立站商品推荐"));
+assert(
+  !/电影|影片|片单|观众|观影/.test(
+    studio + read("src/example.html") + read("public/features.js"),
+  ),
+);
+
 assert.deepEqual(
   [...index.matchAll(/data-goal="([^"]+)"/g)].map((m) => m[1]),
   [

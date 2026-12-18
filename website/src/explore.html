@@ -1,14 +1,40 @@
 <section id="models" class="ft-model" aria-labelledby="ft-model-title">
   <div class="ft-copy">
-    <h2 id="ft-model-title">拆开看推荐模型</h2>
-    <p>点开网络中的一层，试着调整它的参数。</p>
-    <div class="ft-picker" role="group" aria-label="选择模型结构">
-      <button type="button" aria-pressed="true" data-net="wukong">{{mouse-pointer-click}}CTR 预估</button>
-      <button type="button" aria-pressed="false" data-net="stem">{{split}}多任务</button>
-      <button type="button" aria-pressed="false" data-net="hinet">{{network}}多场景多任务</button>
-      <button type="button" aria-pressed="false" data-net="hstu">{{history}}序列推荐</button>
-      <button type="button" aria-pressed="false" data-net="llm4rec">{{brain}}LLM4Rec</button>
-      <button type="button" aria-pressed="false" data-net="generative">{{waypoints}}生成式推荐</button>
+    <h2 id="ft-model-title">拆开看推荐系统</h2>
+    <div class="ft-library" role="group" aria-label="模型与策略">
+      <div role="group" aria-label="召回"><span>召回</span><div>
+        <button type="button" aria-pressed="true" data-net="itemcf">{{network}}ItemCF</button>
+        <button type="button" aria-pressed="false" data-net="popular">{{flame}}热门</button>
+        <button type="button" aria-pressed="false" data-net="content">{{layers}}内容</button>
+        <button type="button" aria-pressed="false" data-net="tower">{{boxes}}双塔</button>
+      </div><div>
+        <button type="button" aria-pressed="false" data-net="hstu">{{history}}HSTU</button>
+        <button type="button" aria-pressed="false" data-net="llm4rec">{{brain}}LLM4Rec</button>
+        <button type="button" aria-pressed="false" data-net="generative">{{waypoints}}生成式</button>
+      </div></div>
+      <div role="group" aria-label="融合"><span>融合</span><div>
+        <button type="button" aria-pressed="false" data-net="rrf">{{combine}}RRF 去重</button>
+      </div></div>
+      <div role="group" aria-label="粗排"><span>粗排</span><div>
+        <button type="button" aria-pressed="false" data-net="lr">{{chart-spline}}LR</button>
+        <button type="button" aria-pressed="false" data-net="fm">{{grid-2x2}}FM</button>
+        <button type="button" aria-pressed="false" data-net="dnn">{{network}}DNN</button>
+      </div></div>
+      <div role="group" aria-label="精排"><span>精排</span><div>
+        <button type="button" aria-pressed="false" data-net="deepfm">{{component}}DeepFM</button>
+        <button type="button" aria-pressed="false" data-net="wukong">{{mouse-pointer-click}}WuKong</button>
+        <button type="button" aria-pressed="false" data-net="stem">{{split}}STEM</button>
+        <button type="button" aria-pressed="false" data-net="hinet">{{network}}HiNet</button>
+      </div></div>
+      <div role="group" aria-label="重排"><span>重排</span><div>
+        <button type="button" aria-pressed="false" data-net="diversity">{{shuffle}}多样性</button>
+        <button type="button" aria-pressed="false" data-net="quota">{{list-filter}}分组上限</button>
+        <button type="button" aria-pressed="false" data-net="topk">{{list-ordered}}Top K</button>
+      </div></div>
+      <div role="group" aria-label="树模型"><span>树模型</span><div>
+        <button type="button" aria-pressed="false" data-net="forest">{{trees}}随机森林</button>
+        <button type="button" aria-pressed="false" data-net="isolation">{{tree-pine}}孤立森林</button>
+      </div></div>
     </div>
     <div class="ft-note" aria-live="polite" aria-atomic="true">
       <h3 id="ft-layer-name"></h3>
@@ -19,7 +45,7 @@
     <div class="ft-bar"><strong id="ft-name"></strong><span id="ft-task"></span></div>
     <div class="ft-drawing">
       <svg id="ft-wires" aria-hidden="true" viewBox="0 0 570 264"></svg>
-      <div class="ft-parts" role="group" aria-label="查看模型各层"></div>
+      <div class="ft-parts" role="group" aria-label="查看处理步骤"></div>
     </div>
     <div class="ft-param">
       <span id="ft-param-label"></span>
@@ -56,7 +82,7 @@
     </div>
     <div class="ft-readout">
       <div class="ft-result" aria-live="polite" aria-atomic="true">
-        <div class="ft-count"><span id="ft-limit"></span><small>部 / 人</small></div>
+        <div class="ft-count"><span id="ft-limit"></span><small>项 / 人</small></div>
         <div><h3 id="ft-node-title"></h3><p id="ft-node-copy"></p></div>
       </div>
       <div class="ft-picker" role="group" id="ft-options"></div>

@@ -17,6 +17,7 @@ const files = [
   "features.css",
   "features.js",
   "films.js",
+  "scenarios.js",
   "objectives.js",
   "tasks.js",
   "tasks.css",

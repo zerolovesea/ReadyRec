@@ -2,7 +2,8 @@
   "use strict";
   const root = document.getElementById("tasks");
   const pick = (id) => root.querySelector("#goal-" + id);
-  const methods = window.ReadyRecObjectives;
+  const scenes = [...root.querySelectorAll("[data-scene]")];
+  let methods;
   const menu = [...root.querySelectorAll("[data-goal]")];
   const options = pick("values");
   const selection = new Map();
@@ -76,12 +77,25 @@
         return button;
       }),
     );
-    compute(key, selection.get(key) ?? (key === "strategy" ? 0 : 1));
+    compute(key, selection.get(key) ?? (key === "strategy" ? 2 : 1));
     reveal(root.querySelector(".goal-flow"));
   }
   for (const button of menu)
     button.addEventListener("click", () => show(button));
-  show(menu[0]);
+  function changeScene(button) {
+    const name = button.dataset.scene;
+    methods = window.ReadyRecObjectives[name];
+    const { outputs } = window.ReadyRecScenarios[name].labels;
+    scenes.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+    menu.forEach((b, i) => {
+      b.querySelector("small").textContent = outputs[i];
+    });
+    show(menu.find((b) => b.getAttribute("aria-pressed") === "true"));
+  }
+  scenes.forEach((button) =>
+    button.addEventListener("click", () => changeScene(button)),
+  );
+  changeScene(scenes[0]);
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(([entry]) => {
       root.classList.toggle("goal-visible", entry.isIntersecting);

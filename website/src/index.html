@@ -25,7 +25,7 @@
         <a href="#product">工作台</a>
         <a href="#tasks">建模任务</a>
         <a href="#features">产品功能</a>
-        <a href="#case">电影案例</a>
+        <a href="#case">独立站案例</a>
         <a href="#docs">文档</a>
       </nav>
       <div class="row tools">
@@ -37,18 +37,18 @@
   <main id="main">
     {{films}}
     <section class="hero" aria-labelledby="title">
-      <div class="signal" role="img" aria-label="两次观影记录汇入折纸 R，模型为观众选出三部电影">
+      <div class="signal" role="img" aria-label="行为记录汇入折纸 R，为每位用户匹配商品和内容">
         <canvas id="signal"></canvas>
-        <svg class="still city"><use href="#cover-city"/></svg>
+        <svg class="still city"><use href="#cover-audio"/></svg>
         <svg class="still sea"><use href="#cover-sea"/></svg>
         <svg class="still moon"><use href="#cover-sci-fi"/></svg>
-        <svg class="still car"><use href="#cover-adventure"/></svg>
-        <svg class="still forest"><use href="#cover-forest"/></svg>
+        <svg class="still car"><use href="#cover-bag"/></svg>
+        <svg class="still forest"><use href="#cover-coffee"/></svg>
       </div>
       <div class="hero-copy wrap">
         <h1 id="title">搭建你的<mark>推荐系统</mark></h1>
-        <p>从分类、回归到个性化推荐，<br>在画布上搭好每一步。</p>
-        <noscript>启用 JavaScript 可切换工作台界面和体验电影推荐。</noscript>
+        <p>帮顾客找到心仪的商品，<br>为读者选出下一篇好文章。</p>
+        <noscript>启用 JavaScript 可切换工作台界面和体验商品推荐。</noscript>
       </div>
     </section>
 
@@ -90,8 +90,8 @@
       </div>
       <div>
         <a href="https://github.com/zerolovesea/ReadyRec" target="_blank" rel="noopener noreferrer">{{code-xml}} 在 GitHub 查看 ReadyRec 源码 {{external-link}}</a>
-        <a href="docs/data.md" download="data.md">{{workflow}} 准备电影评分数据 {{download}}</a>
-        <a href="docs/experiments.md" download="experiments.md">{{flask-conical}} 比较电影推荐方案 {{download}}</a>
+        <a href="docs/data.md" download="data.md">{{workflow}} 准备商品和行为数据 {{download}}</a>
+        <a href="docs/experiments.md" download="experiments.md">{{flask-conical}} 比较召回和排序方案 {{download}}</a>
         <a href="docs/serving.md" download="serving.md">{{route}} 发布并核对推荐结果 {{download}}</a>
         <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noreferrer">{{film}} MovieLens 100K 数据集 {{external-link}}</a>
       </div>
@@ -138,6 +138,7 @@
   <script src="sources.js"></script>
   <script src="features.js"></script>
   <script src="films.js"></script>
+  <script src="scenarios.js"></script>
   <script src="objectives.js"></script>
   <script src="tasks.js"></script>
   <script src="studio.js"></script>
