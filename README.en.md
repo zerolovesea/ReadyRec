@@ -19,21 +19,43 @@
 
 ReadyRec is a visual tool for building recommendation systems. Import a spreadsheet of user activity, train a model on your own data and generate a list of recommendations for each user. You can prepare data, train models and publish results in the browser without writing code.
 
-[![Movie recommendations in ReadyRec](docs/examples/demo.png)](https://readyrec.work/#case)
+[![Movie recommendations in ReadyRec](docs/examples/demo.png)](docs/examples/README.en.md)
 
 ## Quick start
 
-The [live demo](https://readyrec.work/#case) includes a set of movie ratings. Train a model in your browser, browse individual watchlists and export the results as a CSV file.
-
-To use your own data, run ReadyRec locally. The first build requires [Go 1.25+](go.mod), Node.js 24 and npm.
+Try the [live demo](https://readyrec.work/#case) with simulated storefront activity. To use your own data, get the source first.
 
 ```sh
 git clone https://github.com/zerolovesea/ReadyRec.git
 cd ReadyRec
-scripts/start-studio.command
 ```
 
-The launcher opens your browser automatically. On macOS, you can also double-click [start-studio.command](scripts/start-studio.command). Local training runs on the CPU without Python or a GPU.
+**With Docker Compose** you can build and run the app without installing Go or Node.js on the host.
+
+```sh
+docker compose up --build -d --wait
+docker compose exec -T studio readyrec-studio -url
+```
+
+Open the private link printed by the second command. It works once and expires in five minutes. Repeat that command for a new link. Stop the service with `docker compose down`. The named volume keeps your workspace.
+
+**With [Go 1.25+](go.mod), Node.js 24 and npm**, run `scripts/start-studio.command` or double-click the launcher on macOS. To install the CLI from this checkout using [uv](https://docs.astral.sh/uv/concepts/tools/), run the following commands.
+
+```sh
+uv tool install .
+readyrec-studio
+```
+
+Alternatively, install from source using Python 3.10+ and pip. [Prebuilt wheels](docs/studio/install.md#pip) work without Go or Node.js.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+readyrec-studio
+```
+
+The local launcher opens your browser. Import the sample movie ratings below. Local training uses the CPU. For more options including a prebuilt wheel, uvx and Docker mounts, see the [installation guide](docs/studio/install.md) in Chinese.
 
 ## Movie recommendations
 
@@ -47,7 +69,7 @@ Viewer `U101` gave four or five stars to all five dramas they rated. Their list 
 
 ## Data sources and features
 
-Import CSV and Excel files or connect to MySQL, PostgreSQL and Hive. [Supported data sources](docs/studio/connections.md)
+Import CSV and Excel files or read from MySQL, PostgreSQL, ClickHouse, DuckDB, bounded tables via Flink SQL Gateway, and authorized Hive tables. [Supported data sources](docs/studio/connections.md)
 
 For example, a store might keep product views in a database and categories in a spreadsheet. Add both tables to the canvas and join them by product ID. The preview shows each view alongside the product and its category.
 

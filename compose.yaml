@@ -1,0 +1,23 @@
+services:
+  studio:
+    build: .
+    command: ["-container", "-port", "${READYREC_PORT:-8765}"]
+    ports:
+      - "127.0.0.1:${READYREC_PORT:-8765}:${READYREC_PORT:-8765}"
+    volumes:
+      - studio-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:${READYREC_PORT:-8765}/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  studio-data:

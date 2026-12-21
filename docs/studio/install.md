@@ -1,0 +1,139 @@
+# 安装与部署 ReadyRec Studio
+
+个人版为本机单用户设计。首次使用可打开[商品推荐演示](https://readyrec.work/#case)，或启动后用[电影评分样例](../examples/README.md)走完训练、审批与 CSV 导出。普通本机任务使用 CPU。
+
+| 已有环境 | 建议方式 | 项目位置 |
+| --- | --- | --- |
+| 已安装 Docker 和 Compose，含 Windows 的 Linux 容器 | [Compose](#docker-compose) | 命名卷中的 `/data/.readyrec-studio` |
+| macOS 或 Linux，已有对应平台的 wheel | [pip](#pip) 或 [uv](#uv) 安装离线包 | 启动目录中的 `.readyrec-studio/` |
+| 有 Go、Node.js 和 npm | [本机启动](#本机启动)或从源码用 pip、uv 安装 | 启动脚本使用仓库根目录，已安装的命令使用当前目录 |
+
+从源码构建时，请在仓库根目录执行下列步骤。下载 wheel 安装时无需检出源码。
+
+```sh
+git clone https://github.com/zerolovesea/ReadyRec.git
+cd ReadyRec
+```
+
+## Docker Compose
+
+建议使用 Docker Engine 28 或更新版本、支持 `--wait` 的 Compose 和 Linux 容器。首次构建需联网拉取镜像、Go 模块与锁定的 npm 依赖。
+
+```sh
+docker compose up --build -d --wait
+docker compose exec -T studio readyrec-studio -url
+```
+
+在同一台机器的浏览器中打开第二条命令打印的**完整私有链接**。它只能使用一次，5 分钟过期。重新打开时可再次执行第二条命令。链接包含登录凭证，请勿分享、截图或写入日志。只访问裸端口会要求从启动器进入。
+
+- 使用 `docker compose ps` 查看健康状态，使用 `docker compose logs --tail=50 studio` 检查启动失败原因。
+- 端口冲突时先执行 `export READYREC_PORT=9876` 再启动。Compose 同步调整宿主机和容器端口，工作台会校验访问时的完整 Host 与 Origin。使用命令给出的 `127.0.0.1` 地址。
+- `docker compose stop` 暂停服务，`docker compose up -d --wait` 再次启动。`docker compose down` 删除容器并保留命名卷。**加上 `-v` 会删除工作区。** 更换仓库目录或 Compose 项目名会选用另一个卷。
+- 容器内以 UID 10001 运行。数据和临时文件分别写入 `/data` 和 `/tmp`，构建时不会读取宿主机的工作区或私有连接配置。
+- 镜像的 `-container` 参数仅用于隔离的容器网络。不要在宿主机上直接使用该参数、启用 host 网络或公开映射端口。按 [Docker 端口发布说明](https://docs.docker.com/engine/network/port-publishing/) 限定宿主机回环地址。请勿将个人版作为公网多人服务。
+
+### 只使用 Docker CLI
+
+以下命令建立独立的命名卷。两种 Docker 方式任选其一。
+
+```sh
+docker build -t readyrec-studio:local .
+docker run -d --name readyrec-studio -p 127.0.0.1:8765:8765 \
+  -v readyrec-studio-data:/data readyrec-studio:local
+docker exec readyrec-studio readyrec-studio -url
+```
+
+首次启动未完成时稍候再执行最后一条命令。使用 `docker stop -t 30 readyrec-studio` 停止，`docker start readyrec-studio` 重启。
+
+### 连接数据库
+
+在容器中，`127.0.0.1` 指向容器自身。其他 Compose 服务应使用同网络的服务名。Docker Desktop 上可通过 `host.docker.internal` 访问宿主机提供的数据库，仍需符合数据库的访问策略。请使用只读账号并确认有权保存本机副本。各来源的协议、限额和认证方式见[接入数据](connections.md)。
+
+如要使用 DuckDB，在仓库根目录新建本机专用的 `compose.override.yaml`，将示例中的两个绝对路径换成受信任的数据库目录和**与容器 CPU 架构一致的 Linux DuckDB CLI**。确保 UID 10001 对目录可读、对程序可执行。macOS 或 Windows 的原生可执行文件无法在 Linux 容器中运行。
+
+```yaml
+services:
+  studio:
+    environment:
+      RR_STUDIO_DUCKDB_DIR: /sources
+    volumes:
+      - /absolute/path/to/duckdb-files:/sources:ro
+      - /absolute/path/to/linux-duckdb:/usr/local/bin/duckdb:ro
+```
+
+重新运行 `docker compose up -d --wait` 后，`/sources/shop.duckdb` 在工作台中填写库名 `shop`。请仅挂载获准读取的文件。镜像默认未附带 DuckDB、集群授权或 SSH 凭据。
+
+## pip
+
+使用 Python 3.10+。在 macOS 或 Linux 上创建独立环境，下面的安装方式任选一种。
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+- **从源码安装**。在仓库根目录运行 `python -m pip install .`。需要 Go 1.25+、Node.js 24 和 npm。也可用 `python -m pip install "git+https://github.com/zerolovesea/ReadyRec.git"` 从 GitHub 获取源码。
+- **离线安装**。从 [GitHub Actions](https://github.com/zerolovesea/ReadyRec/actions/workflows/wheels.yml) 的成功构建中下载对应系统和 CPU 的 Artifact，解压到单独目录。在该目录执行 `python -m pip install --no-index ./readyrec_studio-*.whl`。预编译包适用于 macOS 12+ 和 glibc 2.17+ 的 Linux，支持 ARM64 和 x86-64，无需安装 Go、Node.js 或 npm。
+- **从 PyPI 安装**。首次正式发布后，可运行 `python -m pip install --upgrade readyrec-studio` 或 `uv tool install readyrec-studio`。开发版可先使用上面两种方式。
+
+安装后执行 `readyrec-studio -data "$HOME/.readyrec-studio"`。以后在同一虚拟环境启动，也可直接运行 `.venv/bin/readyrec-studio`。卸载用 `python -m pip uninstall readyrec-studio`，工作区保留。
+
+## uv
+
+[uv 工具安装](https://docs.astral.sh/uv/concepts/tools/)支持从本地 wheel 或源代码安装。当前提供 macOS 和 Linux 的 ARM64、x86-64 构建，需可用的 Python 3.10+ 供 uv 管理工具。工作台及备份命令均为本机 Go 可执行文件，已内嵌前端。
+
+### 从已有 wheel 安装
+
+在只放置一个对应平台 wheel 的目录执行。工具包不依赖 Python 运行库，已有兼容解释器时可离线安装。请先确认来源和校验值。
+
+```sh
+uv tool install --offline ./readyrec_studio-*.whl
+readyrec-studio -data "$HOME/.readyrec-studio"
+```
+
+### 从源码安装或直接试用
+
+源码构建需 Go、Node.js 和 npm。首次安装在临时副本中编译前端及 Go 工具。下列命令使用本地源码，无需同名 PyPI 包。
+
+```sh
+uv tool install .
+readyrec-studio
+```
+
+临时试运行可执行 `uvx --from . readyrec-studio`。需要更新时，停止旧进程，在新版本源码根目录执行 `uv tool install --reinstall .`。如命令找不到，使用 `uv tool dir --bin` 查看可执行目录并将它加入 PATH。卸载命令为 `uv tool uninstall readyrec-studio`，用户工作区单独保留。
+
+要为同平台其他机器构建可分发安装包，在源码根目录执行 `uv build --wheel --out-dir dist/wheels`。产物为当前操作系统及架构的 wheel，仅包含两个程序和安装元数据。可用 `python3 scripts/check-studio-install.py` 在临时目录检查已安装版本的页面和一次性登录。
+
+## 维护者发布流程
+
+[官网工作流](../../.github/workflows/pages.yml)检查官网变更，在 `main` 推送后部署到 [readyrec.work](https://readyrec.work/)。[打包工作流](../../.github/workflows/wheels.yml)在 Linux 和 macOS 的两种架构上从源码包构建 wheel，检查包元数据、pip 和 uv 离线安装、工作台启动及登录。可手动运行下载构建产物，手动运行和 PR 均不发布到软件仓库。
+
+1. 在 [PyPI](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) 和 [TestPyPI](https://test.pypi.org/manage/account/publishing/) 分别为 `readyrec-studio` 配置 GitHub Trusted Publisher。所有者为 `zerolovesea`，仓库名为 `ReadyRec`，工作流文件名为 `wheels.yml`。对应 GitHub 环境为 `pypi` 和 `testpypi`，建议限制环境允许的发布分支。无需在仓库存储 PyPI 令牌。
+2. 在 `dev` 更新 `pyproject.toml` 的版本号，推送后自动发布到 TestPyPI。首次添加打包配置、新建分支或版本号未变时只构建。
+3. 在 `main` 更新为新的三段式正式版本号，如 `0.1.0`。四个平台的检查都通过后，工作流才会向 PyPI 上传这四个 wheel 和一份源码包。`0.1.0.dev0` 这样的开发版不会从 `main` 发布。
+
+## 本机启动
+
+准备 [Go 1.25+](../../go.mod)、Node.js 24 和 npm。Go 会按 go.mod 选择工具链。macOS 可双击 [start-studio.command](../../scripts/start-studio.command)，也可执行以下命令。
+
+```sh
+scripts/start-studio.command
+```
+
+浏览器未自动打开时，在另一个终端从仓库根目录执行 `dist/readyrec-studio -url`。若指定了 `-data`，取链接时需使用同一路径。直接运行已安装的命令时，请从可信目录启动，既有站点配置会从当前目录下的 `.rr-private/` 读取。使用固定工作区可避免切换目录时误以为项目丢失。
+
+按 Ctrl+C 停止。源码更改后用 `RR_REBUILD=1 scripts/start-studio.command` 重建。另可执行 `make studio` 生成 `dist/readyrec-studio` 和 `dist/readyrec-studio-backup`。
+
+## 升级前保存历史
+
+先停止服务。备份工具将历史写入新目录，恢复的副本仅供只读查询。请独立保存输出的摘要，升级与恢复注意事项见[运维手册](contracts/operations.md)。Docker 升级前也应保留原始命名卷。
+
+```sh
+# Compose，备份保存在同一命名卷内，另行复制到宿主机
+docker compose stop
+docker compose run --rm --no-deps --entrypoint readyrec-studio-backup studio -to /data/history-before-update
+docker compose cp studio:/data/history-before-update ./history-before-update
+docker compose up --build -d --wait
+```
+
+本机安装的命令为 `readyrec-studio-backup -from .readyrec-studio -to history-before-update`。请为每次备份选择尚不存在的目标目录。

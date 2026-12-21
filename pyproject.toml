@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling>=1.31,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "readyrec-studio"
+version = "0.1.0.dev0"
+description = "ReadyRec personal workbench and offline backup tool"
+requires-python = ">=3.10"
+readme = {file = "docs/studio/package.md", content-type = "text/markdown"}
+
+[project.urls]
+Homepage = "https://readyrec.work/"
+Documentation = "https://github.com/zerolovesea/ReadyRec/blob/main/docs/studio/install.md"
+Source = "https://github.com/zerolovesea/ReadyRec"
+Issues = "https://github.com/zerolovesea/ReadyRec/issues"
+
+[tool.hatch.build.targets.sdist]
+# Only Studio sources. Local credentials, workspaces, development builds and
+# internal design notes must never be part of a package.
+only-include = [
+  "pyproject.toml", "hatch_build.py", "docs/studio/package.md", "go.mod", "go.sum",
+  "cmd/readyrec-studio", "cmd/readyrec-studio-backup",
+  "internal", "warehouse/spark/graph.go", "warehouse/spark/src/main/scala",
+  "docs/reference/api", "docs/reference/examples", "docs/studio/contracts",
+  "web/embed.go", "web/src", "web/public", "web/package.json", "web/package-lock.json",
+  "web/index.html", "web/eslint.config.js", "web/generate.mjs", "web/tsconfig.json", "web/vite.config.ts",
+]
+exclude = [
+  "**/*_test.go", "web/src/api/check-*", "web/src/api/v[12].ts",
+  "**/.env*", "**/*.key", "**/*.db*", "**/.rr-private/", "**/.readyrec-*/",
+]
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.wheel.hooks.custom]
+path = "hatch_build.py"
+
+[tool.uv]
+cache-keys = [
+  { file = "pyproject.toml" }, { file = "docs/studio/package.md" }, { file = "hatch_build.py" },
+  { file = "go.*" }, { file = "cmd/readyrec-studio*/**" }, { file = "internal/**" },
+  { file = "web/*.*" }, { file = "web/src/**" }, { file = "web/public/**" },
+  { file = "docs/reference/api/**" }, { file = "docs/reference/examples/**" }, { file = "docs/studio/contracts/**" },
+  { file = "warehouse/spark/src/**" }, { file = "warehouse/spark/graph.go" },
+]

@@ -16,3 +16,5 @@ __pycache__/
 /.venv/
 /.ruff_cache/
 /scripts/yarn/classes/
+
+/compose.override.yaml

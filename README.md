@@ -19,21 +19,45 @@
 
 ReadyRec 是一款可视化的推荐系统开发工具。导入一张用户行为表，就可以用自己的数据训练推荐模型，生成每位用户的推荐列表。数据处理、模型训练和发布都可以在浏览器中完成，无需编写代码。
 
-[![ReadyRec 电影推荐示例](docs/examples/demo.png)](https://readyrec.work/#case)
+[![ReadyRec 电影推荐示例](docs/examples/demo.png)](docs/examples/README.md)
 
 ## 快速开始
 
-[在线体验](https://readyrec.work/#case)提供了一组电影评分数据。可以直接在浏览器里训练模型，查看不同观众的片单，或导出 CSV 文件。
-
-使用自己的数据时，在本机启动 ReadyRec。首次构建需要 [Go 1.25+](go.mod)、Node.js 24 和 npm。
+想先看效果？[在线体验](https://readyrec.work/#case)使用模拟的独立站商品数据。要用自己的数据，可在本机运行工作台，先获取源码。
 
 ```sh
 git clone https://github.com/zerolovesea/ReadyRec.git
 cd ReadyRec
-scripts/start-studio.command
 ```
 
-启动后会自动打开浏览器。macOS 用户也可以直接双击 [start-studio.command](scripts/start-studio.command)。本机训练使用 CPU，无需安装 Python 或配置 GPU。
+**已安装 Docker**，用 Compose 启动，无需在宿主机安装 Go 或 Node.js。
+
+```sh
+docker compose up --build -d --wait
+docker compose exec -T studio readyrec-studio -url
+```
+
+打开第二条命令输出的链接。链接仅能使用一次，5 分钟内有效，过期后重新执行第二条命令。运行 `docker compose down` 停止服务，工作区保留在命名卷中。
+
+**已安装 [Go 1.25+](go.mod)、Node.js 24 和 npm**，可运行 `scripts/start-studio.command`，macOS 也可双击启动。希望安装为命令行工具时，在仓库根目录使用 [uv](https://docs.astral.sh/uv/concepts/tools/)。
+
+```sh
+uv tool install .
+readyrec-studio
+```
+
+也可用 Python 3.10+ 和 pip 从源码安装。已下载[预编译 wheel](docs/studio/install.md#pip) 时可跳过 Go 和 Node.js。
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+readyrec-studio
+```
+
+本机启动器会打开浏览器。第一次使用时可导入下方的电影评分样例。本机训练使用 CPU，无需 GPU。
+
+[安装与部署指南](docs/studio/install.md)包含离线 wheel、uvx、端口调整、DuckDB 挂载、升级与备份。
 
 ## 电影推荐
 
@@ -47,7 +71,7 @@ scripts/start-studio.command
 
 ## 数据接入与特征工程
 
-支持导入 CSV、Excel 文件，也可以连接 MySQL、PostgreSQL 或接入已授权的 Hive 表。[查看支持的数据源](docs/studio/connections.md)
+支持导入 CSV 和 Excel，读取 MySQL、PostgreSQL、ClickHouse、DuckDB、Flink SQL Gateway 有界表及已授权的 Hive 表。[查看支持的数据源](docs/studio/connections.md)
 
 以电商推荐为例，用户的浏览记录在数据库里，商品分类在 Excel 里。在画布上添加两张表，按商品编号关联，就可以在下方预览每次浏览对应的商品和分类。
 

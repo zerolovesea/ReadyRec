@@ -6,7 +6,9 @@
 
 ### 启动
 
-在 macOS 上双击 [start-studio.command](scripts/start-studio.command)，也可在仓库根目录运行以下命令。首次构建需要 [Go](go.mod)、Node.js 22.13+ 和 npm。
+如需 Docker Compose、pip、uv 或离线安装包，参见[安装与部署指南](docs/studio/install.md)。
+
+在 macOS 上双击 [start-studio.command](scripts/start-studio.command)，也可在仓库根目录运行以下命令。首次构建需要 [Go](go.mod)、Node.js 和 npm，推荐使用 Node.js 24。
 
 ```sh
 scripts/start-studio.command
