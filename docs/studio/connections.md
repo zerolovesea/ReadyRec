@@ -18,16 +18,43 @@
 
 ## 用自己的账号读取数据库
 
-1. 在「数据库」中选择 MySQL 或 PostgreSQL。填写主机、端口、数据库、表或视图和个人只读账号。主机只填 IP 或域名。PostgreSQL 需要单独填写模式，默认是 `public`。
-2. 点击「测试连接」。工作台使用只读事务查询指定表的字段名，不取数据行。测试结果仅供当前项目和会话使用，有效期 10 分钟。更改连接信息后需要重新测试。
+1. 在「数据源 → 添加数据源」选择引擎。填写数据库、表或视图以及下表中的连接信息。主机只填 IP 或域名。Docker 部署时，`127.0.0.1` 指容器本身。
+2. 点击「测试连接」。工作台只查询表结构，不取业务数据行。测试结果仅供当前项目和会话使用，有效期 10 分钟。更改连接信息后需要重新测试。
 3. 选择需要的字段，确认本机表名。勾选保存本机副本的授权后，点击「读取并核对数据」。这一步会在项目中暂存选中字段的数据。
 4. 检查行数和字段，按入口确认导入、添加到项目或更新。只有在当前普通快照内更新同名表时才会整表替换。
 
-一次最多读取 64 列、10,000 行、10 MiB。超限会停止，不会截断。字段名、表名和模式名以字母、汉字或下划线开头，其余位置还允许数字。列名特殊或表过大时，可请数据库管理员提供符合要求的只读视图。
+| 引擎 | 配置示例 | 连接方式 |
+| --- | --- | --- |
+| PostgreSQL（Postgres） | 端口 `5432`，模式 `public` | 个人只读账号和密码，直连或 SSH 转发 |
+| MySQL | 端口 `3306` | 个人只读账号和密码，直连或 SSH 转发 |
+| ClickHouse | 库 `default`，本机 HTTP 端口 `8123`，HTTPS 常用 `8443` | [HTTP 接口](https://clickhouse.com/docs/interfaces/http)与 Basic 认证，仅本机关闭 TLS 时的 `default` 账号可留空密码。请勿填写原生 TCP 端口 |
+| DuckDB | 库名 `shop`，模式 `main` | 本机 [DuckDB CLI](https://duckdb.org/docs/current/clients/cli/overview) 只读打开 `shop.duckdb`，配置见下文 |
+| Flink | 端口 `8083`，Catalog 为 `default_catalog`，数据库为 `default_database` | [SQL Gateway REST v2](https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/dev/table/sql-gateway/rest/) 的有界批表。若网关启用 HTTP Basic 认证，同时填写账号和密码 |
+
+一次最多读取 64 列、10,000 行、10 MiB。单次测试或读取限时 30 秒。超限会停止，不会截断。字段名、表名、模式名，以及 ClickHouse、DuckDB、Flink 的数据库名和 Flink 的 Catalog，以字母、汉字或下划线开头，其余位置还允许数字。请先用视图展开嵌套字段、简化特殊列名，或缩小数据量。
+
+ClickHouse 和 Flink 仅支持直连，不跟随重定向。DuckDB、ClickHouse 和 Flink 的 10 MiB 上限包括 JSON 响应的元数据。Flink 每次测试和读取都会打开独立的批处理会话，表必须在新会话中可见。读取最多 512 页，仅接受插入行，收到结束标记后才生成本机副本。持续流、更新和删除事件需先在上游整理成有界表。
 
 密码仅在本次测试和读取时提交。应用不会把密码保存到项目、草稿或连接目录，下次导入需重新填写。已保存的项目副本不依赖源账号后续的读取权限。确认导入前，请确保有权在本机保存这些数据。
 
 站点授权的来源继续使用独立的 `RR_STUDIO_SOURCES` 白名单和凭据引用，受原有授权复核约束。个人连接不读取登记凭据，也不会写入该目录。Hive 的库表、字段和分区仍按站点授权提供。
+
+### 本机试用 DuckDB
+
+在工作台所在机器上安装 CLI，确认 `duckdb` 在工作台进程的 `PATH` 中。以下命令在独立目录中创建示例表，使用已安装的工作台命令启动。
+
+```sh
+uv tool install duckdb-cli
+export PATH="$(uv tool dir --bin):$PATH"
+export RR_STUDIO_DUCKDB_DIR="$(mktemp -d)"
+duckdb "$RR_STUDIO_DUCKDB_DIR/shop.duckdb" -c \
+  "CREATE TABLE ratings AS SELECT * FROM (VALUES ('001', 5), ('002', 4)) AS t(user_id, score)"
+readyrec-studio
+```
+
+在「DuckDB」填写数据库名 `shop`、模式 `main`、表名 `ratings`，按上述步骤测试、授权和导入。源码启动可将最后一行换成仓库根目录下的 `scripts/start-studio.command`。容器部署请按[安装指南](install.md#连接数据库)挂载 CLI 和只读数据库目录。
+
+长期使用时把 `RR_STUDIO_DUCKDB_DIR` 设为受信任目录的绝对路径，目录内仅放置允许当前工作台用户读取的库文件，关闭写入进程后再读取。浏览器只提交库名，不能指定路径、符号链接、SQL 或可执行文件。工作台使用 [CLI 安全模式](https://duckdb.org/docs/current/clients/cli/safe_mode)，请把依赖外部文件或扩展的视图先保存为本地表。
 
 ## 云托管与证书
 
@@ -37,7 +64,7 @@
 
 ## 数据库连接路径
 
-在数据库或云托管表单中选择「直接连接」或「经 SSH 服务器」。使用 SSH 时填写运行工作台的机器上已配置的 OpenSSH 别名。别名需映射到不同的 `HostName`，主机密钥需事先核验并被本机信任。连接要求免交互认证，跳板机需允许转发到目标数据库。应用启用 [OpenSSH 严格主机密钥校验](https://man.openbsd.org/ssh_config#StrictHostKeyChecking)，不会接受未知或变更的主机密钥。
+在 MySQL 或 PostgreSQL 的数据库或云托管表单中选择「直接连接」或「经 SSH 服务器」。使用 SSH 时填写运行工作台的机器上已配置的 OpenSSH 别名。别名需映射到不同的 `HostName`，主机密钥需事先核验并被本机信任。连接要求免交互认证，跳板机需允许转发到目标数据库。应用启用 [OpenSSH 严格主机密钥校验](https://man.openbsd.org/ssh_config#StrictHostKeyChecking)，不会接受未知或变更的主机密钥。
 
 主机和端口指跳板机能访问的数据库。若数据库就在跳板机上，可填 `127.0.0.1`。工作台通过 OpenSSH 标准输入输出转发单个连接，无需额外开放本机端口。数据库账号和密码仍需单独填写。
 

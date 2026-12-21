@@ -76,7 +76,7 @@ func (r *Registry) readSQL(ctx context.Context, src *definition, specs []Input, 
 // 只有登记并再次核准的标识符进入 SQL，固定上限多读一行用于拒绝截断。
 func quoteSQL(driver, id string) string {
 	delim := `"`
-	if driver == "mysql" {
+	if driver == "mysql" || driver == "flink" {
 		delim = "\x60"
 	}
 	return delim + id + delim
@@ -91,11 +91,15 @@ func quotedView(src *definition, in Input) string {
 }
 
 func projection(src *definition, in Input) string {
-	cols := make([]string, len(in.Columns))
-	for i, c := range in.Columns {
-		cols[i] = quoteSQL(src.Driver, c)
+	return selectColumns(src.Driver, quotedView(src, in), in.Columns)
+}
+
+func selectColumns(driver, quotedName string, columns []string) string {
+	cols := make([]string, len(columns))
+	for i, c := range columns {
+		cols[i] = quoteSQL(driver, c)
 	}
-	return "SELECT " + strings.Join(cols, ", ") + " FROM " + quotedView(src, in) + " LIMIT 10001"
+	return "SELECT " + strings.Join(cols, ", ") + " FROM " + quotedName + " LIMIT 10001"
 }
 
 func scan(ctx context.Context, tx *sql.Tx, src *definition, in Input) (*dataset.Table, error) {

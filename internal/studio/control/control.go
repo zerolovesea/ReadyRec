@@ -38,6 +38,8 @@ type Server struct {
 	Mux         *http.ServeMux
 	mu          sync.Mutex
 	sessions    map[string]login
+	projectOps  map[string]int
+	intents     sync.Map
 }
 
 func random() string {
@@ -61,9 +63,14 @@ func LaunchURL(ctx context.Context, store *core.Store, host string) (string, err
 // New installs common resources. Domain modules register their own scoped handlers before serving.
 func New(store *core.Store, host string, assets fs.FS, movies bool, gateway string) *Server {
 	m := http.NewServeMux()
-	s := &Server{Store: store, Host: host, Movies: movies, GatewayFile: gateway, Mux: m, sessions: map[string]login{}}
+	s := &Server{
+		Store: store, Host: host, Movies: movies,
+		GatewayFile: gateway, Mux: m, sessions: map[string]login{}, projectOps: map[string]int{},
+	}
 	m.HandleFunc("GET /v3/projects", s.projects)
 	m.HandleFunc("POST /v3/projects", s.projects)
+	m.HandleFunc(deleteProject, s.moveProject)
+	m.HandleFunc(restoreProject, s.moveProject)
 	m.HandleFunc("GET /v3/capabilities", func(w http.ResponseWriter, r *http.Request) {
 		_, err := s.gateway()
 		core.JSON(w, 200, map[string]any{"movies": s.Movies, "spark": err == nil, "spark_graph": s.SparkGraph, "gpu": false, "cpu": true})
@@ -159,6 +166,7 @@ func containsHiveSample(path string, raw []byte) bool {
 	return json.Unmarshal(raw, &result) != nil || (result.Plan.Hive && (len(result.Preview) > 0 || len(result.Receipt) > 0))
 }
 
+// ServeHTTP 在命中历史回执前先校验会话、来源及项目状态。
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
@@ -184,7 +192,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		core.Error(w, 403, "HISTORY_ONLY", "当前是历史副本，禁止提交作业、连接集群或交付。")
 		return
 	}
-	if strings.HasPrefix(r.URL.Path, "/v3/endpoints/") {
+	if tail, found := strings.CutPrefix(r.URL.Path, "/v3/endpoints/"); found {
+		// Endpoint credentials are retained for restoration, but may never
+		// grant access to a project in the recycle bin.
+		project, _, valid := strings.Cut(tail, "~")
+		var item Project
+		if !valid || s.Get(r.Context(), "", "project", project, &item) != nil {
+			core.Error(w, 401, "INVALID_CREDENTIAL", "服务凭据无效或已轮换")
+			return
+		}
 		s.Mux.ServeHTTP(w, r)
 		return
 	}
@@ -217,10 +233,22 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	project := ""
+	moving := false
 	if tail, found := strings.CutPrefix(r.URL.Path, "/v3/projects/"); found {
 		project, _, _ = strings.Cut(tail, "/")
+		if write || strings.Contains(r.URL.Path, "/spark/v2/") {
+			_, route := s.Mux.Handler(r)
+			moving = route == deleteProject || route == restoreProject
+			if !s.reserveProject(project, moving) {
+				core.Error(w, 409, "PROJECT_BUSY", "项目正在处理其他操作，请稍后重试。")
+				return
+			}
+			defer s.releaseProject(project)
+		}
+		// Moves check their expected source index inside the handler. This
+		// lets a retry replay its acknowledgement after the index changed.
 		var item Project
-		if s.Get(r.Context(), "", "project", project, &item) != nil {
+		if !moving && s.Get(r.Context(), "", "project", project, &item) != nil {
 			core.Error(w, 404, "NOT_FOUND", "项目不存在。")
 			return
 		}
@@ -250,6 +278,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	action := r.Method + " " + s.pattern(r)
 	k := digest(method + "\n" + key)
 	d := fmt.Sprintf("%x", sha256.Sum256(body))
+	if localMutation(action) {
+		s.localWrite(w, r, mutation{k, d, project, action, trace})
+		return
+	}
 	result, err := s.DB.ExecContext(r.Context(), "INSERT OR IGNORE INTO requests VALUES(?,?,0,NULL,?)", k, d, time.Now().UnixMicro())
 	if err != nil {
 		core.Error(w, 503, "BUSY", "操作登记失败。")
@@ -324,9 +356,13 @@ type Project struct {
 }
 
 func (s *Server) projects(w http.ResponseWriter, r *http.Request) {
-	if r.Method == "GET" {
+	if r.Method == "GET" || r.Method == "HEAD" {
 		var list []Project
-		if s.List(r.Context(), "", "project", &list) != nil {
+		kind := "project"
+		if r.URL.Query().Get("deleted") == "true" {
+			kind = deletedProject
+		}
+		if s.List(r.Context(), "", kind, &list) != nil {
 			core.Error(w, 503, "READ", "项目列表暂不可用。")
 			return
 		}
@@ -345,7 +381,7 @@ func (s *Server) projects(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	project := Project{core.ID("p"), name, time.Now().UTC()}
-	if s.Create(r.Context(), "", "project", project.ID, project) != nil {
+	if s.SaveResult(r.Context(), "", "project", project.ID, project, 201) != nil {
 		core.Error(w, 503, "CREATE", "项目创建失败。")
 		return
 	}

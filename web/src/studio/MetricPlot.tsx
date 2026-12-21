@@ -46,6 +46,7 @@ export type PlotLine = { run: PlotRun; color: string; epochs?: number[] }
 type PlotProps = {
   horizontal?: Horizontal
   metric: string
+  label?: string
   lines: PlotLine[]
   expand?: () => void
   highlight: string
@@ -54,6 +55,7 @@ type PlotProps = {
 }
 export function MetricPlot({
   metric,
+  label,
   lines,
   expand,
   highlight,
@@ -208,8 +210,9 @@ export function MetricPlot({
   }, [values, aligned, missingTime, elapsed, sync, highlight, horizontal])
   return (
     <section className={'metric-chart ' + (expand ? '' : 'detail-chart')}>
-      <div className="chart-title">
-        {metric}
+      <div className="chart-title" title={metric}>
+        {label ?? metric}
+        {label && !expand && <code className="muted"> · {metric}</code>}
         {expand && (
           <IconButton label={'展开 ' + metric} onClick={expand}>
             <Expand />

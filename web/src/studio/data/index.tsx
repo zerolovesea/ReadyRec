@@ -1,4 +1,5 @@
 import { Choice } from '../../shared/Choice'
+import { databaseEngines } from './engines'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -34,8 +35,7 @@ const sources = [
   'connect',
   'database',
   'hive',
-  'mysql',
-  'postgres',
+  ...databaseEngines.map(([key]) => key),
   'cloud',
   'ssh',
   'warehouse',

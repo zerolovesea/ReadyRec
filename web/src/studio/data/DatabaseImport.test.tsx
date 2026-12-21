@@ -57,6 +57,90 @@ function fillDatabase() {
 }
 const alias = () => screen.getByRole<HTMLInputElement>('textbox', { name: /SSH 别名/ })
 
+it('PostgreSQL 入口直接使用 5432 和 public，独立测试只读表结构', async () => {
+  const { body, request } = setup('postgres')
+  expect(button('PostgreSQL').getAttribute('aria-pressed')).toBe('true')
+  expect(input('端口').value).toBe('5432')
+  expect(input('模式').value).toBe('public')
+  fillDatabase()
+  fireEvent.click(button('测试连接'))
+  await screen.findByRole('button', { name: '读取并核对数据' })
+  expect(body('/connections/test').connection).toMatchObject({
+    driver: 'postgres',
+    port: 5432,
+    schema: 'public',
+  })
+  expect(request).toHaveBeenCalledTimes(1)
+})
+
+it('DuckDB 仅传本机文件别名、模式与关系，授权后仅读取勾选的字段', async () => {
+  const { body, probe } = setup('duckdb')
+  expect(input('模式').value).toBe('main')
+  expect(screen.queryByLabelText('主机地址')).toBeNull()
+  expect(screen.queryByLabelText('数据库密码')).toBeNull()
+  fireEvent.change(screen.getByRole('textbox', { name: /数据库名/ }), { target: { value: 'demo' } })
+  change('表或视图', 'ratings')
+  fireEvent.click(button('测试连接'))
+  const read = await screen.findByRole('button', { name: '读取并核对数据' })
+  const { connection } = body('/connections/test')
+  expect(connection).toMatchObject({
+    driver: 'duckdb',
+    database: 'demo',
+    schema: 'main',
+    relation: 'ratings',
+  })
+  for (const field of ['host', 'port', 'username', 'password']) expect(connection).not.toHaveProperty(field)
+  fireEvent.click(input('private'))
+  fireEvent.click(input('允许读取所选字段并在本机项目中保存副本'))
+  fireEvent.click(read)
+  await screen.findByRole('button', { name: '确认导入' })
+  expect(body('/connections/read')).toMatchObject({
+    connection,
+    probe,
+    columns: ['viewer_id', 'score'],
+    authorized: true,
+  })
+})
+
+it('Flink 使用 SQL Gateway 的 Catalog 和数据库，允许未启用 Basic 认证的网关', async () => {
+  const { body } = setup('flink')
+  expect(input('Catalog').value).toBe('default_catalog')
+  expect(input('数据库名').value).toBe('default_database')
+  expect(screen.queryByRole('button', { name: '经 SSH 服务器' })).toBeNull()
+  change('表或视图', 'ratings')
+  fireEvent.click(button('测试连接'))
+  await screen.findByRole('button', { name: '读取并核对数据' })
+  expect(body('/connections/test').connection).toMatchObject({
+    driver: 'flink',
+    port: 8083,
+    schema: 'default_catalog',
+    database: 'default_database',
+    username: '',
+    password: '',
+  })
+})
+
+it('ClickHouse 采用 HTTP 端口，远端切换为 HTTPS 并要求密码', async () => {
+  const { body } = setup('clickhouse')
+  expect(input('端口').value).toBe('8123')
+  expect(input('数据库名').value).toBe('default')
+  expect(input('数据库账号').value).toBe('default')
+  expect(input('数据库密码').required).toBe(false)
+  change('主机地址', 'db.example.test')
+  expect(input('端口').value).toBe('8443')
+  expect(input('数据库密码').required).toBe(true)
+  fillDatabase()
+  fireEvent.click(button('测试连接'))
+  await screen.findByRole('button', { name: '读取并核对数据' })
+  expect(body('/connections/test').connection).toMatchObject({
+    driver: 'clickhouse',
+    port: 8443,
+    database: 'demo',
+    tls: true,
+    ssh: '',
+  })
+})
+
 it('新接入默认只显示入口，测试后需明确授权所选列，最后仅凭计划确认快照', async () => {
   const { request, go, body, probe } = setup('connect')
   expect(screen.queryByRole('button', { name: '载入 MovieLens' })).toBeNull()

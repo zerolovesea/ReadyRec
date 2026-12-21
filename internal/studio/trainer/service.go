@@ -72,8 +72,10 @@ func Approved(ctx context.Context, s *core.Store, p, id string) (Run, []Predicti
 // Runs returns this project's experiment summaries in reverse submission order.
 func Runs(ctx context.Context, s *core.Store, p string) ([]Run, error) {
 	var rows []Run
-	err := s.List(ctx, p, "run", &rows)
-	return rows, err
+	if err := s.List(ctx, p, "run", &rows); err != nil {
+		return nil, err
+	}
+	return rows, resolveCohorts(ctx, s, p, rows)
 }
 
 func (r *Run) note(text string) {
@@ -121,7 +123,7 @@ func (v *service) reserve(ctx context.Context, p string, pl plan) (Run, error) {
 	if _, err = tx.ExecContext(ctx, query, p, "run", id, body, now, now); err != nil {
 		return Run{}, err
 	}
-	if err := tx.Commit(); err != nil {
+	if err := core.Commit(ctx, tx, 202, r); err != nil {
 		return Run{}, err
 	}
 	detached, cancel := context.WithCancel(context.Background())
@@ -237,6 +239,9 @@ func (v *service) fit(ctx context.Context, p string, r *Run, emit report) error 
 	if err != nil {
 		return err
 	}
+	if len(r.Cohort) == 64 {
+		r.Cohort = evaluationCohort(r.Cohort, d.TargetSignature)
+	}
 	if pl.Cohort != r.Cohort {
 		return errors.New("评价样本与冻结计划不一致")
 	}
@@ -303,16 +308,20 @@ func (v *service) cancel(ctx context.Context, p, id string) (Run, error) {
 	}
 	r.State = "cancelling"
 	r.note("已收到取消请求")
-	for i, j := range v.queue {
-		if j.id == id {
-			v.queue = slices.Delete(v.queue, i, i+1)
-			delete(v.cancels, id)
-			r.State = "cancelled"
-			break
-		}
+	queued := slices.IndexFunc(v.queue, func(j job) bool { return j.id == id })
+	if queued >= 0 {
+		r.State = "cancelled"
+	}
+	// Keep the worker and queue intact if the durable cancellation fails.
+	if err := v.store.SaveResult(context.WithoutCancel(ctx), p, "run", id, r, 200); err != nil {
+		return Run{}, err
+	}
+	if queued >= 0 {
+		v.queue = slices.Delete(v.queue, queued, queued+1)
+		delete(v.cancels, id)
 	}
 	stop()
-	return r, v.store.Put(context.WithoutCancel(ctx), p, "run", id, r)
+	return r, nil
 }
 
 // recoverLocal is only called on service startup. This engine runs in-process;

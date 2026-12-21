@@ -105,6 +105,30 @@ function mockApi(responder: (path: string, body?: unknown, method?: string) => u
   return vi.fn(async (path: string, body?: unknown, method?: string) => responder(path, body, method)) as API
 }
 
+it('打开历史时才加载本机草稿，恢复后沿用保存的模型和版本', async () => {
+  dialog()
+  const user = userEvent.setup()
+  const draft = {
+    ...newConfig(input, []),
+    id: 'draft_1',
+    name: '组合推荐',
+    version_name: 'v42',
+    created_at: '2026-12-20T12:00:00Z',
+  }
+  const api = mockApi((path) => {
+    if (path === '/feature-versions') return { items: [input] }
+    if (path === '/model-drafts') return { items: [draft] }
+    return { items: [] }
+  })
+  render(<Models api={api} project="drafts" go={vi.fn()} notice={vi.fn()} id={input.id} />)
+  const history = await screen.findByRole('button', { name: '草稿与历史实验' })
+  expect(api).not.toHaveBeenCalledWith('/model-drafts')
+  await user.click(history)
+  await user.click(await screen.findByRole('button', { name: /组合推荐 · v42/ }))
+  expect((screen.getByLabelText('模型名称') as HTMLInputElement).value).toBe(draft.name)
+  expect((screen.getByLabelText('版本名') as HTMLInputElement).value).toBe(draft.version_name)
+})
+
 it('窄屏点击训练节点展开对应配置，Esc 后焦点回到画布', async () => {
   vi.stubGlobal('innerWidth', 390)
   const api = mockApi((path) => ({ items: path === '/feature-versions' ? [input] : [] }))
@@ -761,4 +785,72 @@ it('回归目标遇到二元标签，沿用指定版本准备新特征，不直�
   )
   fireEvent.click(await screen.findByRole('button', { name: '调整标签与特征' }))
   expect(go).toHaveBeenCalledWith('features', 'intent-regression:f1')
+})
+
+it('用封存模型预测无标签快照，按需翻页并保留业务编号', async () => {
+  const user = userEvent.setup()
+  const run = {
+    ...newConfig(input, []),
+    id: 'model',
+    algorithm: 'logistic',
+    task: 'classification',
+    state: 'succeeded',
+    approval: 'approved',
+    approved: true,
+    metrics: {},
+    feature_name: input.name,
+    selected: input.columns,
+    counts: { train: 80 },
+    signature: input.signature,
+    created_at: '2026-12-18T02:00:00Z',
+  }
+  let done = false
+  const api = mockApi((path) => {
+    if (path === '/runs') return { items: [run] }
+    if (path === '/feature-versions') return { items: [input] }
+    if (path === '/snapshots')
+      return {
+        items: [
+          { id: 'today', name: '新客户', base: 'users', tables: [{ name: 'users', rows: 51 }] },
+          { id: 'labels', name: '真实标签', base: 'users', tables: [{ name: 'users', rows: 35 }] },
+        ],
+      }
+    if (path.endsWith('/replay')) done = true
+    if (path.endsWith('/replays') && done)
+      return {
+        items: [
+          {
+            id: 'replay',
+            feature_name: '新客户',
+            snapshot_id: 'today',
+            rows: 51,
+            metrics: { 'replay/outputs': 51 },
+            created_at: run.created_at,
+          },
+        ],
+      }
+    if (path.endsWith('/evaluation?snapshot_id=labels'))
+      return { matched: 35, rows: 51, as_of: run.created_at, metrics: { auc: 0.8 } }
+    if (path.endsWith('/predictions?offset=0'))
+      return { items: [{ row: '1', subject: '00017', score: 0.3 }], rows: 51, offset: 0, hidden: 0 }
+    if (path.endsWith('/predictions?offset=50'))
+      return { items: [{ row: '51', subject: '00078', score: 0.9 }], rows: 51, offset: 50, hidden: 0 }
+    return { items: [] }
+  })
+  render(<Versions api={api} project="p" go={vi.fn()} notice={vi.fn()} id="model" />)
+  await user.click(await screen.findByRole('button', { name: '历史回放' }))
+  await chooseOption(user, screen.getByRole('combobox', { name: '试算输入' }), 'snapshot:today')
+  await user.click(screen.getByRole('button', { name: '开始预测' }))
+  expect(api).toHaveBeenCalledWith('/model-versions/model/replay', { snapshot_id: 'today' })
+  const details = await screen.findByRole('button', { name: '查看逐行预测' })
+  expect(screen.queryByText('00017')).toBeNull()
+  await user.click(details)
+  await screen.findByText('00017')
+  expect(screen.getByText('正类概率')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: '下一页' }))
+  await screen.findByText('00078')
+  await chooseOption(user, screen.getByRole('combobox', { name: '真实结果快照' }), 'labels')
+  await user.click(screen.getByRole('button', { name: '补评估' }))
+  await screen.findByText(/匹配 35 \/ 51 行/)
+  expect(screen.queryByText('00017')).toBeNull()
 })

@@ -293,7 +293,7 @@ func addAlert(s *state, w http.ResponseWriter, r *http.Request) error {
 	}
 	now := time.Now().UTC()
 	a := alertRule{ruleSpec: spec, ID: core.ID("alert"), Version: "delivery.v1", Enabled: true, Created: now, Changed: now, State: "waiting", History: []incident{}, Readings: []reading{}}
-	if err := s.store.Create(s.ctx, s.project, "alert_rule", a.ID, a); err != nil {
+	if err := s.store.SaveResult(s.ctx, s.project, "alert_rule", a.ID, a, 201); err != nil {
 		return err
 	}
 	core.JSON(w, 201, a)
@@ -348,7 +348,7 @@ func updateAlert(s *state, w http.ResponseWriter, r *http.Request) error {
 		a.Streak = 0
 		a.Readings = []reading{}
 	}
-	if err := s.store.Put(s.ctx, s.project, "alert_rule", a.ID, a); err != nil {
+	if err := s.store.SaveResult(s.ctx, s.project, "alert_rule", a.ID, a, 200); err != nil {
 		return err
 	}
 	core.JSON(w, 200, a)

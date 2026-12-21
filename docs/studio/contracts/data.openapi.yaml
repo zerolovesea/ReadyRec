@@ -240,8 +240,9 @@ paths:
                 table: {type: string}
                 parent_id: {type: string}
                 independent: *independent
-                mode: {type: string, enum: [replace,append,merge]}
+                mode: {type: string, enum: [replace,append,merge,patch]}
                 key: {type: string}
+                second_key: {type: string, description: Optional second column of a compound key}
                 delimiter: {type: string}
                 length: {type: integer, minimum: 1, maximum: 10485760}
                 extension: {type: string, enum: [.csv,.txt,.tsv,.xlsx]}
@@ -263,8 +264,9 @@ paths:
                   enum: ['true', 'false']
                   default: 'false'
                   description: Set to 'true' to start with one table and no joins. Check parent_id only at confirmation.
-                mode: {type: string, enum: [replace,append,merge]}
+                mode: {type: string, enum: [replace,append,merge,patch]}
                 key: {type: string}
+                second_key: {type: string, description: Optional second column of a compound key}
                 sha256: {type: string}
                 sheet: {type: string, maxLength: 31}
                 delimiter: {type: string, enum: ['',tab,comma,pipe,semicolon]}
@@ -453,28 +455,85 @@ components:
     PersonalConnection:
       type: object
       additionalProperties: false
-      required: [driver, host, port, database, relation, username, password]
+      required: [driver, database, relation]
       properties:
-        driver: {type: string, enum: [mysql, postgres]}
+        driver: {type: string, enum: [mysql, postgres, duckdb, clickhouse, flink]}
         provider: {type: string, enum: ['', google, tencent, aliyun]}
-        host: {type: string, minLength: 1, maxLength: 253, description: Hostname or IP address without a port}
-        port: {type: integer, minimum: 1, maximum: 65535}
+        host: &sqlHost {type: string, minLength: 1, maxLength: 253, description: Hostname or IP address without a port}
+        port: &sqlPort {type: integer, minimum: 1, maximum: 65535}
         database: {type: string, minLength: 1, maxLength: 128}
-        schema: {type: string, description: Required for PostgreSQL and empty for MySQL}
+        schema: {type: string, description: Schema for PostgreSQL and DuckDB or catalog for Flink}
         relation: &sqlIdentifier {type: string, pattern: '^[\p{L}_][\p{L}\p{N}_]{0,127}$'}
-        username: {type: string, minLength: 1, maxLength: 128}
-        password: {type: string, writeOnly: true, minLength: 1, maxLength: 4096, description: Up to 4096 bytes}
+        username: {type: string, maxLength: 128}
+        password: {type: string, writeOnly: true, maxLength: 4096, description: Up to 4096 bytes}
         ssh: {type: string, pattern: '^([A-Za-z0-9][A-Za-z0-9_-]{0,62})?$', description: Optional local OpenSSH alias}
         tls: {type: boolean, description: Required for managed databases and non-local hosts}
         ca: {type: string, writeOnly: true, maxLength: 65536, description: Optional public CA certificate in PEM format up to 64 KiB}
       oneOf:
-        - required: [driver, schema]
+        - required: [driver, schema, host, port, username, password]
           properties:
             driver: {const: postgres}
+            host: *sqlHost
+            port: *sqlPort
+            username: {type: string, minLength: 1}
+            password: {type: string, minLength: 1}
             schema: *sqlIdentifier
-        - required: [driver]
+        - required: [driver, host, port, username, password]
           properties:
             driver: {const: mysql}
+            host: *sqlHost
+            port: *sqlPort
+            username: {type: string, minLength: 1}
+            password: {type: string, minLength: 1}
+            schema: {const: ''}
+        - required: [driver, schema]
+          description: The database field is a trusted file alias without the .duckdb suffix.
+          properties:
+            driver: {const: duckdb}
+            schema: *sqlIdentifier
+            database: *sqlIdentifier
+            provider: {const: ''}
+            ssh: {const: ''}
+            tls: {const: false}
+          not:
+            anyOf: [{required: [host]}, {required: [port]}, {required: [username]}, {required: [password]}]
+        - required: [driver, host, port, schema]
+          if:
+            properties:
+              username: {const: ''}
+              password: {const: ''}
+          else:
+            required: [username, password]
+            properties:
+              username: {type: string, minLength: 1}
+              password: {type: string, minLength: 1}
+          description: SQL Gateway v2 batch catalog. Optional HTTP Basic credentials must be provided together.
+          properties:
+            driver: {const: flink}
+            host: *sqlHost
+            port: *sqlPort
+            schema: *sqlIdentifier
+            database: *sqlIdentifier
+            provider: {const: ''}
+            ssh: {const: ''}
+        - required: [driver, host, port, username]
+          if:
+            properties:
+              username: {const: default}
+              tls: {const: false}
+          else:
+            required: [password]
+            properties:
+              password: {type: string, minLength: 1}
+          description: HTTP(S) interface. Password required except for the local default account without TLS.
+          properties:
+            driver: {const: clickhouse}
+            host: *sqlHost
+            port: *sqlPort
+            username: {type: string, minLength: 1}
+            database: *sqlIdentifier
+            provider: {const: ''}
+            ssh: {const: ''}
             schema: {const: ''}
       if: {required: [tls], properties: {tls: {const: true}}}
       else:
@@ -548,7 +607,7 @@ components:
     ImportOrigin:
       type: string
       description: Source identifier for display. Connection settings and credentials are excluded.
-      enum: [mysql, postgres, google, tencent, aliyun, s3, gcs, oss, cos, warehouse]
+      enum: [mysql, postgres, duckdb, clickhouse, flink, google, tencent, aliyun, s3, gcs, oss, cos, warehouse]
     WorkbookChoice:
       type: object
       additionalProperties: false
@@ -686,6 +745,7 @@ components:
         digest: {type: string}
         mode: {type: string}
         key: {type: string}
+        second_key: {type: string}
         table: {type: string}
         original: {type: string}
         origin: {$ref: '#/components/schemas/ImportOrigin'}
@@ -702,6 +762,7 @@ components:
             kept: {type: integer}
             new_columns: *changes
             dropped: *changes
+            omitted: *changes
     Stats:
       type: object
       required: [name,missing,distinct,numeric,min,mean,p50,p95,max]

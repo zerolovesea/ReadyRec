@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -60,7 +61,22 @@ func dbHost(host string) bool {
 
 func (c PersonalSQL) validate() (*tls.Config, error) {
 	invalid := func(hint string) (*tls.Config, error) { return nil, dataset.Problem("INVALID_CONNECTION", hint) }
-	if (c.Driver != "mysql" && c.Driver != "postgres") || !dbHost(c.Host) || c.Port == 0 || (c.SSH != "" && !dbAlias.MatchString(c.SSH)) {
+	if !sqlIdentifier.MatchString(c.Relation) {
+		return invalid("表名只支持字母、汉字、数字和下划线。")
+	}
+	if c.Driver == "duckdb" {
+		if !sqlIdentifier.MatchString(c.Database) || !sqlIdentifier.MatchString(c.Schema) ||
+			c.Host != "" || c.Port != 0 || c.Username != "" || c.Password != "" ||
+			c.Provider != "" || c.SSH != "" || c.TLS || c.CA != "" {
+			return invalid("DuckDB 仅接受已配置目录内的数据库名、模式和表名。")
+		}
+		return nil, nil
+	}
+	httpSQL := c.Driver == "clickhouse" || c.Driver == "flink"
+	if httpSQL && (c.Provider != "" || c.SSH != "" || !sqlIdentifier.MatchString(c.Database) || strings.Contains(c.Username, ":")) {
+		return invalid("请使用直接连接，数据库名只支持字母、汉字、数字和下划线。")
+	}
+	if (!httpSQL && c.Driver != "mysql" && c.Driver != "postgres") || !dbHost(c.Host) || c.Port == 0 || (c.SSH != "" && !dbAlias.MatchString(c.SSH)) {
 		return invalid("请检查数据库引擎、主机、端口及 SSH 别名。主机只填域名或 IP。")
 	}
 	switch c.Provider {
@@ -68,11 +84,13 @@ func (c PersonalSQL) validate() (*tls.Config, error) {
 	default:
 		return invalid("请选择支持的云服务商。")
 	}
-	if !dataset.ValidID(c.Database) || !sqlIdentifier.MatchString(c.Relation) ||
-		(c.Driver == "postgres" && !sqlIdentifier.MatchString(c.Schema)) || (c.Driver == "mysql" && c.Schema != "") {
+	schemaRequired := c.Driver == "postgres" || c.Driver == "flink"
+	if !dataset.ValidID(c.Database) || (schemaRequired && !sqlIdentifier.MatchString(c.Schema)) || (!schemaRequired && c.Schema != "") {
 		return invalid("请分开填写数据库、模式和表名，表和模式只支持字母、汉字、数字和下划线。")
 	}
-	if !dataset.ValidID(c.Username) || c.Password == "" || len(c.Password) > 4096 || strings.ContainsRune(c.Password, 0) {
+	anonymous := c.Driver == "flink" && c.Username == "" && c.Password == ""
+	emptyLocal := c.Driver == "clickhouse" && !c.TLS && c.Username == "default"
+	if !anonymous && (!dataset.ValidID(c.Username) || (c.Password == "" && !emptyLocal) || len(c.Password) > 4096 || strings.ContainsRune(c.Password, 0)) {
 		return invalid("请填写自己的数据库账号和密码。")
 	}
 	if !c.TLS {
@@ -172,6 +190,12 @@ func (c PersonalSQL) Query(ctx context.Context, columns []string) (*dataset.Tabl
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
+	switch c.Driver {
+	case "duckdb":
+		return c.duckDB(ctx, columns)
+	case "clickhouse", "flink":
+		return c.httpSQL(ctx, sec, columns)
+	}
 	db, err := c.open(ctx, sec)
 	if err != nil {
 		return nil, err
@@ -195,13 +219,8 @@ func (c PersonalSQL) Query(ctx context.Context, columns []string) (*dataset.Tabl
 		if closeErr := rows.Close(); e != nil || closeErr != nil || rows.Err() != nil {
 			return nil, readFailure()
 		}
-		if len(names) == 0 || len(names) > 512 {
-			return nil, dataset.Problem("INVALID_HEADER", "请通过视图将表调整为 1 至 512 列。")
-		}
-		for _, name := range names {
-			if !sqlIdentifier.MatchString(name) {
-				return nil, dataset.Problem("INVALID_HEADER", "请用视图为字段设置由文字、数字或下划线组成的名称。")
-			}
+		if err := checkHeader(names); err != nil {
+			return nil, err
 		}
 		result = &dataset.Table{Columns: names}
 	} else {
@@ -214,4 +233,16 @@ func (c PersonalSQL) Query(ctx context.Context, columns []string) (*dataset.Tabl
 		return nil, readFailure()
 	}
 	return result, nil
+}
+
+func checkHeader(names []string) error {
+	if len(names) == 0 || len(names) > 512 {
+		return dataset.Problem("INVALID_HEADER", "请通过视图将表调整为 1 至 512 列。")
+	}
+	for i, name := range names {
+		if !sqlIdentifier.MatchString(name) || slices.Contains(names[:i], name) {
+			return dataset.Problem("INVALID_HEADER", "请用视图为字段设置互不重复且由文字、数字或下划线组成的名称。")
+		}
+	}
+	return nil
 }

@@ -15,6 +15,7 @@ import (
 	"readyrec/internal/studio/trainer"
 )
 
+// Request specifies the training graph and requested executor resources.
 type Request struct {
 	Cascade   *Cascade       `json:"cascade,omitempty"`
 	Config    trainer.Config `json:"config"`
@@ -23,6 +24,8 @@ type Request struct {
 	Cores     int            `json:"cores"`
 	Memory    int            `json:"memory_mb"`
 }
+
+// Plan seals a validated request, input and worker digests until its expiration.
 type Plan struct {
 	NodeGPUs map[string]*GPUInfo `json:"node_gpus,omitempty"`
 	GPU      *GPUInfo            `json:"gpu,omitempty"`
@@ -41,6 +44,8 @@ type Plan struct {
 	Folds       map[string]int `json:"folds,omitempty"`
 	Hive        bool           `json:"hive,omitempty"`
 }
+
+// Target describes a permitted output schema and its partition keys.
 type Target struct {
 	Sink       string   `json:"sink"`
 	Database   string   `json:"database"`
@@ -48,18 +53,24 @@ type Target struct {
 	Columns    []string `json:"columns"`
 	Partitions []string `json:"partitions"`
 }
+
+// Destination selects the sink and partition for one delivery.
 type Destination struct {
 	Sink   string `json:"sink,omitempty"`
 	Date   string `json:"date,omitempty"`
 	Scene  string `json:"scene,omitempty"`
 	Format string `json:"format,omitempty"`
 }
+
+// Action binds a state change to the reviewed revision and digest.
 type Action struct {
 	Revision int    `json:"revision"`
 	Digest   string `json:"digest"`
 	Reason   string `json:"reason,omitempty"`
 	Destination
 }
+
+// Receipt records the verified output count and read-back evidence.
 type Receipt struct {
 	Destination
 	DeliveryID string     `json:"delivery_id"`
@@ -70,6 +81,8 @@ type Receipt struct {
 	Verified   time.Time  `json:"verified_at"`
 }
 type metrics = map[string]float64
+
+// Job exposes graph progress and delivery evidence without gateway credentials.
 type Job struct {
 	NodeRuns     []NodeRun      `json:"node_runs,omitempty"`
 	Torch        *TorchProgress `json:"torch,omitempty"`

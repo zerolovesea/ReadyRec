@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react'
+import { databaseEngines } from './data/engines'
 import {
   ArrowUpRight,
   Check,
@@ -203,8 +204,11 @@ function Resume({ flow, go }: { flow: Lineage; go: StudioProps['go'] }) {
   const Icon = icons[index]
   const options: [string, typeof Database, Location][] = [
     ['本地文件', FileUp, ['data', 'upload']],
-    ['MySQL', Database, ['data', 'mysql']],
-    ['PostgreSQL', Database, ['data', 'postgres']],
+    ...databaseEngines.map(([key, name]): [string, typeof Database, Location] => [
+      name,
+      Database,
+      ['data', key],
+    ]),
     ['Hive', Database, ['data', 'hive']],
     ['云端数据', Cloud, ['data', 'cloud']],
   ]

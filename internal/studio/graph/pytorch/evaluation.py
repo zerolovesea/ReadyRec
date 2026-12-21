@@ -27,7 +27,10 @@ def binary(y, logits, w, threshold):
     fn, tn = w[~decision & (y == 1)].sum(), w[~decision & (y == 0)].sum()
     total = w.sum()
     error = probability - y
-    ece = abs(np.bincount(np.minimum((probability * 10).astype(int), 9), error * w)).sum() / total
+    ece = (
+        abs(np.bincount(np.minimum((probability * 10).astype(int), 9), error * w)).sum()
+        / total
+    )
     loss = np.average(np.logaddexp(0, (1 - 2 * y) * logits), weights=w)
     metrics = dict(
         loss=loss,
@@ -58,7 +61,8 @@ def regression(y, prediction, weight, params):
     if objective == "huber":
         delta = params["huber"]
         loss = np.average(
-            np.where(error <= delta, error**2 / 2, delta * (error - delta / 2)), weights=weight
+            np.where(error <= delta, error**2 / 2, delta * (error - delta / 2)),
+            weights=weight,
         )
     metrics = dict(loss=loss, mae=mae, mse=mse, rmse=math.sqrt(mse))
     variance = np.average((y - np.average(y, weights=weight)) ** 2, weights=weight)
@@ -109,7 +113,12 @@ def observed(features, batch, logits, prefix, *, details=False):
             coefficients.append(1 if j == 0 else features.opts["secondary_weight"])
             if features.rec and details:
                 metrics.update(
-                    group_auc(y[mask, j], scores[mask, j], w[mask], batch["metric_group"].numpy()[mask])
+                    group_auc(
+                        y[mask, j],
+                        scores[mask, j],
+                        w[mask],
+                        batch["metric_group"].numpy()[mask],
+                    )
                 )
         result.update(prefixed(prefix if j == 0 else prefix + "/secondary", metrics))
     if features.algorithm in SCENE and details:
@@ -169,7 +178,9 @@ def retrieve(model, features, requests, device, pools=None):
     idx = {i: j for j, i in enumerate(articles)}
     keys = {
         "item": torch.tensor([features.items[i] for i in articles], device=device),
-        "group": torch.tensor([features.groups[features.group_for[0, i]] for i in articles], device=device),
+        "group": torch.tensor(
+            [features.groups[features.group_for[0, i]] for i in articles], device=device
+        ),
     }
     generative = features.algorithm == "torch_generative"
     catalog = None if generative else model.catalog(keys).float()
@@ -203,7 +214,12 @@ def retrieve(model, features, requests, device, pools=None):
         scores = q[:, keys["item"]] if generative else q @ catalog.T
         if not torch.isfinite(scores).all():
             raise ValueError("nonfinite retrieval score")
-        mask = [(n, idx[i]) for n, (_, _, p, _) in enumerate(chunk) for i in p.seen if i in idx]
+        mask = [
+            (n, idx[i])
+            for n, (_, _, p, _) in enumerate(chunk)
+            for i in p.seen
+            if i in idx
+        ]
         if mask:
             row, col = zip(*mask)
             scores[list(row), list(col)] = -torch.inf
@@ -217,7 +233,10 @@ def retrieve(model, features, requests, device, pools=None):
                 raise ValueError("invalid joint rank score")
             raw = refined.masked_fill(raw.isneginf(), -torch.inf)
         for request, indexes, values in zip(chunk, take.tolist(), raw.tolist()):
-            yield request, [(articles[i], v) for i, v in zip(indexes, values) if math.isfinite(v)]
+            yield (
+                request,
+                [(articles[i], v) for i, v in zip(indexes, values) if math.isfinite(v)],
+            )
 
 
 def rerank(model, features, requests, device, pools=None):
@@ -230,9 +249,13 @@ def rerank(model, features, requests, device, pools=None):
             choices.append(items)
             for i in items:
                 g = features.group_for[s, i]
-                examples.append(features.example(u, s, p, i, g, features.catalog[s][i], t))
+                examples.append(
+                    features.example(u, s, p, i, g, features.catalog[s][i], t)
+                )
         if examples:
-            probabilities = score(model, features.tensors(examples), device, size).sigmoid()
+            probabilities = score(
+                model, features.tensors(examples), device, size
+            ).sigmoid()
             result = probabilities[:, 0]
             if probabilities.size(1) == 2:
                 weight = features.opts["utility"]
@@ -245,7 +268,9 @@ def rerank(model, features, requests, device, pools=None):
 def rankings(model, features, prior, targets, device):
     requests = queries(features, prior, targets)
     method = retrieve if features.paired else rerank
-    for (user, scene, profile, _), candidates in method(model, features, requests, device):
+    for (user, scene, profile, _), candidates in method(
+        model, features, requests, device
+    ):
         groups = Counter()
         result = []
         for item, value in sorted(candidates, key=lambda v: -v[1]):
@@ -293,7 +318,12 @@ def ranking_metrics(model, features, prior, targets, device):
         values["map"] += sum(i / rank for i, rank in enumerate(hits, 1)) / best
     result = dict(counts)
     if counts["subjects"]:
-        result.update({f"{name}@{k}": value / counts["subjects"] for name, value in values.items()})
+        result.update(
+            {
+                f"{name}@{k}": value / counts["subjects"]
+                for name, value in values.items()
+            }
+        )
         result["coverage"] = len(covered) / len(features.items)
     return result
 
@@ -308,7 +338,9 @@ def evaluate(model, features, folds, device):
         logits = score(model, batch, device, features.opts["batch_size"])
         result.update(observed(features, batch, logits, split, details=True))
         if features.rec:
-            result.update(prefixed(split, ranking_metrics(model, features, prior, rows, device)))
+            result.update(
+                prefixed(split, ranking_metrics(model, features, prior, rows, device))
+            )
         prior = prior + rows
     return result
 
@@ -323,7 +355,9 @@ def cascade_rankings(model, features, rows, device, pools):
             catalog = features.catalog.get(scene, {})
             eligible[user], declined[user] = [], []
             for i in pools[user]:
-                target = eligible if i in catalog and i not in profile.seen else declined
+                target = (
+                    eligible if i in catalog and i not in profile.seen else declined
+                )
                 target[user].append(i)
     method = retrieve if features.paired else rerank
     for (user, _, _, _), scores in method(model, features, requests, device, eligible):
@@ -342,15 +376,26 @@ def predict(model, features, folds, device, *, cascade=False, pools=None):
             results = cascade_rankings(model, features, rows, device, pools)
         else:
             results = (
-                (u, items, ()) for (u, _), _, items in rankings(model, features, rows, None, device)
+                (u, items, ())
+                for (u, _), _, items in rankings(model, features, rows, None, device)
             )
         for user, result, rejected in results:
             if not result:
-                yield dict(subject=user, item="", rank=0, score=0.0, reason="NO_CANDIDATE")
+                yield dict(
+                    subject=user, item="", rank=0, score=0.0, reason="NO_CANDIDATE"
+                )
             for i, (item, value) in enumerate(result, 1):
-                yield dict(subject=user, item=item, rank=i, score=value, reason=features.algorithm.upper())
+                yield dict(
+                    subject=user,
+                    item=item,
+                    rank=i,
+                    score=value,
+                    reason=features.algorithm.upper(),
+                )
             for item in rejected:
-                yield dict(subject=user, item=item, rank=-1, score=0.0, reason="INELIGIBLE")
+                yield dict(
+                    subject=user, item=item, rank=-1, score=0.0, reason="INELIGIBLE"
+                )
         return
     batch = features.tensors([{"x": r.x} for r in rows])
     logits = score(model, batch, device, features.opts["batch_size"])

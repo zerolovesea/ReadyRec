@@ -1,0 +1,196 @@
+.rr .metric-history {
+  --mh-gold: #a16a06;
+  container-type: inline-size;
+  overflow-wrap: normal;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rr.night .metric-history {
+  --mh-gold: #f1bf54;
+}
+.rr .mh-title,
+.mh-values,
+.mh-values span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rr .mh-title {
+  justify-content: space-between;
+  min-height: 28px;
+}
+.rr .mh-title h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+}
+.rr .mh-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.rr .mh-title button.rr-select {
+  min-height: 28px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border: 0;
+  background: var(--wash);
+  box-shadow: none;
+}
+.metric-history .mh-valid {
+  color: var(--mh-gold);
+}
+.mh-values {
+  gap: 4px 18px;
+  flex-wrap: wrap;
+  margin: 9px 0 16px;
+}
+.mh-values span {
+  gap: 6px;
+  font-size: 12px;
+}
+.mh-values span:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.mh-values b {
+  font-weight: 580;
+  cursor: help;
+  white-space: nowrap;
+}
+.mh-values i {
+  width: 14px;
+  height: 2px;
+  border-radius: 4px;
+  background: currentColor;
+}
+.mh-frame {
+  display: flex;
+  gap: 12px;
+  height: 106px;
+  margin: 0 14px 20px 0;
+}
+.mh-axis,
+.mh-ticks {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1;
+}
+.mh-axis {
+  position: relative;
+  display: grid;
+}
+.mh-axis span {
+  grid-area: 1/1;
+  justify-self: end;
+  position: relative;
+  align-self: start;
+  transform: translateY(-50%);
+}
+.mh-plot {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+  outline-offset: 7px;
+}
+.mh-plot:focus-visible {
+  outline: 2px solid var(--mh-gold);
+  border-radius: 3px;
+}
+.mh-plot > * {
+  pointer-events: none;
+}
+.mh-plot svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+.mh-plot path {
+  vector-effect: non-scaling-stroke;
+}
+.mh-rule {
+  stroke: currentColor;
+  stroke-opacity: 0.11;
+  stroke-dasharray: 2 4;
+}
+.mh-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mh-guide {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed color-mix(in srgb, var(--ink) 35%, transparent);
+  opacity: 0;
+}
+.mh-plot:is(:focus-visible, :hover) .mh-guide {
+  opacity: 1;
+}
+.mh-plot i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 5px color-mix(in srgb, currentColor 8%, transparent);
+}
+.metric-history :is(.mh-ticks, .mh-axis) span {
+  white-space: nowrap;
+  width: max-content;
+  overflow-wrap: normal;
+}
+.mh-ticks span {
+  position: absolute;
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+}
+@container (max-width: 460px) {
+  .metric-history .mh-values {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 5px;
+  }
+  .metric-history .mh-values span:not(:last-child) {
+    grid-column: 1;
+  }
+  .metric-history .mh-values span:last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .metric-history .mh-frame {
+    height: 87px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mh-frame {
+    animation: rr-rise 0.26s var(--ease);
+  }
+  .mh-plot i,
+  .mh-guide {
+    transition:
+      opacity 0.18s,
+      width 0.18s,
+      height 0.18s;
+  }
+  .mh-plot:is(:focus-visible, :hover) i {
+    width: 9px;
+    height: 9px;
+  }
+}

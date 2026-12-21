@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { databaseEngines } from './engines'
 import { ArrowRight, Check, LockKeyhole, Pencil, Plug } from 'lucide-react'
 import { Indicator } from '../Motion'
 import { markFor } from '../SourceMark'
@@ -20,7 +21,9 @@ type Props = {
 
 export function DatabaseImport({ api, kind, parent, independent, busy, lock, onPlan }: Props) {
   const cloud = kind === 'cloud'
-  const [engine, setEngine] = useState(kind === 'postgres' ? 'postgres' : 'mysql')
+  const [engine, setEngine] = useState<string>(
+    databaseEngines.find(([driver]) => driver === kind)?.[0] ?? 'mysql',
+  )
   const [provider, setProvider] = useState('google')
   const [tunnel, setTunnel] = useState(kind === 'ssh')
   const [host, setHost] = useState(cloud ? '' : '127.0.0.1')
@@ -32,7 +35,12 @@ export function DatabaseImport({ api, kind, parent, independent, busy, lock, onP
   const [agree, authorize] = useState(false)
   const [relation, setRelation] = useState('')
   const [error, fail] = useState('')
-  const name = engine === 'mysql' ? 'MySQL' : 'PostgreSQL'
+  const name = databaseEngines.find(([driver]) => driver === engine)?.[1]
+  const local = engine === 'duckdb'
+  const flink = engine === 'flink'
+  const clickhouse = engine === 'clickhouse'
+  const networkSQL = engine === 'mysql' || engine === 'postgres'
+  const defaultPort = flink ? 8083 : clickhouse ? (secure ? 8443 : 8123) : engine === 'mysql' ? 3306 : 5432
   function changeCloudTarget(nextProvider: string, nextEngine: string) {
     if (busy || (nextProvider === provider && nextEngine === engine)) return
     setProvider(nextProvider)
@@ -63,13 +71,15 @@ export function DatabaseImport({ api, kind, parent, independent, busy, lock, onP
       const connection = {
         driver: engine,
         provider: cloud ? provider : '',
-        host,
-        port: Number(value('port')),
+        ...(!local && {
+          host,
+          port: Number(value('port')),
+          username: value('username'),
+          password: String(fields.get('password') ?? ''),
+        }),
         database: value('database'),
         schema: value('schema'),
         relation: relation.trim(),
-        username: value('username'),
-        password: fields.get('password'),
         tls: secure,
         ca,
         ssh: tunnel ? value('alias') : '',
@@ -142,20 +152,34 @@ export function DatabaseImport({ api, kind, parent, independent, busy, lock, onP
         disabled={busy}
         hidden={!!probe}
       >
-        <div className="ds-network-row">
-          <div className="rr-methods" role="group" aria-label="连接路径">
-            <Indicator value={Number(tunnel)} />
-            <Button aria-pressed={!tunnel} onClick={() => setTunnel(false)}>
-              直接连接
-            </Button>
-            <Button aria-pressed={tunnel} onClick={() => setTunnel(true)}>
-              经 SSH 服务器
-            </Button>
-          </div>
-          <small key={String(tunnel)}>
-            本机 {tunnel ? '→ SSH 转发 ' : ''}→ {name} {cloud && '· 云托管'}
+        {local && (
+          <small>
+            从 RR_STUDIO_DUCKDB_DIR 读取 .duckdb 文件。请在工作台所在机器安装 DuckDB CLI，关闭文件写入进程。
           </small>
-        </div>
+        )}
+        {flink && (
+          <small>
+            连接 Flink SQL Gateway REST v2，按批模式读取已登记的有界表。若网关使用 HTTP Basic
+            认证，请填写账号与密码。
+          </small>
+        )}
+        {clickhouse && <small>使用 ClickHouse HTTP 接口。HTTPS 常用端口为 8443，HTTP 为 8123。</small>}
+        {networkSQL && (
+          <div className="ds-network-row">
+            <div className="rr-methods" role="group" aria-label="连接路径">
+              <Indicator value={Number(tunnel)} />
+              <Button aria-pressed={!tunnel} onClick={() => setTunnel(false)}>
+                直接连接
+              </Button>
+              <Button aria-pressed={tunnel} onClick={() => setTunnel(true)}>
+                经 SSH 服务器
+              </Button>
+            </div>
+            <small key={String(tunnel)}>
+              本机 {tunnel ? '→ SSH 转发 ' : ''}→ {name} {cloud && '· 云托管'}
+            </small>
+          </div>
+        )}
         {tunnel && (
           <Field
             label="SSH 别名"
@@ -171,32 +195,48 @@ export function DatabaseImport({ api, kind, parent, independent, busy, lock, onP
           </Field>
         )}
         <div className="ds-form-grid">
-          <Field label="主机地址">
+          {!local && (
+            <>
+              <Field label="主机地址">
+                <input
+                  required
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  value={host}
+                  onChange={(e) => setHost(e.target.value.trim())}
+                  placeholder={cloud ? '填写实例连接域名或 IP' : '例如 127.0.0.1'}
+                />
+              </Field>
+              <Field label="端口">
+                <input
+                  key={defaultPort}
+                  type="number"
+                  name="port"
+                  required
+                  min={1}
+                  max={65535}
+                  defaultValue={defaultPort}
+                />
+              </Field>
+            </>
+          )}
+          {flink && (
+            <Field label="Catalog">
+              <input name="schema" required defaultValue="default_catalog" autoCapitalize="off" />
+            </Field>
+          )}
+          <Field label="数据库名" hint={local ? '填写文件名，省略 .duckdb 后缀。' : undefined}>
             <input
               required
+              name="database"
               autoCapitalize="off"
-              spellCheck={false}
-              value={host}
-              onChange={(e) => setHost(e.target.value.trim())}
-              placeholder={cloud ? '填写实例连接域名或 IP' : '例如 127.0.0.1'}
+              defaultValue={flink ? 'default_database' : clickhouse ? 'default' : ''}
+              placeholder="例如 analytics"
             />
           </Field>
-          <Field label="端口">
-            <input
-              type="number"
-              name="port"
-              required
-              min={1}
-              max={65535}
-              defaultValue={engine === 'mysql' ? 3306 : 5432}
-            />
-          </Field>
-          <Field label="数据库名">
-            <input required name="database" autoCapitalize="off" placeholder="例如 analytics" />
-          </Field>
-          {engine === 'postgres' && (
+          {(engine === 'postgres' || local) && (
             <Field label="模式">
-              <input required name="schema" autoCapitalize="off" defaultValue="public" />
+              <input required name="schema" autoCapitalize="off" defaultValue={local ? 'main' : 'public'} />
             </Field>
           )}
           <Field label="表或视图">
@@ -209,44 +249,55 @@ export function DatabaseImport({ api, kind, parent, independent, busy, lock, onP
             />
           </Field>
         </div>
-        <div className="ds-form-grid">
-          <Field label="数据库账号">
-            <input
-              required
-              name="username"
-              autoComplete="off"
-              spellCheck={false}
-              autoCapitalize="off"
-              placeholder="使用自己的只读账号"
-            />
-          </Field>
-          <Field label="数据库密码">
-            <input type="password" required name="password" autoComplete="off" maxLength={4096} />
-          </Field>
-        </div>
-        <div className="row ds-db-network">
-          <label className="row">
-            <input
-              type="checkbox"
-              checked={secure}
-              disabled={requiresTLS}
-              onChange={(e) => setTLS(e.target.checked)}
-            />
-            TLS 证书校验
-          </label>
-        </div>
-        {secure && (
-          <Field
-            label="CA 证书（可选）"
-            hint="默认使用系统信任链。私有 CA 可上传公开 PEM 证书，主机地址须与证书匹配。"
-          >
-            <input name="certificate" type="file" accept=".crt,.pem,.cer" />
-          </Field>
+        {!local && (
+          <>
+            <div className="ds-form-grid">
+              <Field label="数据库账号">
+                <input
+                  required={!flink}
+                  defaultValue={clickhouse ? 'default' : ''}
+                  name="username"
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  placeholder="使用自己的只读账号"
+                />
+              </Field>
+              <Field label="数据库密码">
+                <input
+                  type="password"
+                  required={!flink && (!clickhouse || secure)}
+                  name="password"
+                  autoComplete="off"
+                  maxLength={4096}
+                />
+              </Field>
+            </div>
+            <div className="row ds-db-network">
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={secure}
+                  disabled={requiresTLS}
+                  onChange={(e) => setTLS(e.target.checked)}
+                />
+                TLS 证书校验
+              </label>
+            </div>
+            {secure && (
+              <Field
+                label="CA 证书（可选）"
+                hint="默认使用系统信任链。私有 CA 可上传公开 PEM 证书，主机地址须与证书匹配。"
+              >
+                <input name="certificate" type="file" accept=".crt,.pem,.cer" />
+              </Field>
+            )}
+            <small className="row">
+              <LockKeyhole />
+              密码仅用于本次连接。测试只读取字段名，确认授权后才读取数据。
+            </small>
+          </>
         )}
-        <small className="row">
-          <LockKeyhole />
-          密码仅用于本次连接。测试只读取字段名，确认授权后才读取数据。
-        </small>
       </fieldset>
       {probe && (
         <div className="stack ds-source-body">

@@ -1,4 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { RecycleBin } from './ProjectSwitcher'
+import { databaseEngines } from './data/engines'
 import {
   Check,
   ChevronRight,
@@ -25,14 +27,11 @@ export type Cap = { spark: boolean; spark_graph: boolean; movies: boolean; gpu: 
 
 const sources = [
   ['upload', '本地文件', 'CSV、Excel、TSV 或 TXT', FileSpreadsheet],
-  ['mysql', '连接数据库', 'MySQL、PostgreSQL，支持 SSH 转发', Database],
+  ['mysql', '连接数据库', 'MySQL、PostgreSQL、ClickHouse、DuckDB、Flink', Database],
   ['connect', '云端与数仓', '云托管、Hive、BigQuery 与对象存储', Cloud],
 ] as const
 const connectors: Record<string, [string, string, string][]> = {
-  mysql: [
-    ['mysql', 'MySQL', '连接 MySQL'],
-    ['postgres', 'PostgreSQL', '连接 PostgreSQL'],
-  ],
+  mysql: databaseEngines.map(([key, name]) => [key, name, '连接 ' + name]),
   connect: [
     ['hive', 'Hive', '选择 Hive 表'],
     ['warehouse', 'BigQuery', '连接 BigQuery'],
@@ -50,11 +49,14 @@ const guide = [
 
 export function Picker({
   done,
+  restore,
   cancel,
 }: {
   done: (p: Project, choice: string) => void
+  restore?: (p: Project) => void
   cancel?: () => void
 }) {
+  const [binOpen, showBin] = useState(false)
   const caps = useResource<Cap>(request, '/v3/capabilities')
   const [choice, choose] = useState('upload'),
     [preferred, prefer] = useState<Record<string, string>>({}),
@@ -165,6 +167,12 @@ export function Picker({
             </ActionLabel>
           </Button>
         </div>
+        {restore && (
+          <details className="rr-bin-open" onToggle={(event) => showBin(event.currentTarget.open)}>
+            <summary>从回收站恢复项目</summary>
+            {binOpen && <RecycleBin onRestored={restore} />}
+          </details>
+        )}
       </div>
     </form>
   )

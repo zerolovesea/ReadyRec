@@ -29,7 +29,14 @@ RETRIEVAL = (
     "torch_bert4rec",
     "torch_joint",
 )
-MULTI = ("torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_stem", "torch_hinet")
+MULTI = (
+    "torch_shared_bottom",
+    "torch_mmoe",
+    "torch_ple",
+    "torch_esmm",
+    "torch_stem",
+    "torch_hinet",
+)
 ALGORITHMS = (
     RETRIEVAL
     + MULTI
@@ -66,7 +73,12 @@ def make(algorithm, tasks=None, **options):
     return models.build_model(
         dict(algorithm=algorithm, params=dict(torch=params, hidden=[12, 6])),
         dict(
-            features=3, tasks=tasks, users=6, items=11, groups=5, scenes=4,
+            features=3,
+            tasks=tasks,
+            users=6,
+            items=11,
+            groups=5,
+            scenes=4,
             item_codes=[2, 2, 2, 3, 2, 3, 4, 2, 4],
         ),
     )
@@ -84,7 +96,8 @@ def examples():
         ),
         "history_time": torch.tensor(
             [[0, 2, 3, 20], [0, 0, 2, 5], [0, 1, 7, 12], [0, 0, 0, 0]]
-        ) * 1_000_000,
+        )
+        * 1_000_000,
         "sessions": torch.tensor(
             [
                 [[0, 2, 3], [0, 0, 4]],
@@ -235,9 +248,13 @@ class ModelTests(unittest.TestCase):
             1, model.prefix.expand_as(probabilities), probabilities
         )
         torch.testing.assert_close(parents, expected)
-        pos, neg = (logits[torch.arange(4), batch[k]] for k in ("item", "negative_item"))
+        pos, neg = (
+            logits[torch.arange(4), batch[k]] for k in ("item", "negative_item")
+        )
         target = probabilities[torch.arange(4), batch["item"] - 2]
-        torch.testing.assert_close(model.pair_losses(batch), F.softplus(neg - pos) - target.log())
+        torch.testing.assert_close(
+            model.pair_losses(batch), F.softplus(neg - pos) - target.log()
+        )
 
     def test_llm_backbone_is_local_and_frozen(self):
         from generative import FrozenSmolLM
@@ -336,7 +353,9 @@ class ModelTests(unittest.TestCase):
         self.assertGreater(model.items.weight.grad.abs().sum(), 0)
         self.assertGreater(model.tables[0].items.weight.grad.abs().sum(), 0)
         # Both heads are concatenated. The unused head can have zero gradients.
-        for p in itertools.chain(model.tables[1].parameters(), model.private[1].parameters()):
+        for p in itertools.chain(
+            model.tables[1].parameters(), model.private[1].parameters()
+        ):
             self.assertTrue(p.grad is None or p.grad.count_nonzero() == 0)
         with torch.no_grad():
             model.tables[1].items.weight[2:].add_(1.0)
@@ -346,7 +365,9 @@ class ModelTests(unittest.TestCase):
     def test_hinet_attention_excludes_own_scenario(self):
         model = make("torch_hinet").eval()
         x = model.features(self.batch)[:1].expand(3, -1)
-        shared, own, others = model.scenario(x, torch.tensor([2, 3, 1])).chunk(3, dim=-1)
+        shared, own, others = model.scenario(x, torch.tensor([2, 3, 1])).chunk(
+            3, dim=-1
+        )
         torch.testing.assert_close(shared[0], shared[1])
         torch.testing.assert_close(own[0], others[1])
         torch.testing.assert_close(own[1], others[0])

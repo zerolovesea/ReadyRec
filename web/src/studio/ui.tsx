@@ -444,12 +444,26 @@ export function Panel({
     return () => window.removeEventListener('resize', resize)
   }, [compact])
   const list = !!sidebar && (compact ? drawer === 'list' : !hidden)
-  const propsOpen = !!inspector && (!compact || drawer === 'inspector')
+  const body = useRef<HTMLDivElement>(null)
+  const [available, measure] = useState(0)
+  // Measure outside the inspector so opening it cannot change the breakpoint.
+  useLayoutEffect(() => {
+    const el = body.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const overlay = compact || (available > 0 && available - right.value < 660)
+  const propsOpen = !!inspector && (!overlay || drawer === 'inspector')
+  useLayoutEffect(() => {
+    if (!overlay) setDrawer(null)
+  }, [overlay])
   useImperativeHandle(
     inspectorRef,
     () => ({
       revealCanvas() {
-        if (!compact) return false
+        if (!overlay) return false
         if (drawer) {
           pending.current = drawer === 'list' ? showList.current : showInspector.current
           returnFocus.current = null
@@ -469,7 +483,7 @@ export function Panel({
         setDrawer('inspector')
       },
     }),
-    [propsOpen, compact, drawer],
+    [propsOpen, overlay, drawer],
   )
   function toggle(side: 'list' | 'inspector', open: boolean) {
     pending.current = (
@@ -478,7 +492,7 @@ export function Panel({
     if (side === 'inspector' && !open && returnFocus.current?.isConnected)
       pending.current = returnFocus.current
     returnFocus.current = null
-    if (compact) setDrawer(open ? side : null)
+    if (compact || side === 'inspector') setDrawer(open ? side : null)
     else setHidden(!open)
   }
   useLayoutEffect(() => {
@@ -494,7 +508,7 @@ export function Panel({
           e.key !== 'Escape' ||
           e.defaultPrevented ||
           e.nativeEvent.isComposing ||
-          !compact ||
+          !overlay ||
           !drawer ||
           (e.target instanceof Element && e.target.closest('dialog[open]'))
         )
@@ -524,8 +538,8 @@ export function Panel({
           <Grip axis="left" {...left} />
         </aside>
       )}
-      <div className="rr-body" inert={compact && list}>
-        {(toolbar || sidebar || (compact && inspector)) && (
+      <div className="rr-body" ref={body} inert={compact && list}>
+        {(toolbar || sidebar || (overlay && inspector)) && (
           <div className="rr-bar">
             {!!sidebar && (
               <IconButton
@@ -539,7 +553,7 @@ export function Panel({
                 <PanelLeftOpen />
               </IconButton>
             )}
-            {compact && !!inspector && (
+            {overlay && !!inspector && (
               <Button
                 ref={showInspector}
                 aria-controls={id + '-inspector'}
@@ -553,8 +567,8 @@ export function Panel({
             {toolbar}
           </div>
         )}
-        <div className="rr-stage">
-          <div className="rr-main" inert={compact && propsOpen}>
+        <div className="rr-stage" data-overlay={overlay}>
+          <div className="rr-main" inert={overlay && propsOpen}>
             {children}
           </div>
           {!!inspector && (
@@ -573,8 +587,8 @@ export function Panel({
                 setDrawer('inspector')
               }}
             >
-              <Grip axis="right" {...right} />
-              {compact && (
+              {!overlay && <Grip axis="right" {...right} />}
+              {overlay && (
                 <div className="row rr-inspector-head">
                   <strong>检查器</strong>
                   <span className="spacer" />

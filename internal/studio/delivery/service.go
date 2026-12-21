@@ -54,6 +54,7 @@ type failure struct {
 	code, message string
 }
 
+// Error returns a user-facing failure without underlying storage details.
 func (e *failure) Error() string    { return e.message }
 func conflict(message string) error { return &failure{409, "RELEASE_CONFLICT", message} }
 func bad(message string) error      { return &failure{422, "RELEASE_INVALID", message} }
@@ -275,7 +276,7 @@ func create(s *state, w http.ResponseWriter, r *http.Request) error {
 		return bad(err.Error())
 	}
 	x := release{plan: p, ID: core.ID("release"), State: "draft", Created: time.Now().UTC(), Expected: s.generation[p.Scene]}
-	if err := s.store.Create(s.ctx, s.project, "release", x.ID, x); err != nil {
+	if err := s.store.SaveResult(s.ctx, s.project, "release", x.ID, x, 201); err != nil {
 		return err
 	}
 	core.JSON(w, 201, x)
@@ -324,7 +325,7 @@ func validate(s *state, w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	x.State = "validated"
-	if err = s.store.Put(s.ctx, s.project, "release", x.ID, x); err != nil {
+	if err = s.store.SaveResult(s.ctx, s.project, "release", x.ID, x, 200); err != nil {
 		return err
 	}
 	core.JSON(w, 200, x)
@@ -441,7 +442,7 @@ func transition(s *state, w http.ResponseWriter, r *http.Request) error {
 		}
 		x.Generation = c.Generation + 1
 	}
-	if err = s.store.Put(s.ctx, s.project, "release", x.ID, x); err != nil {
+	if err = s.store.SaveResult(s.ctx, s.project, "release", x.ID, x, 200); err != nil {
 		return err
 	}
 	core.JSON(w, 200, x)
@@ -534,10 +535,11 @@ func withdraw(s *state, w http.ResponseWriter, r *http.Request) error {
 		return bad("该编号不在当前发布中，请检查输入与撤回类型")
 	}
 	b := persistedBlock{req.Kind, hash([]byte(req.Key)), req.Reason, x.ID, time.Now().UTC()}
-	if err = s.store.Create(s.ctx, s.project, "block", fmt.Sprintf("%s_%s", req.Kind, b.Fingerprint), b); err != nil {
+	ack := map[string]string{"state": "invalidated", "message": "已阻断后续读取和交付。已下载副本需接收方作废。"}
+	if err = s.store.SaveWithResponse(s.ctx, s.project, "block", fmt.Sprintf("%s_%s", req.Kind, b.Fingerprint), b, false, 200, ack); err != nil {
 		return err
 	}
 	clear(s.memo)
-	core.JSON(w, 200, map[string]string{"state": "invalidated", "message": "已阻断后续读取和交付。已下载副本需接收方作废。"})
+	core.JSON(w, 200, ack)
 	return nil
 }

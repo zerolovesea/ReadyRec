@@ -23,6 +23,7 @@ type declaration struct {
 	Parent      string   `json:"parent_id"`
 	Independent bool     `json:"independent,omitempty"`
 	Key         string   `json:"key"`
+	SecondKey   string   `json:"second_key,omitempty"`
 	Mode        string   `json:"mode"`
 	Extension   string   `json:"extension"`
 	Delimiter   string   `json:"delimiter"`
@@ -46,7 +47,8 @@ func (a *service) declare(w http.ResponseWriter, r *http.Request) {
 	if !core.Read(w, r, &d) {
 		return
 	}
-	if !dataset.ValidID(d.Table) || len(d.Parent) > 128 || len(d.Key) > 512 || len(d.Delimiter) > 16 || !slices.Contains([]string{"replace", "append", "merge"}, d.Mode) || !slices.Contains([]string{".csv", ".txt", ".tsv", ".xlsx"}, d.Extension) || d.Length < 1 || d.Length > dataset.MaxBytes || len(d.Parts) != (d.Length+partSize-1)/partSize {
+	validExtension := slices.Contains([]string{".csv", ".txt", ".tsv", ".xlsx"}, d.Extension)
+	if !dataset.ValidID(d.Table) || len(d.Parent) > 128 || len(d.Key) > 512 || len(d.SecondKey) > 512 || len(d.Delimiter) > 16 || !slices.Contains([]string{"replace", "append", "merge", "patch"}, d.Mode) || !validExtension || d.Length < 1 || d.Length > dataset.MaxBytes || len(d.Parts) != (d.Length+partSize-1)/partSize {
 		fail(w, invalid("请检查文件类型、大小、上传配置和分片数"))
 		return
 	}
@@ -159,7 +161,7 @@ func (a *service) complete(w http.ResponseWriter, r *http.Request) {
 		fail(w, invalid("上传摘要不一致，原快照未更改"))
 		return
 	}
-	awaitingChoice := a.ingest(w, r, body, d.Extension, d.Delimiter, d.Parent, plan{independent: d.Independent, Table: d.Table, Mode: d.Mode, Key: d.Key, Original: d.SHA, Sheet: choice.Sheet})
+	awaitingChoice := a.ingest(w, r, body, d.Extension, d.Delimiter, d.Parent, plan{independent: d.Independent, Table: d.Table, Mode: d.Mode, Key: d.Key, SecondKey: d.SecondKey, Original: d.SHA, Sheet: choice.Sheet})
 	// A workbook can contain tabs the user never selected for the project.
 	// Keep only the approved matrix after selection, not the raw workbook.
 	if d.Extension == ".xlsx" && !awaitingChoice {

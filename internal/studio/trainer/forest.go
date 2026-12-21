@@ -35,6 +35,7 @@ type forestBudget struct {
 	Visits  int64 `json:"visits"`
 }
 
+// FeatureImpact 记录训练折的分裂增益和可选的验证折置换重要性。
 type FeatureImpact struct {
 	Name        string   `json:"name"`
 	Gain        float64  `json:"gain"`

@@ -2,12 +2,15 @@ import { Choice } from '../shared/Choice'
 import { SparkHistory } from './spark/History'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  ArrowDown,
   ArrowDownUp,
+  ArrowUp,
   ChartLine,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Check,
+  CodeXml,
   Eye,
   EyeOff,
   FileText,
@@ -29,16 +32,174 @@ import {
   Field,
   Modal,
 } from './ui'
-import type { Run } from './trainer/types'
+import type { Run, RunPage } from './trainer/types'
 import { stateNames } from './trainer/catalog'
-import { MetricPlot, displayName, short, fmt, type Line, type Horizontal } from './MetricPlot'
+import { MetricPlot, displayName, short, type Line, type Horizontal } from './MetricPlot'
+import { metricLabel, display } from './spark/measures'
 import './experiments.css'
 
 import { palette } from './plotPalette'
-const order = ['loss', 'auc', 'recall', 'precision', 'accuracy', 'f1', 'ks', 'rmse', 'mae', 'mse', 'r2']
+const order = [
+  'auc',
+  'accuracy',
+  'recall',
+  'precision',
+  'f1',
+  'ks',
+  'ndcg',
+  'hr',
+  'mrr',
+  'map',
+  'rmse',
+  'mae',
+  'mse',
+  'r2',
+  'loss',
+]
 function rank(a: string) {
-  const i = order.indexOf(a.split('/')[1])
+  const i = order.indexOf(a.split('/')[1]?.split('@')[0])
   return i < 0 ? 99 : i
+}
+const groupNames: Record<string, string> = {
+  train: '训练集',
+  valid: '验证集',
+  test: '测试集',
+  model: '模型',
+  index: '索引',
+  other: '其他指标',
+}
+const groupOf = (key: string) => (key.includes('/') ? key.split('/')[0] : 'other')
+const groupLabel = (group: string) => groupNames[group] ?? group
+function isLossAlias(metric: string, runs: Run[]) {
+  if (!metric.endsWith('/logloss')) return false
+  const lossKey = metric.slice(0, -7) + 'loss'
+  return runs.every((run) => {
+    const values = run.metrics?.[metric]
+    if (!values?.length) return true
+    const loss = run.metrics[lossKey]
+    return (
+      run.params?.loss === 'bce' && loss?.length === values.length && values.every((v, i) => loss[i] === v)
+    )
+  })
+}
+function direction(key: string) {
+  const name = key.split('/').at(-1)?.split('@')[0] ?? ''
+  if (['loss', 'logloss', 'rmse', 'mae', 'mse', 'brier', 'ece'].includes(name)) return -1
+  if (
+    [
+      'auc',
+      'gauc',
+      'aupr',
+      'accuracy',
+      'precision',
+      'recall',
+      'average_precision',
+      'f1',
+      'ks',
+      'ndcg',
+      'hr',
+      'mrr',
+      'map',
+      'r2',
+      'silhouette',
+    ].includes(name)
+  )
+    return 1
+  return 0
+}
+function exact(n?: number) {
+  return n != null && Number.isFinite(n) ? String(n) : '—'
+}
+
+function Scores({
+  lines,
+  metrics,
+  group,
+  highlight,
+  raw,
+  elapsed,
+}: {
+  lines: Line[]
+  metrics: string[]
+  group: string
+  highlight: string
+  raw: boolean
+  elapsed: boolean
+}) {
+  const label = (key: string) => (raw ? key : metricLabel(key))
+  const name = group === 'other' ? groupLabel(group) : groupLabel(group) + '指标'
+  const score = (run: Run, key: string, best?: number) => {
+    const n = run.metrics?.[key]?.[0]
+    const time = run.elapsed_us?.[key]?.[0]
+    return (
+      <>
+        <span
+          className="ex-score-value"
+          data-best={best != null && n === best}
+          title={key + ' · ' + exact(n)}
+        >
+          {raw ? exact(n) : display(key, n)}
+        </span>
+        {elapsed && n != null && <small>{time == null ? '耗时未知' : time / 1e6 + ' 秒'}</small>}
+      </>
+    )
+  }
+  if (lines.length === 1) {
+    const { run } = lines[0]
+    return (
+      <dl className="ex-scores" aria-label={name} data-raw={raw}>
+        {metrics.map((key) => (
+          <div key={key}>
+            <dt title={key}>{label(key)}</dt>
+            <dd>{score(run, key)}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+  return (
+    <div className="ex-matrix" data-raw={raw}>
+      <table aria-label={name}>
+        <thead>
+          <tr>
+            <th scope="col">指标</th>
+            {lines.map(({ run, color }) => (
+              <th key={run.id} scope="col" data-highlight={highlight === run.id}>
+                <i style={{ background: color }} />
+                {displayName(run)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {metrics.map((key) => {
+            const values = lines.map(({ run }) => run.metrics?.[key]?.[0]).filter(Number.isFinite)
+            const goal = direction(key)
+            const best =
+              goal && new Set(values).size > 1
+                ? goal > 0
+                  ? Math.max(...values)
+                  : Math.min(...values)
+                : undefined
+            return (
+              <tr key={key}>
+                <th scope="row" title={key}>
+                  {label(key)}
+                  {best != null &&
+                    (goal > 0 ? <ArrowUp aria-label="越高越好" /> : <ArrowDown aria-label="越低越好" />)}
+                </th>
+                {lines.map(({ run }) => (
+                  <td key={run.id} data-highlight={highlight === run.id}>
+                    {score(run, key, best)}
+                  </td>
+                ))}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 function active(r: Run) {
   return ['queued', 'preparing', 'running', 'validating', 'cancelling'].includes(r.state)
@@ -74,7 +235,7 @@ function Directory({
         return (
           <button
             key={k}
-            aria-label={'定位 ' + k}
+            aria-label={'定位 ' + groupLabel(k)}
             onPointerEnter={() => focus(i)}
             onFocus={() => focus(i)}
             onClick={() => locate(k)}
@@ -101,7 +262,7 @@ function Directory({
             />
             {index === i && (
               <span>
-                {k} · {groups[k].length} 个指标
+                {groupLabel(k)} · {groups[k].length} 个指标
               </span>
             )}
           </button>
@@ -112,8 +273,20 @@ function Directory({
 }
 export default function Experiments({ api, go, id, notice, project }: StudioProps) {
   const [poll, interval] = useState(1500)
-  const { data, error, refresh } = useResource<{ items: Run[] }>(api, '/runs', poll)
-  const all = useMemo(() => data?.items ?? [], [data])
+  const [cursors, turn] = useState([''])
+  const cursor = cursors.at(-1) || ''
+  const { data, error, refresh } = useResource<RunPage>(
+    api,
+    '/runs?limit=50' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''),
+    poll,
+  )
+  const [focusID, focus] = useState(id)
+  const outside = data?.summary && focusID && !data.items.some((r) => r.id === focusID)
+  const linked = useResource<Run>(api, outside ? '/runs/' + encodeURIComponent(focusID) : '', poll)
+  const all = useMemo(
+    () => (linked.data ? [linked.data, ...(data?.items ?? [])] : (data?.items ?? [])),
+    [data, linked.data],
+  )
   const [picked, pick] = useState(id),
     current = picked ? all.find((r) => r.id === picked) : all[0]
   const panel = useRef<InspectorHandle>(null)
@@ -139,7 +312,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
     if (!el) return
     const bounds = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width
-      setCapacity(width <= 591 ? 1 : width <= 756 ? 2 : 3)
+      setCapacity(width <= 591 ? 1 : width < 896 ? 2 : 3)
     })
     bounds.observe(el)
     return () => bounds.disconnect()
@@ -149,6 +322,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
     [logSearch, search] = useState(''),
     [page, paginate] = useState<Record<string, number>>({})
   const [ordering, reorder] = useState<string[]>([])
+  const [rawGroups, setRawGroups] = useState<string[]>([])
   const origin = useRef<Selection | null>(null),
     anchor = useRef<Selection | null>(null)
   const list = useRef<HTMLDivElement>(null),
@@ -165,7 +339,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
       } catch {
         localStorage.removeItem(key)
       }
-      if (id)
+      if (focusID)
         return [
           current.id,
           ...all
@@ -180,7 +354,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
             .slice(0, 3)
             .map((r) => r.id)
     })
-  }, [all, key, id, current])
+  }, [all, key, focusID, current])
   useEffect(() => {
     if (visible) localStorage.setItem(key, JSON.stringify([...new Set(visible)]))
   }, [visible, key])
@@ -199,18 +373,43 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
   )
   if (ascending) runs.reverse()
   const checkedHere = runs.filter((r) => checked.includes(r.id)).length
-  const shown = all.filter((r) => visible?.includes(r.id))
+  const selected = all.filter((r) => visible?.includes(r.id))
+  const ids = selected.filter((r) => r !== linked.data).map((r) => encodeURIComponent(r.id))
+  const history = useResource<{ items: Run[] }>(
+    api,
+    mode === 1 && data?.summary && ids.length ? '/runs?ids=' + ids.join(',') : '',
+    poll,
+  )
+  const logs = useResource<{ items: string[] }>(
+    api,
+    mode === 2 && current && data?.summary ? '/runs/' + encodeURIComponent(current.id) + '/logs' : '',
+    poll,
+  )
+  const shown = data?.summary
+    ? selected.flatMap((r) =>
+        r === linked.data ? [r] : (history.data?.items.filter((item) => item.id === r.id) ?? []),
+      )
+    : selected
+  const failure = error || linked.error || history.error || logs.error
   const lines: Line[] = shown.map((r) => ({
     run: r,
-    color: palette[(all.length - 1 - all.indexOf(r)) % palette.length],
+    color: palette[(all.length - 1 - all.findIndex((item) => item.id === r.id)) % palette.length],
   }))
-  const metrics = [...new Set(shown.flatMap((r) => Object.keys(r.metrics ?? {})))].sort(
-    (a, b) => rank(a) - rank(b),
-  )
+  const metrics = [
+    ...new Set(shown.flatMap((r) => Object.keys(r.metrics ?? {}).filter((k) => r.metrics[k]?.length))),
+  ]
+    .filter((k) => !isLossAlias(k, shown))
+    .sort((a, b) => rank(a) - rank(b))
   const groups: Record<string, string[]> = {}
   for (const metric of [...new Set([...pinned.filter((k) => metrics.includes(k)), ...metrics])]) {
-    if (!metric.toLowerCase().includes(filter.toLowerCase())) continue
-    const group = metric.split('/')[0]
+    const group = groupOf(metric)
+    if (
+      filter &&
+      ![metric, metricLabel(metric), groupLabel(group)].some((s) =>
+        s.toLowerCase().includes(filter.trim().toLowerCase()),
+      )
+    )
+      continue
     ;(groups[group] ??= []).push(metric)
   }
   const orderKeys = [
@@ -231,6 +430,16 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
     const a = origin.current
     if (a) select(pickRange(a, i, runs))
   }
+  function changePage(next: string[]) {
+    origin.current = anchor.current = null
+    select([])
+    show(null)
+    focus('')
+    pick('')
+    paginate({})
+    turn(next)
+    if (list.current) list.current.scrollTop = 0
+  }
   const sidebar = (
     <>
       <div className="side-title">
@@ -240,12 +449,33 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
         <SparkHistory go={go} api={api} label="Spark 实验" />
       </div>
       <div className="ex-tools">
+        {(cursor || data?.next_cursor) && (
+          <div className="row">
+            <IconButton
+              label="上一页实验"
+              disabled={!cursor}
+              onClick={() => changePage(cursors.slice(0, -1))}
+            >
+              <ChevronLeft />
+            </IconButton>
+            <span className="spacer" />
+            <small>第 {cursors.length} 页</small>
+            <span className="spacer" />
+            <IconButton
+              label="下一页实验"
+              disabled={!data?.next_cursor}
+              onClick={() => data?.next_cursor && changePage([...cursors, data.next_cursor])}
+            >
+              <ChevronRight />
+            </IconButton>
+          </div>
+        )}
         <div className="ex-modes">
           {[Table2, ChartLine, FileText].map((Icon, i) => (
             <IconButton
               key={i}
               className={mode === i ? 'on' : ''}
-              label={['实验表格', '指标曲线', '训练日志'][i]}
+              label={['实验表格', '实验指标', '训练日志'][i]}
               onClick={() => setMode(i)}
             >
               <Icon />
@@ -254,7 +484,11 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
         </div>
         <label className="ex-search">
           <Search />
-          <input placeholder="搜索实验" value={q} onChange={(e) => query(e.target.value)} />
+          <input
+            placeholder={cursor || data?.next_cursor ? '搜索本页实验' : '搜索实验'}
+            value={q}
+            onChange={(e) => query(e.target.value)}
+          />
         </label>
         <div className="row">
           <IconButton label="仅运行中" aria-pressed={only} onClick={() => limit(!only)}>
@@ -281,7 +515,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
           onChange={(e) => select(e.target.checked ? runs.map((r) => r.id) : [])}
         />
         <IconButton
-          label="显示或隐藏全部曲线"
+          label="显示或隐藏全部指标"
           onClick={() => show(shown.length ? [] : runs.map((r) => r.id))}
         >
           {shown.length ? <Eye /> : <EyeOff />}
@@ -362,7 +596,9 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
               >
                 <span
                   style={{
-                    background: on ? palette[(all.length - 1 - all.indexOf(r)) % palette.length] : undefined,
+                    background: on
+                      ? palette[(all.length - 1 - all.findIndex((item) => item.id === r.id)) % palette.length]
+                      : undefined,
                   }}
                 />
                 {dots(name, 14)}
@@ -382,7 +618,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
       </Button>
       <label className="ex-search">
         <Search />
-        <input placeholder="搜索图表" value={filter} onChange={(e) => find(e.target.value)} />
+        <input placeholder="搜索指标" value={filter} onChange={(e) => find(e.target.value)} />
       </label>
       <Button
         aria-pressed={dialog === 'settings'}
@@ -420,7 +656,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
           </button>
         )}
         <span className="spacer" />
-        <Button onClick={() => setMode(mode === 2 ? 1 : 2)}>{mode === 2 ? '查看曲线' : '查看日志'}</Button>
+        <Button onClick={() => setMode(mode === 2 ? 1 : 2)}>{mode === 2 ? '查看指标' : '查看日志'}</Button>
         <Button onClick={() => go('models', current.id)}>
           {['failed', 'cancelled'].includes(current.state) ? '调整配置' : '复制实验'}
         </Button>
@@ -455,20 +691,20 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
   )
   return (
     <Panel sidebar={sidebar} toolbar={toolbar} className="ex" inspectorRef={panel}>
-      {error && (
+      {failure && (
         <p className="pad" role="alert">
-          {error}
+          {failure}
         </p>
       )}
       {mode !== 0 && details}
-      {data && picked && !current ? (
+      {data && picked && !current && !linked.loading ? (
         <div className="ex-empty stack">
           <p role="alert">当前项目中找不到这个实验。</p>
           <Button onClick={() => go('experiments')}>查看全部实验</Button>
         </div>
       ) : !current ? (
         <div className="ex-empty stack">
-          <h2>{data ? '还没有实验' : '正在读取实验…'}</h2>
+          <h2>{data && !linked.loading ? '还没有实验' : '正在读取实验…'}</h2>
           <p>选择特征版本并训练一个模型，图表将根据实际指标生成。</p>
           <Button onClick={() => go('models')} primary>
             新建实验
@@ -478,8 +714,9 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
         <div className="stack pad">
           <input placeholder="搜索日志" value={logSearch} onChange={(e) => search(e.target.value)} />
           <pre>
-            {current.logs?.filter((v) => v.toLowerCase().includes(logSearch.toLowerCase())).join('\n') ||
-              '暂无匹配日志'}
+            {(logs.data?.items ?? current.logs)
+              ?.filter((v) => v.toLowerCase().includes(logSearch.toLowerCase()))
+              .join('\n') || '暂无匹配日志'}
           </pre>
         </div>
       ) : mode === 0 ? (
@@ -499,11 +736,11 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
                 <td>{stateNames[r.state]}</td>
                 <td>
                   {Object.entries(r.metrics ?? {})
-                    .filter(([k]) => k.startsWith('test/'))
+                    .filter(([k]) => k.startsWith('test/') && !isLossAlias(k, [r]))
                     .slice(0, 2)
                     .map(([k, v]) => (
-                      <div key={k}>
-                        {k} {fmt(v.at(-1))}
+                      <div key={k} title={k + ' · ' + exact(v.at(-1))}>
+                        {metricLabel(k)} {display(k, v.at(-1))}
                       </div>
                     ))}
                 </td>
@@ -530,7 +767,9 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
         </table>
       ) : (
         <div className="ex-body" ref={grid}>
-          {disagree ? (
+          {history.loading ? (
+            <div className="ex-empty">正在读取曲线…</div>
+          ) : disagree ? (
             <div className="ex-empty stack">
               <h2>评价范围不同</h2>
               <p>目标、切分或样本不同，不能直接叠加指标。</p>
@@ -543,16 +782,23 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
           ) : !orderKeys.length ? (
             <div className="ex-empty stack">
               {!shown.length
-                ? '点击实验旁的眼睛显示曲线。'
+                ? '点击实验旁的眼睛显示指标。'
                 : filter
                   ? '没有匹配的指标。'
                   : '等待训练器上报指标。'}
             </div>
           ) : (
             orderKeys.map((group, i) => {
+              const scores: string[] = [],
+                charts: string[] = []
+              for (const key of groups[group]) {
+                if (shown.some((run) => run.metrics?.[key]?.length > 1)) charts.push(key)
+                else scores.push(key)
+              }
+              const raw = rawGroups.includes(group)
               const per = Math.min(cols, capacity) * 2,
-                count = Math.ceil(groups[group].length / per),
-                at = Math.min(page[group] || 0, count - 1),
+                count = Math.ceil(charts.length / per),
+                at = Math.max(0, Math.min(page[group] || 0, count - 1)),
                 close = closed.includes(group)
               return (
                 <section
@@ -561,6 +807,8 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
                     refs.current[group] = el
                   }}
                   className="ex-group"
+                  data-solo={cols > 1 && !scores.length && charts.length === 1 && !close}
+                  data-chart-first={charts.length > 0}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
                     e.preventDefault()
@@ -584,10 +832,26 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
                       onClick={() => fold(close ? closed.filter((k) => k !== group) : [...closed, group])}
                     >
                       {close ? <ChevronRight /> : <ChevronDown />}
-                      {group}
+                      {groupLabel(group)}
                     </button>
+                    <small>{groups[group].length}</small>
+                    {scores.length > 0 && lines.length === 1 && (
+                      <small className="ex-score-run">{displayName(lines[0].run)}</small>
+                    )}
                     <span className="spacer" />
-                    {count > 1 && (
+                    {!close && scores.length > 0 && (
+                      <Button
+                        className="ex-raw"
+                        aria-label={groupLabel(group) + '原始值'}
+                        aria-pressed={raw}
+                        onClick={() =>
+                          setRawGroups(raw ? rawGroups.filter((k) => k !== group) : [...rawGroups, group])
+                        }
+                      >
+                        <CodeXml /> 原始值
+                      </Button>
+                    )}
+                    {!close && count > 1 && (
                       <>
                         <IconButton
                           label="上一页"
@@ -610,15 +874,24 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
                       </>
                     )}
                   </div>
-                  {!close && (
-                    <div
-                      className={'ex-grid cols-' + Math.min(cols, capacity, groups[group].length - at * per)}
-                    >
-                      {groups[group].slice(at * per, (at + 1) * per).map((k) => (
+                  {!close && scores.length > 0 && (
+                    <Scores
+                      lines={lines}
+                      metrics={scores}
+                      group={group}
+                      highlight={highlight}
+                      raw={raw}
+                      elapsed={horizontal === 'elapsed'}
+                    />
+                  )}
+                  {!close && charts.length > 0 && (
+                    <div className={'ex-grid cols-' + Math.min(cols, capacity, charts.length - at * per)}>
+                      {charts.slice(at * per, (at + 1) * per).map((k) => (
                         <MetricPlot
                           key={k}
                           lines={lines}
                           metric={k}
+                          label={metricLabel(k)}
                           expand={() => expand(k)}
                           highlight={highlight}
                           alpha={alpha}
@@ -653,7 +926,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
             <div className="menu-list">
               {orderKeys.map((k) => (
                 <Button key={k} onClick={() => locate(k)}>
-                  {k} · {groups[k].length}
+                  {groupLabel(k)} · {groups[k].length}
                 </Button>
               ))}
               {!orderKeys.length && <p>没有可见指标。</p>}
@@ -661,10 +934,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
           )}
           {dialog === 'settings' && (
             <div className="ex-inline-settings">
-              <Field
-                label="横轴"
-                hint="按实际采样时间对齐。缺少计时记录时保留空白，单次统计仅使用步数或耗时。"
-              >
+              <Field label="横轴" hint="按耗时对齐时，仅使用实际采样时间。">
                 <Choice value={horizontal} onValueChange={(choice) => setHorizontal(choice as Horizontal)}>
                   <option value="step">训练步数</option>
                   <option
@@ -709,7 +979,9 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
               <Field label="选择指标" hint="将所选指标的对比图固定到分组首位。">
                 <Choice value={selectedMetric || metrics[0]} onValueChange={choose}>
                   {metrics.map((m) => (
-                    <option key={m}>{m}</option>
+                    <option key={m} value={m}>
+                      {groupLabel(groupOf(m))} · {metricLabel(m)}
+                    </option>
                   ))}
                 </Choice>
               </Field>
@@ -721,7 +993,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
                   pin([m, ...pinned.filter((k) => k !== m)])
                   find('')
                   paginate({})
-                  locate(m.split('/')[0])
+                  locate(groupOf(m))
                 }}
               >
                 创建并置顶
@@ -735,6 +1007,7 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
           <div className="stack">
             <MetricPlot
               metric={expanded}
+              label={metricLabel(expanded)}
               lines={lines}
               alpha={alpha}
               highlight={highlight}
@@ -753,12 +1026,12 @@ export default function Experiments({ api, go, id, notice, project }: StudioProp
                 </thead>
                 <tbody>
                   {Array.from(
-                    { length: Math.max(0, ...shown.map((r) => r.metrics[expanded]?.length || 0)) },
+                    { length: Math.max(0, ...shown.map((r) => r.metrics?.[expanded]?.length || 0)) },
                     (_, i) => (
                       <tr key={i}>
                         <td>{i + 1}</td>
                         {shown.map((r) => (
-                          <td key={r.id}>{fmt(r.metrics[expanded]?.[i])}</td>
+                          <td key={r.id}>{exact(r.metrics?.[expanded]?.[i])}</td>
                         ))}
                       </tr>
                     ),

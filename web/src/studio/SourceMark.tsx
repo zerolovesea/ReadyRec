@@ -1,4 +1,5 @@
-import { Table2 } from 'lucide-react'
+import { Table2, DatabaseZap, HardDrive, Waves } from 'lucide-react'
+import { databaseEngines } from './data/engines'
 import mysql from './marks/mysql.svg?inline'
 import postgres from './marks/postgres.svg?inline'
 import google from './marks/google.svg?inline'
@@ -27,14 +28,33 @@ const sources = new Map<string, [string, string]>([
   ['s3', [s3, 'Amazon S3']],
 ])
 
+const engineIcons = new Map([
+  ['clickhouse', DatabaseZap],
+  ['duckdb', HardDrive],
+  ['flink', Waves],
+])
+
 export function markFor(key: string) {
+  const Icon = engineIcons.get(key)
+  if (Icon) return <Icon aria-hidden="true" className="rr-source-mark" />
   const mark = sources.get(key)
-  return mark && <img draggable={false} className="rr-source-mark" src={mark[0]} alt="" title={mark[1]} />
+  return (
+    mark && (
+      <img
+        aria-hidden="true"
+        draggable={false}
+        className="rr-source-mark"
+        src={mark[0]}
+        alt=""
+        title={mark[1]}
+      />
+    )
+  )
 }
 
 export function TableMark({ table }: { table: Table }) {
   const key = table.origin || (table.sheet ? 'excel' : table.source)
-  const name = sources.get(key)?.[1]
+  const name = sources.get(key)?.[1] ?? databaseEngines.find(([driver]) => driver === key)?.[1]
   return name ? (
     <span className="rr-source-label" role="img" aria-label={name}>
       {markFor(key)}

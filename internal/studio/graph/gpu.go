@@ -28,6 +28,8 @@ type gpuSite struct {
 	Movie  bool     `json:"movielens"`
 	Tables []string `json:"tables"`
 }
+
+// GPUInfo describes the accelerator identified during preflight.
 type GPUInfo struct {
 	Device    string `json:"device"`
 	Version   string `json:"version"`
@@ -49,6 +51,8 @@ type gpuProbe struct {
 	statusAt time.Time
 	last     gpuStatus
 }
+
+// TorchProgress reports the latest measurements from the remote training worker.
 type TorchProgress struct {
 	Epochs  []metrics `json:"epochs"`
 	Best    int       `json:"best_epoch"`

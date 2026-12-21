@@ -113,7 +113,11 @@ def read_run(path, events):
         ):
             raise ValueError("invalid control-plane measurement")
         if reconciled:
-            result.update(receipt_recovery="read_only", controller=None, reconciliation_controller=values)
+            result.update(
+                receipt_recovery="read_only",
+                controller=None,
+                reconciliation_controller=values,
+            )
         else:
             result.update(controller=values)
     return result
@@ -139,8 +143,12 @@ def read_hive(path):
     (delivery,) = re.findall(r"^HIVE_DELIVERY_ID (delivery_[a-f0-9]{64})$", log, re.M)
     if rows.count(f"HIVE_READBACK_OK {receipt} {delivery} 943 17526") != 1:
         raise ValueError("Hive readback mismatch")
-    (first,) = re.findall(r"^HIVE_CATALOG_OK create (application_[0-9]+_[0-9]+)$", log, re.M)
-    (last,) = re.findall(r"^HIVE_CATALOG_OK verify (application_[0-9]+_[0-9]+)$", log, re.M)
+    (first,) = re.findall(
+        r"^HIVE_CATALOG_OK create (application_[0-9]+_[0-9]+)$", log, re.M
+    )
+    (last,) = re.findall(
+        r"^HIVE_CATALOG_OK verify (application_[0-9]+_[0-9]+)$", log, re.M
+    )
     if first == last:
         raise ValueError("independent verification required")
     return dict(

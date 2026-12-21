@@ -85,7 +85,7 @@ func acknowledge(s *state, w http.ResponseWriter, r *http.Request) error {
 		d.Void.Evidence = request.Evidence
 	}
 	d.State = "invalidated"
-	if err = s.store.Put(s.ctx, s.project, "delivery", d.ID, d); err != nil {
+	if err = s.store.SaveResult(s.ctx, s.project, "delivery", d.ID, d, 200); err != nil {
 		return err
 	}
 	core.JSON(w, 200, d)
@@ -313,7 +313,7 @@ func deliver(s *state, w http.ResponseWriter, r *http.Request) error {
 	if _, err = s.readFile(d); err != nil {
 		return err
 	}
-	if err = s.store.Create(s.ctx, s.project, "delivery", id, d); err != nil {
+	if err = s.store.SaveResult(s.ctx, s.project, "delivery", id, d, 201); err != nil {
 		return err
 	}
 	core.JSON(w, 201, d)

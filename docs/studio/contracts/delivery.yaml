@@ -8,7 +8,11 @@ paths:
   /releases:
     get:
       responses:
-        '200': {description: 版本与当前路由}
+        '200':
+          description: 版本与当前路由
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Releases'}
     post:
       requestBody:
         required: true
@@ -16,28 +20,48 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/Plan'}
       responses:
-        '201': {description: 发布草稿}
+        '201':
+          description: 发布草稿
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Release'}
         '422': {description: 配置错误}
   /releases/{id}/validate:
     parameters: [{$ref: '#/components/parameters/id'}]
     post:
       responses:
-        '200': {description: 封存实际批次与摘要}
+        '200':
+          description: 封存实际批次与摘要
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Release'}
   /releases/{id}/submit:
     parameters: [{$ref: '#/components/parameters/id'}]
     post:
       responses:
-        '200': {description: 冻结待审版本}
+        '200':
+          description: 冻结待审版本
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Release'}
   /releases/{id}/approval:
     parameters: [{$ref: '#/components/parameters/id'}]
     put:
       responses:
-        '200': {description: 审批结果}
+        '200':
+          description: 审批结果
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Release'}
   /releases/{id}/routing:
     parameters: [{$ref: '#/components/parameters/id'}]
     put:
       responses:
-        '200': {description: 切换路由或暂停}
+        '200':
+          description: 切换路由或暂停
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Release'}
         '409': {description: 代次冲突}
   /deliveries:
     get:
@@ -206,9 +230,48 @@ components:
         - {name: 首页点击率, owner: 推荐组, scene: home, metric: ctr, compare: lt, threshold: 0.02, minimum: 500, window_minutes: 5, consecutive: 3, cooldown_minutes: 30}
       x-invalid:
         - {name: 无效配置, owner: 推荐组, metric: ctr, compare: lt, threshold: 0.02, minimum: 0, window_minutes: 5, consecutive: 0, cooldown_minutes: 30}
-    Plan:
+    Releases:
       type: object
-      additionalProperties: false
+      required: [items, generations, blocks]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Release'}}
+        generations: {type: object, additionalProperties: {type: integer}}
+        blocks: {type: integer}
+    Release:
+      allOf:
+        - {$ref: '#/components/schemas/PlanFields'}
+        - type: object
+          required: [id, state, digest, generation, expected_generation, created_at, valid_until, subjects, rows, empty, excluded]
+          properties:
+            id: {type: string, minLength: 1}
+            state: {type: string}
+            digest: {type: string}
+            generation: {type: integer}
+            expected_generation: {type: integer}
+            decision: {type: string}
+            created_at: {type: string, format: date-time}
+            valid_until: {type: string, format: date-time}
+            subjects: {type: integer}
+            rows: {type: integer}
+            empty: {type: integer}
+            excluded: {type: integer}
+            sources:
+              type: array
+              items:
+                type: object
+                required: [id, name, task, algorithm, feature_version, digest]
+                properties:
+                  id: {type: string}
+                  name: {type: string}
+                  task: {type: string}
+                  algorithm: {type: string}
+                  feature_version: {type: string}
+                  digest: {type: string}
+    Plan:
+      $ref: '#/components/schemas/PlanFields'
+      unevaluatedProperties: false
+    PlanFields:
+      type: object
       required: [name, scene, run_ids, top_k, group_limit, diversity, format, filename, online]
       properties:
         name: {type: string, minLength: 1, maxLength: 100}

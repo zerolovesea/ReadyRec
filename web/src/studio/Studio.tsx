@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react'
+import { ProjectSwitcher } from './ProjectSwitcher'
+import { databaseEngines } from './data/engines'
 import {
   ChevronDown,
   ChevronRight,
@@ -6,8 +8,6 @@ import {
   Gpu,
   History,
   RefreshCw,
-  Check,
-  Plus,
   Home,
   Database,
   Workflow,
@@ -76,8 +76,12 @@ const rail: Page[] = [
 const searchLinks: [string, typeof Database, Page, string][] = [
   ['添加数据源', Database, 'data', 'connect'],
   ['导入本地文件', FileUp, 'data', 'upload'],
-  ['MySQL', Database, 'data', 'mysql'],
-  ['PostgreSQL', Database, 'data', 'postgres'],
+  ...databaseEngines.map(([key, name]): [string, typeof Database, Page, string] => [
+    name,
+    Database,
+    'data',
+    key,
+  ]),
   ['云托管数据库', Cloud, 'data', 'cloud'],
   ['经 SSH 连接数据库', Database, 'data', 'ssh'],
   ['BigQuery 云数仓', Cloud, 'data', 'warehouse'],
@@ -287,6 +291,27 @@ export function Studio() {
     },
     [r.project],
   )
+  function onDeleted(removed: Project) {
+    const remaining = (projects ?? []).filter((p) => p.id !== removed.id)
+    setProjects(remaining)
+    for (const key of remembered.current.keys()) {
+      if (key.startsWith(removed.id + '/')) remembered.current.delete(key)
+    }
+    if (removed.id === r.project) {
+      const next: Route = { project: remaining[0]?.id ?? '', page: 'home', id: '' }
+      visit(next, true)
+      setRoute(next)
+      if (!remaining.length) document.title = '新建项目 · ReadyRec'
+    }
+    watch(false)
+    open('')
+    notice('项目已移至回收站')
+  }
+  function onRestored(restored: Project) {
+    setProjects((prev) => [restored, ...(prev ?? []).filter((p) => p.id !== restored.id)])
+    enter(restored)
+    notice('已恢复项目')
+  }
   function enter(p: Project, choice = '') {
     const next: Route = {
       project: p.id,
@@ -556,7 +581,7 @@ export function Studio() {
                   <div className="loading">正在打开工作区…</div>
                 ) : !project ? (
                   <div className="first">
-                    <Picker done={enter} />
+                    <Picker done={enter} restore={onRestored} />
                   </div>
                 ) : (
                   <Suspense fallback={<div className="loading">加载视图…</div>}>
@@ -593,20 +618,15 @@ export function Studio() {
             >
               {modal === 'guide' && <Guide go={project ? go : undefined} />}
               {modal === 'create' && <Picker done={enter} cancel={() => open('project')} />}
-              {modal === 'project' && (
-                <div className="menu-list">
-                  {projects?.map((p) => (
-                    <Button key={p.id} onClick={() => enter(p)}>
-                      <PanelLeft />
-                      {p.name}
-                      {project?.id === p.id && <Check />}
-                    </Button>
-                  ))}
-                  <Button primary onClick={() => open('create')}>
-                    <Plus />
-                    新建项目
-                  </Button>
-                </div>
+              {modal === 'project' && project && (
+                <ProjectSwitcher
+                  projects={projects ?? []}
+                  current={project}
+                  onSwitch={enter}
+                  onCreate={() => open('create')}
+                  onDeleted={onDeleted}
+                  onRestored={onRestored}
+                />
               )}
               {modal === 'command' && (
                 <div className="menu-list">

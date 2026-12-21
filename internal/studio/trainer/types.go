@@ -117,6 +117,10 @@ type Prediction struct {
 }
 
 type replay struct {
+	SnapshotID     string             `json:"snapshot_id,omitempty"`
+	Excluded       map[string]int     `json:"excluded,omitempty"`
+	ModelDigest    string             `json:"model_digest,omitempty"`
+	InputSignature string             `json:"input_signature,omitempty"`
 	ID             string             `json:"id"`
 	RunID          string             `json:"run_id"`
 	FeatureVersion string             `json:"feature_version"`
@@ -358,7 +362,7 @@ func inspectInputFor(ctx context.Context, c Config, d *data.Dataset, fitting, sp
 		return plan{}, errors.New("本机召回预算不足，建议缩小样本或切换 Spark")
 	}
 	fmt.Fprintf(h, "%s:%s:%s:%d:%d", pl.Task, d.LabelKind, d.SnapshotID, c.Params.TopK, c.Params.GroupLimit)
-	pl.Cohort = hex.EncodeToString(h.Sum(nil))
+	pl.Cohort = evaluationCohort(hex.EncodeToString(h.Sum(nil)), d.TargetSignature)
 	b, err := json.Marshal(pl)
 	if err != nil {
 		return plan{}, err

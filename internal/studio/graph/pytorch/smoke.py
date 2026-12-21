@@ -119,7 +119,10 @@ def exercise_cascade(request, rows, cpu_test):
             for line in stream:
                 item = json.loads(line)
                 by_subject[item["subject"]].append(item)
-        if set(by_subject) != set(seen) or sum(map(len, by_subject.values())) != result["metrics"]["predictions"]:
+        if (
+            set(by_subject) != set(seen)
+            or sum(map(len, by_subject.values())) != result["metrics"]["predictions"]
+        ):
             raise ValueError("invalid cascade coverage")
         return by_subject
 
@@ -156,11 +159,18 @@ def exercise_cascade(request, rows, cpu_test):
             len(batch) != len(pools[user]) + int(not eligible)
             or [r["rank"] for r in live] != list(range(1, len(eligible) + 1))
             or {r["item"] for r in live} != eligible
-            or any(r["reason"] != algorithm.upper() or not math.isfinite(r["score"]) for r in live)
+            or any(
+                r["reason"] != algorithm.upper() or not math.isfinite(r["score"])
+                for r in live
+            )
             or any(a["score"] < b["score"] for a, b in zip(live, live[1:]))
             or {r["item"] for r in declines} != set(pools[user]) - eligible
             or any(r["reason"] != "INELIGIBLE" or r["score"] != 0 for r in declines)
-            or (not live and batch[0] != dict(subject=user, item="", rank=0, score=0, reason="NO_CANDIDATE"))
+            or (
+                not live
+                and batch[0]
+                != dict(subject=user, item="", rank=0, score=0, reason="NO_CANDIDATE")
+            )
         ):
             raise ValueError("invalid shortlist scores or exclusions")
         accepted += len(live)
@@ -187,7 +197,9 @@ def exercise(algorithm, cpu_test):
             raise ValueError("nonfinite prediction")
         extra = {}
         if algorithm in ROW_TASKS:
-            if len(outputs) != len(rows) or {r["subject"] for r in outputs} != {r["id"] for r in rows}:
+            if len(outputs) != len(rows) or {r["subject"] for r in outputs} != {
+                r["id"] for r in rows
+            }:
                 raise ValueError("missing or duplicate row")
         else:
             if "test/ndcg@3" not in result["metrics"]:

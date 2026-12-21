@@ -6,4 +6,4 @@ output/
 .playwright-cli/
 
 src/studio/contracts.d.ts
-src/studio/data/contracts.d.ts
+src/studio/*/contracts.d.ts

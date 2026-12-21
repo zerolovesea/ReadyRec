@@ -89,7 +89,12 @@ func ID(prefix string) string {
 	_, _ = rand.Read(b[:])
 	return strings.TrimSuffix(prefix, "_") + "_" + hex.EncodeToString(b[:])
 }
-func (s *Store) save(ctx context.Context, p, k, id string, v any, update bool) error {
+
+type writer interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}
+
+func save(ctx context.Context, db writer, p, k, id string, v any, update bool) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -99,18 +104,18 @@ func (s *Store) save(ctx context.Context, p, k, id string, v any, update bool) e
 		stmt += " ON CONFLICT(project,kind,id) DO UPDATE SET body=excluded.body,updated_us=excluded.updated_us"
 	}
 	now := time.Now().UTC().UnixMicro()
-	_, err = s.DB.ExecContext(ctx, stmt, p, k, id, b, now, now)
+	_, err = db.ExecContext(ctx, stmt, p, k, id, b, now, now)
 	return err
 }
 
 // Create fails if an immutable identifier already exists.
 func (s *Store) Create(ctx context.Context, p, k, id string, v any) error {
-	return s.save(ctx, p, k, id, v, false)
+	return save(ctx, s.DB, p, k, id, v, false)
 }
 
 // Put replaces mutable metadata within one project.
 func (s *Store) Put(ctx context.Context, p, k, id string, v any) error {
-	return s.save(ctx, p, k, id, v, true)
+	return save(ctx, s.DB, p, k, id, v, true)
 }
 
 // Get decodes a scoped object or returns sql.ErrNoRows.

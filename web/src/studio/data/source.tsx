@@ -1,4 +1,5 @@
 import { Indicator } from '../Motion'
+import { databaseEngines } from './engines'
 import { markFor, MarkGroup } from '../SourceMark'
 import { Choice } from '../../shared/Choice'
 import { useRef, useState } from 'react'
@@ -120,16 +121,12 @@ function FileStack() {
 
 const groups = [
   { key: 'upload', label: '本地文件', detail: 'CSV、TSV、TXT 或 Excel', Icon: FileUp },
-  { key: 'mysql', label: '数据库', detail: 'MySQL、PostgreSQL，可经 SSH 访问', Icon: Database },
+  { key: 'mysql', label: '数据库', detail: 'MySQL、PostgreSQL、ClickHouse、DuckDB、Flink', Icon: Database },
   { key: 'cloud', label: '云端服务', detail: '云托管、云数仓与对象存储', Icon: Cloud },
   { key: 'hive', label: 'Hive 数仓', detail: '授权库表与分区', Icon: Server },
   { key: 'movies', label: '公开样例', detail: 'MovieLens 100K', Icon: Film },
 ] as const
-const databases = [
-  ['mysql', 'MySQL'],
-  ['postgres', 'PostgreSQL'],
-  ['database', '已登记来源'],
-] as const
+const databases = [...databaseEngines, ['database', '已登记来源']] as const
 const clouds = [
   ['cloud', '云托管'],
   ['warehouse', '云数仓'],
@@ -179,6 +176,7 @@ export function Connect(props: Props) {
   const [delimiter, setDelimiter] = useState('')
   const [mode, setMode] = useState('replace')
   const [key, setKey] = useState('')
+  const [secondKey, setSecondKey] = useState('')
   const [progress, setProgress] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -216,6 +214,7 @@ export function Connect(props: Props) {
             ...(independent ? { independent: true } : {}),
             mode: prior ? mode : 'replace',
             key: prior ? key : '',
+            ...(prior && key && secondKey ? { second_key: secondKey } : {}),
             delimiter,
             parent_id,
           },
@@ -254,6 +253,7 @@ export function Connect(props: Props) {
     setTable(next === 'upload' ? (update ?? '') : '')
     setMode('replace')
     setKey('')
+    setSecondKey('')
     setRelation(0)
     setExcluded([])
     setBatch('')
@@ -343,7 +343,7 @@ export function Connect(props: Props) {
               {independent || !current
                 ? '单独保存到项目数据源，可在数据源库选择要关联的表'
                 : plan.key
-                  ? '按 ' + plan.key + ' 比对'
+                  ? '按 ' + [plan.key, plan.second_key].filter(Boolean).join(' + ') + ' 比对'
                   : '整表替换，按物理行计算增减'}
               。已有快照和模型保持不变。
             </p>
@@ -369,6 +369,11 @@ export function Connect(props: Props) {
           </table>
           {plan.delta.new_columns && (
             <div className="ds-wrap">新增列 {plan.delta.new_columns.join('、')}</div>
+          )}
+          {plan.delta.omitted && (
+            <div className="ds-wrap">
+              文件未提供 {plan.delta.omitted.join('、')}。匹配行保留原值，新增行留空。
+            </div>
           )}
           {plan.delta.dropped && (
             <div className="ds-wrap">移除列 {plan.delta.dropped.join('、')}。请重新确认关联。</div>
@@ -454,6 +459,7 @@ export function Connect(props: Props) {
                 onChange={(e) => {
                   setTable(e.target.value)
                   setKey('')
+                  setSecondKey('')
                   setMode('replace')
                 }}
               />
@@ -481,17 +487,42 @@ export function Connect(props: Props) {
                   <option disabled={prior.source === 'projection'} value="merge">
                     按主键合并
                   </option>
+                  <option disabled={prior.source === 'projection'} value="patch">
+                    按列补录
+                  </option>
                 </Choice>
               </Field>
               <Field label="唯一键">
-                <Choice disabled={busy} value={key} onValueChange={setKey}>
+                <Choice
+                  disabled={busy}
+                  value={key}
+                  onValueChange={(value) => {
+                    setKey(value)
+                    setSecondKey('')
+                  }}
+                >
                   <option value="">{mode === 'replace' ? '不指定' : '请选择'}</option>
                   {prior.columns.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </Choice>
               </Field>
+              {key && prior.columns.length > 1 && (
+                <Field label="联合键第二列（可选）" hint="例如客户编号与统计日共同确定一条记录。">
+                  <Choice disabled={busy} value={secondKey} onValueChange={setSecondKey}>
+                    <option value="">仅使用第一列</option>
+                    {prior.columns
+                      .filter((c) => c !== key)
+                      .map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                  </Choice>
+                </Field>
+              )}
             </div>
+          )}
+          {prior && mode === 'patch' && (
+            <small>按唯一键更新文件中提供的列，空单元格会清空旧值。未提供的列保留原值，新行留空。</small>
           )}
           <small>
             第一行作为列名。

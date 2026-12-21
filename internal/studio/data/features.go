@@ -158,82 +158,11 @@ func transform(ctx context.Context, m matrix, snap Snapshot, r Recipe) (*Dataset
 	if train <= 0 || train >= 99 || valid <= 0 || valid >= 99 || train+valid >= 100 {
 		return nil, invalid("训练、验证和测试分区都应至少保留 1%%")
 	}
-	rows := make([]timed, 0, len(m.Rows))
 	excluded := map[string]int{}
-	needsPayload := r.needsPayload()
-	for i, values := range m.Rows {
-		if i%1024 == 0 && ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		at := func(c string) string {
-			if c == "" {
-				return ""
-			}
-			return values[index[c]]
-		}
-		id := strconv.Itoa(i + 1)
-		sample := Sample{ID: id, User: at(r.User), Item: at(r.Item), Group: at(r.Group), X: make([]float64, len(r.Nodes)), Weight: 1, Time: int64(i)}
-		if r.User == "" {
-			sample.User = id
-		}
-		var ok bool
-		if r.Time != "" {
-			sample.Time, ok = timestamp(at(r.Time))
-			if !ok {
-				return nil, invalid("第 %d 行事件时间应为 Unix 时间戳或带时区时间", i+2)
-			}
-		}
-		if sample.Time >= watermark {
-			excluded["outside_cutoff"]++
-			continue
-		}
-		if !dataset.ValidID(sample.User) || r.Item != "" && !dataset.ValidID(sample.Item) {
-			return nil, invalid("第 %d 行主体或物品键为空或非法", i+2)
-		}
-		known := sample.Time
-		if r.Available != "" && at(r.Available) == "" {
-			known = math.MaxInt64
-		} else if r.Available != "" {
-			known, ok = timestamp(at(r.Available))
-			if !ok || known < sample.Time {
-				return nil, invalid("第 %d 行可知时间无效或早于事件时间", i+2)
-			}
-		}
-		if r.Weight != "" {
-			sample.Weight, ok = number(at(r.Weight))
-			if !ok || sample.Weight < 0 {
-				return nil, invalid("第 %d 行样本权重必须是非负有限数值", i+2)
-			}
-		}
-		ready, reason, err := r.readiness(at, sample.Time, known, i+2)
-		if err != nil {
-			return nil, err
-		}
-		if r.Label != "" && reason == "" && ready <= watermark {
-			value, valid := number(at(r.Label))
-			if !valid {
-				return nil, invalid("第 %d 行标签必须是已知数值", i+2)
-			}
-			sample.Y = value
-			if r.LabelKind == "binary" {
-				sample.Y = 0
-				if value >= r.Threshold {
-					sample.Y = 1
-				}
-			}
-		}
-		sample.Known = ready
-		if known == math.MaxInt64 {
-			reason = "missing_arrival"
-		} else if known > sample.Time && needsPayload {
-			reason = "late_payload"
-		}
-		rows = append(rows, timed{sample, values, known, reason})
+	rows, err := readEvents(ctx, m, r, watermark, index, excluded)
+	if err != nil {
+		return nil, err
 	}
-	if len(rows) == 0 {
-		return nil, invalid("截止水位前没有可用事件")
-	}
-	slices.SortStableFunc(rows, func(a, b timed) int { return cmp.Compare(a.row.Time, b.row.Time) })
 	out := &Dataset{Excluded: excluded, Cutoffs: map[string]string{}, Name: r.Name, SnapshotID: snap.ID, LabelKind: r.LabelKind, Recommendation: r.User != "" && r.Item != "" && r.Time != "" && r.LabelKind == "binary"}
 	out.Hive = hasHive(snap)
 	for i, n := range r.Nodes {
@@ -297,9 +226,15 @@ func transform(ctx context.Context, m matrix, snap Snapshot, r Recipe) (*Dataset
 	if len(out.Rows) == 0 || out.Rows[0].Split != "train" {
 		return nil, invalid("没有已成熟的训练样本")
 	}
+	out.TargetSignature = r.TargetSignature()
+	out.Signature = featureSignature(snap, r)
+	return out, nil
+}
+
+func featureSignature(snap Snapshot, r Recipe) string {
 	r.Name = ""
 	r.SnapshotID = ""
-	if train == 80 && valid == 10 {
+	if r.TrainPercent == 80 && r.ValidPercent == 10 {
 		r.TrainPercent = 0
 		r.ValidPercent = 0
 	}
@@ -307,12 +242,11 @@ func transform(ctx context.Context, m matrix, snap Snapshot, r Recipe) (*Dataset
 	if r.hasSQL() {
 		schema += "+" + scalarDialect
 	}
-	out.Signature = dataset.Digest(struct {
+	return dataset.Digest(struct {
 		Schema, Base string
 		Joins        []Join
 		Recipe       Recipe
 	}{schema, snap.Base, snap.Joins, r})
-	return out, nil
 }
 
 // A feature port can read only a preceding output. This permits arbitrary
@@ -481,4 +415,85 @@ func window(ctx context.Context, rows []timed, n Node, read operand, out int, ta
 		}
 	}
 	return nil
+}
+
+// readEvents applies the same key parsing, label threshold and maturity rules
+// to training inputs and to labels that arrive after a prediction.
+func readEvents(ctx context.Context, m matrix, r Recipe, watermark int64, index map[string]int, excluded map[string]int) ([]timed, error) {
+	rows := make([]timed, 0, len(m.Rows))
+	needsPayload := r.needsPayload()
+	for i, values := range m.Rows {
+		if i%1024 == 0 && ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		at := func(c string) string {
+			if c == "" {
+				return ""
+			}
+			return values[index[c]]
+		}
+		id := strconv.Itoa(i + 1)
+		sample := Sample{ID: id, User: at(r.User), Item: at(r.Item), Group: at(r.Group), X: make([]float64, len(r.Nodes)), Weight: 1, Time: int64(i)}
+		if r.User == "" {
+			sample.User = id
+		}
+		var ok bool
+		if r.Time != "" {
+			sample.Time, ok = timestamp(at(r.Time))
+			if !ok {
+				return nil, invalid("第 %d 行事件时间应为 Unix 时间戳或带时区时间", i+2)
+			}
+		}
+		if sample.Time >= watermark {
+			excluded["outside_cutoff"]++
+			continue
+		}
+		if !dataset.ValidID(sample.User) || r.Item != "" && !dataset.ValidID(sample.Item) {
+			return nil, invalid("第 %d 行主体或物品键为空或非法", i+2)
+		}
+		known := sample.Time
+		if r.Available != "" && at(r.Available) == "" {
+			known = math.MaxInt64
+		} else if r.Available != "" {
+			known, ok = timestamp(at(r.Available))
+			if !ok || known < sample.Time {
+				return nil, invalid("第 %d 行可知时间无效或早于事件时间", i+2)
+			}
+		}
+		if r.Weight != "" {
+			sample.Weight, ok = number(at(r.Weight))
+			if !ok || sample.Weight < 0 {
+				return nil, invalid("第 %d 行样本权重必须是非负有限数值", i+2)
+			}
+		}
+		ready, reason, err := r.readiness(at, sample.Time, known, i+2)
+		if err != nil {
+			return nil, err
+		}
+		if r.Label != "" && reason == "" && ready <= watermark {
+			value, valid := number(at(r.Label))
+			if !valid {
+				return nil, invalid("第 %d 行标签必须是已知数值", i+2)
+			}
+			sample.Y = value
+			if r.LabelKind == "binary" {
+				sample.Y = 0
+				if value >= r.Threshold {
+					sample.Y = 1
+				}
+			}
+		}
+		sample.Known = ready
+		if known == math.MaxInt64 {
+			reason = "missing_arrival"
+		} else if known > sample.Time && needsPayload {
+			reason = "late_payload"
+		}
+		rows = append(rows, timed{sample, values, known, reason})
+	}
+	if len(rows) == 0 {
+		return nil, invalid("截止水位前没有可用事件")
+	}
+	slices.SortStableFunc(rows, func(a, b timed) int { return cmp.Compare(a.row.Time, b.row.Time) })
+	return rows, nil
 }

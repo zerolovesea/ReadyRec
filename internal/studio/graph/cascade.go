@@ -19,6 +19,8 @@ import (
 type Cascade struct {
 	Nodes []CascadeNode `json:"nodes"`
 }
+
+// CascadeNode binds one training stage to its upstream inputs.
 type CascadeNode struct {
 	ID        string         `json:"id"`
 	Stage     string         `json:"stage"`
@@ -33,6 +35,8 @@ type CascadeNode struct {
 	Cores     int            `json:"cores"`
 	Memory    int            `json:"memory_mb"`
 }
+
+// NodeRun records the execution state of one cascade stage.
 type NodeRun struct {
 	ID       string         `json:"id"`
 	State    string         `json:"state"`

@@ -339,19 +339,19 @@ export interface components {
         };
         PersonalConnection: {
             /** @enum {string} */
-            driver: "mysql" | "postgres";
+            driver: "mysql" | "postgres" | "duckdb" | "clickhouse" | "flink";
             /** @enum {string} */
             provider?: "" | "google" | "tencent" | "aliyun";
             /** @description Hostname or IP address without a port */
-            host: string;
-            port: number;
+            host?: string;
+            port?: number;
             database: string;
-            /** @description Required for PostgreSQL and empty for MySQL */
+            /** @description Schema for PostgreSQL and DuckDB or catalog for Flink */
             schema?: string;
             relation: string;
-            username: string;
+            username?: string;
             /** @description Up to 4096 bytes */
-            password: string;
+            password?: string;
             /** @description Optional local OpenSSH alias */
             ssh?: string;
             /** @description Required for managed databases and non-local hosts */
@@ -361,10 +361,57 @@ export interface components {
         } & ({
             /** @constant */
             driver: "postgres";
+            /** @description Hostname or IP address without a port */
+            host: string;
+            port: number;
+            username: string;
+            password: string;
             schema: string;
         } | {
             /** @constant */
             driver: "mysql";
+            /** @description Hostname or IP address without a port */
+            host: string;
+            port: number;
+            username: string;
+            password: string;
+            /** @constant */
+            schema?: "";
+        } | {
+            /** @constant */
+            driver: "duckdb";
+            schema: string;
+            database?: string;
+            /** @constant */
+            provider?: "";
+            /** @constant */
+            ssh?: "";
+            /** @constant */
+            tls?: false;
+        } | {
+            /** @constant */
+            driver: "flink";
+            /** @description Hostname or IP address without a port */
+            host: string;
+            port: number;
+            schema: string;
+            database?: string;
+            /** @constant */
+            provider?: "";
+            /** @constant */
+            ssh?: "";
+        } | {
+            /** @constant */
+            driver: "clickhouse";
+            /** @description Hostname or IP address without a port */
+            host: string;
+            port: number;
+            username: string;
+            database?: string;
+            /** @constant */
+            provider?: "";
+            /** @constant */
+            ssh?: "";
             /** @constant */
             schema?: "";
         });
@@ -424,7 +471,7 @@ export interface components {
          * @description Source identifier for display. Connection settings and credentials are excluded.
          * @enum {string}
          */
-        ImportOrigin: "mysql" | "postgres" | "google" | "tencent" | "aliyun" | "s3" | "gcs" | "oss" | "cos" | "warehouse";
+        ImportOrigin: "mysql" | "postgres" | "duckdb" | "clickhouse" | "flink" | "google" | "tencent" | "aliyun" | "s3" | "gcs" | "oss" | "cos" | "warehouse";
         WorkbookChoice: {
             sha256: string;
             sheets: string[];
@@ -522,6 +569,7 @@ export interface components {
             digest: string;
             mode: string;
             key: string;
+            second_key?: string;
             table: string;
             original: string;
             origin?: components["schemas"]["ImportOrigin"];
@@ -535,6 +583,7 @@ export interface components {
                 kept: number;
                 new_columns: string[] | null;
                 dropped: string[] | null;
+                omitted?: string[] | null;
             };
         };
         Stats: {
@@ -1124,8 +1173,10 @@ export interface operations {
                      */
                     independent?: boolean;
                     /** @enum {string} */
-                    mode: "replace" | "append" | "merge";
+                    mode: "replace" | "append" | "merge" | "patch";
                     key?: string;
+                    /** @description Optional second column of a compound key */
+                    second_key?: string;
                     delimiter?: string;
                     length: number;
                     /** @enum {string} */
@@ -1145,8 +1196,10 @@ export interface operations {
                      */
                     independent?: "true" | "false";
                     /** @enum {string} */
-                    mode: "replace" | "append" | "merge";
+                    mode: "replace" | "append" | "merge" | "patch";
                     key?: string;
+                    /** @description Optional second column of a compound key */
+                    second_key?: string;
                     sha256?: string;
                     sheet?: string;
                     /** @enum {string} */

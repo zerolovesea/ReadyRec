@@ -183,6 +183,7 @@ func InspectSpark(ctx context.Context, s *core.Store, project, versionID, movieZ
 	return ExportSpark(ctx, s, project, versionID, movieZip, "")
 }
 
+// ExportSpark validates a frozen feature version and optionally stages its inputs in dir.
 func ExportSpark(ctx context.Context, s *core.Store, project, versionID, movieZip, dir string) (SparkInput, error) {
 	var result SparkInput
 	var v FeatureVersion

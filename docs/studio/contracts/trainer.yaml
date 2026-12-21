@@ -12,7 +12,18 @@ paths:
       responses: {'201': {description: Frozen plan and digest}, '422': {description: Invalid configuration}}
   /runs:
     get:
-      responses: {'200': {description: Experiment histories}}
+      description: 不传参数保留完整历史。分页只返回测试指标末值，不含曲线、日志、搜索和森林报告。通过 ids 读取已选曲线，日志按运行单独读取。
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200}}
+        - {name: cursor, in: query, description: 上一页的 next_cursor，同一项目内有效, schema: {type: string}}
+        - {name: ids, in: query, description: 逗号分隔的运行号，不能和分页参数同时使用, explode: false, schema: {type: array, maxItems: 50, items: {type: string}}}
+      responses:
+        '200':
+          description: 实验列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunPage'}
+        '400': {description: 分页参数或运行号无效}
     post:
       requestBody:
         required: true
@@ -25,7 +36,13 @@ paths:
                 plan_id: {type: string}
                 plan_digest: {type: string}
               additionalProperties: false
-      responses: {'202': {description: Run accepted}, '409': {description: Version conflict}}
+      responses:
+        '202':
+          description: Run accepted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Run'}
+        '409': {description: Version conflict}
   /model-drafts:
     get:
       responses: {'200': {description: Saved configurations}}
@@ -39,7 +56,12 @@ paths:
   /runs/{id}:
     parameters: [{$ref: '#/components/parameters/id'}]
     get:
-      responses: {'200': {description: Current run and metadata}}
+      responses:
+        '200':
+          description: Current run and metadata
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Run'}
   /runs/{id}/metrics:
     parameters: [{$ref: '#/components/parameters/id'}]
     get:
@@ -118,7 +140,65 @@ paths:
     parameters: [{$ref: '#/components/parameters/id'}]
     post:
       requestBody: {$ref: '#/components/requestBodies/ReplayInput'}
-      responses: {'200': {description: Isolated frozen-model evaluation}}
+      responses:
+        '200':
+          description: Frozen-model evaluation or label-free prediction summary. New input never changes the historical test metrics.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Replay'}
+        '409': {description: Model unavailable or state changed}
+        '422': {description: Incompatible snapshot or feature definition}
+  /model-versions/{id}/replays/{replay_id}/evaluation:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+      - {name: replay_id, in: path, required: true, schema: {type: string}}
+    get:
+      description: 以原始输入及封存模型还原预测。按主体、物品和事件时间匹配结果快照中的成熟标签，不改写原始测试成绩。
+      parameters:
+        - {name: snapshot_id, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 本次匹配的标签覆盖量和加权指标
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OutcomeEvaluation'}
+        '409': {description: 模型不可用}
+        '422': {description: 业务键冲突、结果快照不兼容或无可匹配的成熟标签}
+  /model-versions/{id}/replays/{replay_id}/predictions:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+      - {name: replay_id, in: path, required: true, schema: {type: string}}
+    get:
+      description: Recompute at most 50 predictions from an authorized snapshot and approved model. Withdrawn rows are hidden and still count toward the page size.
+      parameters:
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page of per-sample probabilities or regression values
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offset, rows, hidden, items]
+                properties:
+                  offset: {type: integer, minimum: 0}
+                  rows: {type: integer, minimum: 1, description: Total scored rows before withdrawals}
+                  hidden: {type: integer, minimum: 0, maximum: 50}
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      required: [row, subject, score]
+                      properties:
+                        row: {type: string, description: One-based sample key before event-time ordering}
+                        subject: {type: string, description: Original business key or sample key when no subject was declared}
+                        item: {type: string}
+                        time: {type: string, format: date-time}
+                        score: {type: number}
+        '404': {description: No snapshot prediction for this model and replay}
+        '409': {description: Model unapproved or snapshot changed}
+        '422': {description: Input unavailable or offset out of bounds}
 components:
   requestBodies:
     ReplayInput:
@@ -127,13 +207,93 @@ components:
         application/json:
           schema:
             type: object
-            required: [feature_version]
+            oneOf:
+              - required: [feature_version]
+              - required: [snapshot_id]
             properties:
-              feature_version: {type: string}
+              feature_version: {type: string, minLength: 1, description: Compatible saved version including unlabeled inputs for classification and regression}
+              snapshot_id: {type: string, minLength: 1, description: Apply the original classification or regression recipe without targets to this snapshot}
             additionalProperties: false
   parameters:
     id: {name: id, in: path, required: true, schema: {type: string}}
   schemas:
+    OutcomeEvaluation:
+      type: object
+      required: [matched, rows, as_of, metrics]
+      properties:
+        matched: {type: integer, minimum: 1}
+        rows: {type: integer, minimum: 1}
+        as_of: {type: string, format: date-time}
+        metrics: {type: object, additionalProperties: {type: number}}
+    Replay:
+      type: object
+      required: [id, run_id, feature_version, feature_name, created_at, rows, metrics]
+      properties:
+        id: {type: string}
+        run_id: {type: string}
+        feature_version: {type: string, description: Empty when applying the training recipe to a raw snapshot}
+        feature_name: {type: string}
+        created_at: {type: string, format: date-time}
+        rows: {type: integer}
+        metrics: {type: object, additionalProperties: {type: number}}
+        snapshot_id: {type: string}
+        model_digest: {type: string}
+        input_signature: {type: string}
+        excluded: {type: object, additionalProperties: {type: integer}}
+    RunPage:
+      type: object
+      required: [items, as_of, next_cursor, summary]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Run'}}
+        as_of: {type: string, format: date-time}
+        next_cursor: {type: string}
+        summary: {type: boolean}
+    Run:
+      type: object
+      required: [id, name, version_name, feature_version, algorithm, params, task, state, feature_name, snapshot_id, signature, digest, created_at, updated_at, approval, error, approved, top_k, group_limit, revision, metrics, logs, selected, decisions, counts, cohort]
+      properties:
+        id: {type: string, minLength: 1}
+        name: {type: string}
+        version_name: {type: string}
+        feature_version: {type: string}
+        algorithm: {type: string}
+        params:
+          type: object
+          required: [loss, timeout]
+          properties:
+            loss: {type: string}
+            timeout: {type: integer}
+          additionalProperties: true
+        task: {type: string}
+        state: {type: string}
+        feature_name: {type: string}
+        snapshot_id: {type: string}
+        signature: {type: string}
+        digest: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        approval: {type: string}
+        error: {type: string}
+        approved: {type: boolean}
+        top_k: {type: integer}
+        group_limit: {type: integer}
+        revision: {type: integer}
+        metrics: {type: object, additionalProperties: {type: array, items: {type: number}}}
+        elapsed_us: {type: object, additionalProperties: {type: array, items: {type: integer}}}
+        logs: {type: array, items: {type: string}}
+        selected: {type: array, items: {type: string}}
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [decision, reason, at]
+            properties:
+              decision: {type: string}
+              reason: {type: string}
+              at: {type: string, format: date-time}
+        counts: {type: object, additionalProperties: {type: integer}}
+        cohort: {type: string}
+        best_trial: {type: string}
     Config:
       type: object
       required: [name,version_name,feature_version,algorithm,params]

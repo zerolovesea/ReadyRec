@@ -486,8 +486,7 @@ function Workspace(props: StudioProps & { versions: Run[]; releases: Releases; r
   }
   function inspectNode(node: string) {
     pick(node)
-    if (window.innerWidth >= 1024) return
-    inspector.current?.revealCanvas()
+    if (!inspector.current?.revealCanvas()) return
     window.requestAnimationFrame(() => {
       if (heading.current) inspector.current?.focus(heading.current)
     })

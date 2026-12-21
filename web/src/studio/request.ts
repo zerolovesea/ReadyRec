@@ -1,7 +1,20 @@
+import { Run, RunPage, Replay, OutcomeEvaluation } from '../api/check-trainer'
+import { Release, Releases } from '../api/check-delivery'
 import type { API } from './ui'
 import type { components } from './contracts'
 export type Project = components['schemas']['Project']
 export type Session = components['schemas']['Session']
+// Match the project root exactly. Spark and warehouse jobs have their own contracts.
+function conforms(path: string, method: string, value: unknown) {
+  const route = path.split('?')[0].replace(/^\/v3\/projects\/[^/]+/, '')
+  if (route === '/runs') return method === 'GET' ? RunPage(value) : Run(value)
+  if (/^\/runs\/[^/]+$/.test(route) || route === '/searches') return Run(value)
+  if (/^\/model-versions\/[^/]+\/replay$/.test(route)) return Replay(value)
+  if (/^\/model-versions\/[^/]+\/replays\/[^/]+\/evaluation$/.test(route)) return OutcomeEvaluation(value)
+  if (route === '/releases') return method === 'GET' ? Releases(value) : Release(value)
+  if (/^\/releases\/[^/]+(\/(validate|submit|approval|routing))?$/.test(route)) return Release(value)
+  return value === null || (typeof value === 'object' && !Array.isArray(value))
+}
 let csrf = ''
 let exchange: Promise<Session> | undefined
 export function session() {
@@ -48,8 +61,12 @@ export async function request<T>(
   } catch {
     throw Error('连接中断，请核对任务状态后重试。')
   }
-  if (mutating && res.status < 500 && pending.get(k)?.key === headers.get('Idempotency-Key'))
-    pending.delete(k)
+  // A truncated 2xx response may already have committed. Keep its operation key
+  // until the complete acknowledgement has passed the contract check.
+  const acknowledge = () => {
+    if (mutating && pending.get(k)?.key === headers.get('Idempotency-Key')) pending.delete(k)
+  }
+  if (!res.ok && res.status < 500 && res.status !== 429) acknowledge()
   if (res.status === 401) {
     if (csrf) window.dispatchEvent(new Event('studio-expired'))
     throw Error('请从本机启动器重新打开工作台。')
@@ -66,7 +83,8 @@ export async function request<T>(
         ? v.message
         : '无法完成操作，请刷新后重试。',
     )
-  if (v !== null && typeof v !== 'object') throw Error('工作区数据格式不符。')
+  if (!conforms(path, method, v)) throw Error('工作区数据格式不符。')
+  acknowledge()
   return v as T
 }
 export function forProject(project: string): API {

@@ -1,0 +1,100 @@
+.rr-projects,
+.rr-bin,
+.rr-project-check {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rr-project-row,
+.rr-project-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+}
+.rr-project-row {
+  border-radius: 10px;
+  padding-right: 3px;
+  transition: background 0.18s;
+}
+.rr-project-row[data-active='true'] {
+  background: var(--select);
+}
+.rr-project-row:hover,
+.rr-project-row:focus-within {
+  background: var(--soft);
+}
+.rr .rr-project-row .rr-project-name {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 39px;
+  background: transparent;
+  color: var(--ink);
+}
+.rr-project-name span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  flex: 1;
+}
+.rr-project-row svg {
+  flex: none;
+  transition: transform 0.22s;
+}
+.rr-project-row .rr-project-name:hover svg:first-child {
+  transform: rotate(-9deg);
+}
+.rr .btn.rr-project-delete {
+  color: var(--muted);
+}
+.rr .btn.rr-project-delete:is(:hover, :focus-visible) {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, var(--paper));
+}
+.rr-project-delete:hover svg {
+  transform: rotate(10deg);
+}
+.rr-project-actions {
+  margin-top: 9px;
+}
+.rr-bin .rr-project-row > div,
+.rr-project-check {
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.rr-bin small,
+.rr-project-check small {
+  display: block;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.rr-bin > small {
+  padding: 14px 8px;
+}
+.rr-project-check {
+  gap: 12px;
+}
+.rr-project-check .row {
+  justify-content: flex-end;
+}
+.rr-bin [role='alert'],
+.rr-project-check [role='alert'] {
+  color: var(--bad);
+  white-space: normal;
+}
+.rr-bin-open {
+  margin-top: 16px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.rr-bin-open summary {
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.rr-bin-open[open] summary {
+  margin-bottom: 8px;
+}

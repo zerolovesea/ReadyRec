@@ -70,12 +70,34 @@ for (const [version, name, includes] of [
 }
 
 // Studio contracts are versioned independently of the legacy console.
-for (const [name, folder] of [
+for (const [name, folder, guards] of [
   ['openapi', ''],
   ['data.openapi', 'data/'],
   ['spark.openapi', 'spark/'],
+  ['trainer', 'trainer/', ['Run', 'RunPage', 'Replay', 'OutcomeEvaluation']],
+  ['delivery', 'delivery/', ['Release', 'Releases']],
 ]) {
   const schema = new URL('../docs/studio/contracts/' + name + '.yaml', import.meta.url)
-  const ast = await openapiTS(schema)
+  const spec = parse(readFileSync(schema, 'utf8'))
+  const ast = await openapiTS(spec)
   writeFileSync('src/studio/' + folder + 'contracts.d.ts', astToString(ast))
+  if (!guards) continue
+  const validator = new Ajv({ strict: false, inlineRefs: false, code: { source: true, esm: true } })
+  formats(validator)
+  validator.addSchema(spec, 'studio')
+  const keys = Object.fromEntries(guards.map((key) => [key, 'studio#/components/schemas/' + key]))
+  const result = buildSync({
+    stdin: { contents: standalone(validator, keys), resolveDir: process.cwd() },
+    write: false,
+    bundle: true,
+    format: 'esm',
+  })
+  const types = guards.map(
+    (key) => `export function ${key}(value:unknown): value is components["schemas"]["${key}"]`,
+  )
+  writeFileSync('src/api/check-' + name + '.js', result.outputFiles[0].text)
+  writeFileSync(
+    'src/api/check-' + name + '.d.ts',
+    `import type {components} from '../studio/${folder}contracts'\n${types.join('\n')}\n`,
+  )
 }

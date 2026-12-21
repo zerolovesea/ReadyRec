@@ -277,7 +277,7 @@ func saveReport(s *state, w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	if err := s.store.Put(s.ctx, s.project, "report", v.ID, v); err != nil {
+	if err := s.store.SaveWithResponse(s.ctx, s.project, "report", v.ID, v, true, 201, v); err != nil {
 		return err
 	}
 	core.JSON(w, 201, v)

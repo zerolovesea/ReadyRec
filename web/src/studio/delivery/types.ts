@@ -1,15 +1,6 @@
+import type { components } from './contracts'
 import type { Run } from '../trainer/types'
-export type Plan = {
-  name: string
-  scene: string
-  run_ids: string[]
-  top_k: number
-  group_limit: number
-  diversity: number
-  format: 'csv' | 'txt' | 'xlsx' | 'parquet'
-  filename: string
-  online: boolean
-}
+export type Plan = components['schemas']['PlanFields']
 export const blank = (run?: Run): Plan => ({
   name: run ? run.name + ' · ' + run.version_name : '首页推荐',
   scene: 'home',
@@ -21,28 +12,7 @@ export const blank = (run?: Run): Plan => ({
   filename: 'predictions',
   online: false,
 })
-export type Release = Plan & {
-  id: string
-  sources?: {
-    id: string
-    name: string
-    task: string
-    algorithm: string
-    feature_version: string
-    digest: string
-  }[]
-  state: string
-  digest: string
-  generation: number
-  expected_generation: number
-  decision?: string
-  created_at: string
-  valid_until: string
-  subjects: number
-  rows: number
-  empty: number
-  excluded: number
-}
+export type Release = components['schemas']['Release']
 export type Receipt = {
   void?: { recipient: string; deadline: string; reference: string; evidence: string; confirmed_at?: string }
   id: string
@@ -58,7 +28,7 @@ export type Receipt = {
 }
 export type Entry = { item_id: string; rank: number; score: number; reason: string }
 export type Row = Entry & { query_key: string; build_id: string; generation: number; valid_until: string }
-export type Releases = { items: Release[]; generations: Record<string, number>; blocks: number }
+export type Releases = components['schemas']['Releases']
 export type Result = { items: Entry[]; request_id: string; short_reason?: string }
 export const states: Record<string, string> = {
   draft: '草稿',

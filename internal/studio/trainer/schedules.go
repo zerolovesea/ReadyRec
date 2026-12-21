@@ -80,7 +80,7 @@ func (a *scheduler) register(m *http.ServeMux) {
 			return
 		}
 		job := schedule{scheduleRequest: input, ID: core.ID("schedule"), Model: source.Name + " · " + source.VersionName, Feature: source.FeatureName, State: "armed", Revision: 1, History: []tick{}}
-		if err := store.Create(ctx, p, "schedule", job.ID, job); err != nil {
+		if err := store.SaveResult(ctx, p, "schedule", job.ID, job, 201); err != nil {
 			internal(w)
 			return
 		}
@@ -122,7 +122,7 @@ func (a *scheduler) register(m *http.ServeMux) {
 			return
 		}
 		item.Revision++
-		if store.Put(ctx, p, "schedule", id, item) != nil {
+		if store.SaveResult(ctx, p, "schedule", id, item, 200) != nil {
 			internal(w)
 			return
 		}

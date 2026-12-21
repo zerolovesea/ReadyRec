@@ -1,4 +1,5 @@
 """Trusted read-only Hive adapter. All names come from the scoped Go gateway."""
+
 import hashlib
 import json
 import re
@@ -47,13 +48,20 @@ def metadata(q, clause=""):
 
 def partition_keys(q):
     keys, info = metadata(q)
-    check(info.get("Type") in ("MANAGED", "EXTERNAL") and
-          info.get("Provider", "").lower() in ("parquet", "orc", "hive", "csv", "json", "text"), "TYPE")
+    check(
+        info.get("Type") in ("MANAGED", "EXTERNAL")
+        and info.get("Provider", "").lower()
+        in ("parquet", "orc", "hive", "csv", "json", "text"),
+        "TYPE",
+    )
     return keys, info
 
 
 def valid_value(v):
-    return bool(re.fullmatch(r"[a-zA-Z0-9_.:+ -]{1,128}", v)) and v != "__HIVE_DEFAULT_PARTITION__"
+    return (
+        bool(re.fullmatch(r"[a-zA-Z0-9_.:+ -]{1,128}", v))
+        and v != "__HIVE_DEFAULT_PARTITION__"
+    )
 
 
 def describe(q):
@@ -68,11 +76,29 @@ def describe(q):
             continue
         datatype = field.dataType.simpleString()
         scalar = datatype.split("(")[0] in {
-            "string", "boolean", "int", "tinyint", "smallint", "bigint", "date",
-            "timestamp", "timestamp_ntz", "decimal", "float", "double", "char", "varchar"
+            "string",
+            "boolean",
+            "int",
+            "tinyint",
+            "smallint",
+            "bigint",
+            "date",
+            "timestamp",
+            "timestamp_ntz",
+            "decimal",
+            "float",
+            "double",
+            "char",
+            "varchar",
         }
-        cols.append(dict(name=name, type=datatype if scalar else field.dataType.typeName(),
-                         partition=name in keys, selectable=scalar and identifier(name) and name.lower() != "__rr_id"))
+        cols.append(
+            dict(
+                name=name,
+                type=datatype if scalar else field.dataType.typeName(),
+                partition=name in keys,
+                selectable=scalar and identifier(name) and name.lower() != "__rr_id",
+            )
+        )
     parts = []
     truncated = False
     if keys:
@@ -81,7 +107,9 @@ def describe(q):
         for row in rows[:500]:
             part = dict(pair.split("=", 1) for pair in row[0].split("/"))
             part = {k: unquote(v) for k, v in part.items()}
-            if sorted(part) == sorted(keys) and all(valid_value(v) for v in part.values()):
+            if sorted(part) == sorted(keys) and all(
+                valid_value(v) for v in part.values()
+            ):
                 parts.append(part)
             else:
                 truncated = True
@@ -93,35 +121,62 @@ def projection(q):
     are also applied to the logical table so Hive authorization is preserved."""
     keys, info = partition_keys(q)
     partition = q["partition"]
-    check(sorted(partition) == sorted(keys) and all(valid_value(v) for v in partition.values()), "PARTITION")
+    check(
+        sorted(partition) == sorted(keys)
+        and all(valid_value(v) for v in partition.values()),
+        "PARTITION",
+    )
     if keys:
         clause = ", ".join("`{}`='{}'".format(k, partition[k]) for k in keys)
         _, info = metadata(q, " PARTITION (" + clause + ")")
     location = Path(info["Location"])
-    check(location.toUri().getScheme() == "hdfs" and location.getFileSystem(conf).getUri().equals(fs.getUri()), "STORAGE")
+    check(
+        location.toUri().getScheme() == "hdfs"
+        and location.getFileSystem(conf).getUri().equals(fs.getUri()),
+        "STORAGE",
+    )
     stat = fs.getContentSummary(location)
-    check(stat.getLength() <= 64 * 1024 * 1024 and stat.getFileCount() <= 2048, "PHYSICAL")
+    check(
+        stat.getLength() <= 64 * 1024 * 1024 and stat.getFileCount() <= 2048, "PHYSICAL"
+    )
     columns = q["columns"]
     check(all(identifier(c) for c in columns), "SCHEMA")
     frame = spark.table(qualified(q))
     for key in keys:
         frame = frame.filter(F.col(key) == F.lit(partition[key]))
     fields = {f.name: f.dataType.typeName() for f in frame.schema}
-    check(all(c in fields and fields[c] not in ("binary", "map", "array", "struct", "void") for c in columns), "SCHEMA")
-    return frame.select(*[F.coalesce(F.col(c).cast("string"), F.lit("")).alias(c) for c in columns])
+    check(
+        all(
+            c in fields
+            and fields[c] not in ("binary", "map", "array", "struct", "void")
+            for c in columns
+        ),
+        "SCHEMA",
+    )
+    return frame.select(
+        *[F.coalesce(F.col(c).cast("string"), F.lit("")).alias(c) for c in columns]
+    )
 
 
 def sizes(frame, maximum):
     sizes = [F.length(F.encode(F.col(c), "UTF-8")) for c in frame.columns]
     longest = F.greatest(*sizes) if len(sizes) > 1 else sizes[0]
-    n, total, largest = frame.agg(F.count("*"), F.sum(sum(sizes)), F.max(longest)).first()
-    check(n <= maximum and (largest or 0) <= 4096 and (total or 0) <= 32 * 1024 * 1024, "BUDGET")
+    n, total, largest = frame.agg(
+        F.count("*"), F.sum(sum(sizes)), F.max(longest)
+    ).first()
+    check(
+        n <= maximum and (largest or 0) <= 4096 and (total or 0) <= 32 * 1024 * 1024,
+        "BUDGET",
+    )
     return n, total or 0
 
 
 def freeze(q):
     batch = q["batch"]
-    check(re.fullmatch("s_[a-f0-9]{32}", batch) and fs.getUri().getScheme() == "hdfs", "STORAGE")
+    check(
+        re.fullmatch("s_[a-f0-9]{32}", batch) and fs.getUri().getScheme() == "hdfs",
+        "STORAGE",
+    )
     base = "readyrec-hive/" + batch
     root = Path(fs.getWorkingDirectory(), base)
     perm = sc._jvm.org.apache.hadoop.fs.permission.FsPermission("700")
@@ -160,11 +215,22 @@ def execute(q):
         names = set()
         db = q.get("database")
         for prefix in q["patterns"]:
-            check((identifier(prefix) or not prefix) and (not db or identifier(db)), "NAME")
-            stmt = "SHOW TABLES IN `{}` LIKE '{}*'".format(db, prefix) if db else "SHOW DATABASES LIKE '{}'".format(prefix)
+            check(
+                (identifier(prefix) or not prefix) and (not db or identifier(db)),
+                "NAME",
+            )
+            stmt = (
+                "SHOW TABLES IN `{}` LIKE '{}*'".format(db, prefix)
+                if db
+                else "SHOW DATABASES LIKE '{}'".format(prefix)
+            )
             for row in spark.sql(stmt).toLocalIterator():
                 name = row[1] if db else row[0]
-                if identifier(name) and (not db or (not row[2] and name.startswith(prefix))) and q["search"] in name.lower():
+                if (
+                    identifier(name)
+                    and (not db or (not row[2] and name.startswith(prefix)))
+                    and q["search"] in name.lower()
+                ):
                     names.add(name)
                     if len(names) > 500:
                         break
@@ -201,6 +267,9 @@ try:
         except Exception as error:
             response = dict(error="QUERY", kind=type(error).__name__)
         response["app"] = sc.applicationId
-        print("RRHIVE " + json.dumps(response, ensure_ascii=False, separators=(",", ":")), flush=True)
+        print(
+            "RRHIVE " + json.dumps(response, ensure_ascii=False, separators=(",", ":")),
+            flush=True,
+        )
 finally:
     spark.stop()

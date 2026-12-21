@@ -599,9 +599,6 @@
 .rr .fit-record {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  width: min(100%, 980px);
-  padding: 24px;
   margin: auto;
   overflow-wrap: anywhere;
 }
@@ -1177,35 +1174,6 @@
 .rr .fit-compact .fit-node[data-branch-key] strong {
   font-size: 12px;
 }
-.rr .fit-scores {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(156px, 100%), 1fr));
-  gap: 16px;
-  border-radius: 14px;
-  padding: 17px 20px;
-  background: var(--paper);
-  margin: 0;
-}
-.rr .fit-scores dt {
-  color: var(--muted);
-  font-size: 12px;
-}
-.rr .fit-scores dd {
-  margin: 0;
-}
-.rr .fit-scores dd:first-of-type {
-  font-size: 24px;
-  font-weight: 570;
-  letter-spacing: -0.035em;
-}
-.rr .fit-scores small {
-  font-size: 12px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .rr .fit-scores > div {
-    animation: rr-rise 0.34s var(--ease) backwards;
-  }
-}
 .rr .fit-intent {
   display: grid;
   gap: 4px;
@@ -1223,4 +1191,22 @@
 .rr .fit-intent button {
   justify-self: start;
   margin-top: 4px;
+}
+.rr .fit-comparison > summary {
+  cursor: pointer;
+  width: fit-content;
+  padding-block: 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rr .fit-comparison > summary:is(:hover, :focus-visible),
+.rr .fit-comparison[open] > summary {
+  color: var(--ink);
+}
+.rr .fit-choice[aria-expanded] {
+  color: var(--muted);
+}
+.rr .fit-choice[aria-expanded='true'] {
+  color: var(--ink);
+  background: var(--soft);
 }

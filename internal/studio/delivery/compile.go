@@ -248,6 +248,8 @@ func compile(ctx context.Context, r *release, inputs []input, deny blocked) (bat
 func (r release) seal() string {
 	return digest([]any{r.ID, r.plan, r.Sources, r.Subjects, r.Rows, r.Empty, r.Excluded, r.ValidUntilKey(), r.DataDigest, r.BlockDigest})
 }
+
+// ValidUntilKey canonicalizes expiration for the sealed release digest.
 func (r release) ValidUntilKey() string { return r.Until.UTC().Format(time.RFC3339Nano) }
 func (r release) verify(data batch) error {
 	if r.DataDigest == "" || r.Digest == "" || r.seal() != r.Digest || len(r.Sources) == 0 || r.Subjects != len(data) {

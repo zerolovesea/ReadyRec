@@ -46,7 +46,9 @@ class CatalogDecoder(nn.Module):
         embeddings = self.encoder.items.weight[2:]
         parent = self.groups(self.prefix)
         weight = embeddings * self.gate(parent).sigmoid()
-        scores = F.linear(self.context(state), weight).float() + (embeddings * parent).sum(-1)
+        scores = F.linear(self.context(state), weight).float() + (
+            embeddings * parent
+        ).sum(-1)
         codes = self.prefix.expand_as(scores)
         peak = first.new_full(first.shape, -torch.inf)
         peak.scatter_reduce_(1, codes, scores.detach(), "amax")
@@ -86,11 +88,15 @@ class FrozenSmolLM(nn.Module):
     def __init__(self):
         super().__init__()
         if not WEIGHTS.is_file():
-            raise FileNotFoundError("LLM4Rec requires local SmolLM2-135M weights at " + str(WEIGHTS))
+            raise FileNotFoundError(
+                "LLM4Rec requires local SmolLM2-135M weights at " + str(WEIGHTS)
+            )
         try:
             from safetensors.torch import load
         except ImportError as err:
-            raise RuntimeError("LLM4Rec requires the safetensors package on the worker") from err
+            raise RuntimeError(
+                "LLM4Rec requires the safetensors package on the worker"
+            ) from err
         blob = WEIGHTS.read_bytes()
         if hashlib.sha256(blob).hexdigest() != WEIGHT_SHA256:
             raise ValueError("SmolLM2-135M checksum mismatch")
@@ -116,14 +122,18 @@ class FrozenSmolLM(nn.Module):
                 ("up", "mlp.up_proj"),
                 ("down", "mlp.down_proj"),
             ):
-                block.register_buffer(name, weight(f"layers.{i}.{key}"), persistent=False)
+                block.register_buffer(
+                    name, weight(f"layers.{i}.{key}"), persistent=False
+                )
             self.blocks.append(block)
         inverse = 100000.0 ** (-torch.arange(0, 64, 2, dtype=torch.float) / 64)
         self.register_buffer("inverse", inverse, persistent=False)
 
     def forward(self, hidden):
         batch, length, _ = hidden.shape
-        angles = torch.outer(torch.arange(length, device=hidden.device), self.inverse).repeat(1, 2)
+        angles = torch.outer(
+            torch.arange(length, device=hidden.device), self.inverse
+        ).repeat(1, 2)
         cos, sin = angles.cos(), angles.sin()
 
         def norm(x, weight):
@@ -161,7 +171,9 @@ class LLM4Rec(nn.Module):
         self.items = _embedding(sizes["items"], arch.dim)
         self.context = nn.Linear(arch.features, arch.dim)
         self.project = nn.Sequential(
-            nn.Dropout(arch.dropout), nn.Linear(arch.dim, self.lm.width), nn.LayerNorm(self.lm.width)
+            nn.Dropout(arch.dropout),
+            nn.Linear(arch.dim, self.lm.width),
+            nn.LayerNorm(self.lm.width),
         )
         self.head = nn.Linear(self.lm.width, arch.dim)
 
@@ -176,9 +188,13 @@ class LLM4Rec(nn.Module):
         tokens = F.pad(tokens, (0, max(0, self.length - tokens.size(1))))
         tokens = tokens.gather(1, start[:, None] + pos)
         lengths = lengths.clamp_max(self.length)
-        prompt = torch.cat((self.context(batch["x"])[:, None], self.items(tokens)), dim=1)
+        prompt = torch.cat(
+            (self.context(batch["x"])[:, None], self.items(tokens)), dim=1
+        )
         # Use the pretrained BOS token and soft prompts at the embedding scale.
-        inputs = torch.cat((self.lm.bos.expand(len(tokens), 1, -1), 0.02 * self.project(prompt)), dim=1)
+        inputs = torch.cat(
+            (self.lm.bos.expand(len(tokens), 1, -1), 0.02 * self.project(prompt)), dim=1
+        )
         summary = _at(self.lm(inputs), lengths + 1)
         return F.normalize(self.head(summary).float()) * 10
 
@@ -186,4 +202,6 @@ class LLM4Rec(nn.Module):
         return F.normalize(self.items(batch["item"]).float())
 
     def forward(self, batch):
-        return {"logits": (self.query(batch) * self.catalog(batch)).sum(1, keepdim=True)}
+        return {
+            "logits": (self.query(batch) * self.catalog(batch)).sum(1, keepdim=True)
+        }

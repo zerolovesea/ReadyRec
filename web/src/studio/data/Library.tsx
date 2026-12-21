@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { databaseEngines } from './engines'
 import { ArrowUp, ChevronDown, Database, FileSpreadsheet, Plus, Search, Table2, X } from 'lucide-react'
 import { ActionLabel } from '../Motion'
 import { markFor } from '../SourceMark'
@@ -7,8 +8,7 @@ import type { Snapshot, Table } from './types'
 import './library.css'
 
 const names: Record<string, string> = {
-  mysql: 'MySQL',
-  postgres: 'PostgreSQL',
+  ...Object.fromEntries(databaseEngines.map(([key, name]) => [key, name])),
   google: 'Google Cloud SQL',
   tencent: '腾讯云数据库',
   aliyun: '阿里云 RDS',
@@ -328,7 +328,7 @@ export function Library({
           <div>
             {[
               ['upload', '本地文件', 'CSV、Excel、TSV 或 TXT', 'excel'],
-              ['mysql', '数据库', 'MySQL、PostgreSQL · 可经 SSH', 'mysql'],
+              ...databaseEngines.map(([key, name, hint]) => [key, name, hint, key]),
               ['cloud', '云托管', '谷歌云、阿里云、腾讯云', 'google'],
               ['warehouse', '云数仓', 'Google BigQuery', 'warehouse'],
               ['object', '对象存储', 'OSS、COS、GCS、S3', 's3'],

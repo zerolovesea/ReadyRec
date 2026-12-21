@@ -7,9 +7,11 @@ import (
 	"errors"
 	"slices"
 
+	"readyrec/internal/dataset"
 	"readyrec/internal/studio/core"
 )
 
+// Table 描述项目内封存的单表投影。列名与类型按同一顺序保存，行数据由摘要引用。
 type Table struct {
 	Origin  string      `json:"origin,omitempty"`
 	Hive    *HiveTable  `json:"hive,omitempty"`
@@ -23,6 +25,7 @@ type Table struct {
 	Source  string      `json:"source"`
 }
 
+// Join 将已绑定的左表字段与右表唯一键关联，允许左连接或内连接。
 type Join struct {
 	Left    string `json:"left"`
 	Right   string `json:"right"`
@@ -31,6 +34,7 @@ type Join struct {
 	Kind    string `json:"kind"`
 }
 
+// Snapshot 固定一次读取的表、主表和有序关联，父快照只表示版本来源。
 type Snapshot struct {
 	ID       string  `json:"id"`
 	ParentID string  `json:"parent_id"`
@@ -40,12 +44,14 @@ type Snapshot struct {
 	Joins    []Join  `json:"joins"`
 }
 
+// Flow 在指定快照上声明主表和关联顺序，不含画布坐标。
 type Flow struct {
 	SnapshotID string `json:"snapshot_id"`
 	Base       string `json:"base"`
 	Joins      []Join `json:"joins"`
 }
 
+// Node 声明一个特征算子。引用已计算列时只允许连接前序节点。
 type Node struct {
 	Name         string              `json:"name"`
 	Op           string              `json:"op"`
@@ -59,6 +65,7 @@ type Node struct {
 	Parameters   map[string]*float64 `json:"parameters,omitempty"`
 }
 
+// Recipe 绑定样本键、标签成熟规则、时序切分和有序特征，训练时不会修改原定义。
 type Recipe struct {
 	Name             string  `json:"name"`
 	SnapshotID       string  `json:"snapshot_id"`
@@ -77,6 +84,15 @@ type Recipe struct {
 	LabelReady       string  `json:"label_ready,omitempty"`
 	LabelWindowHours int     `json:"label_window_hours,omitempty"`
 	AsOf             string  `json:"as_of,omitempty"`
+}
+
+// TargetSignature 忽略特征和展示名，统一图表分组与配对比较的目标、样本来源和时序规则。
+func (r Recipe) TargetSignature() string {
+	r.Name, r.Nodes = "", nil
+	if r.TrainPercent == 0 && r.ValidPercent == 0 {
+		r.TrainPercent, r.ValidPercent = 80, 10
+	}
+	return dataset.Digest(r)
 }
 
 // FeatureVersion retains all immutable transform parameters and the separate input identity.
@@ -99,6 +115,7 @@ type Dataset struct {
 	Hive                                              bool
 	plans                                             []scalarPlan
 	VersionID, Name, Signature, SnapshotID, LabelKind string
+	TargetSignature                                   string
 	Recommendation                                    bool
 	Columns                                           []string
 	Rows                                              []Sample

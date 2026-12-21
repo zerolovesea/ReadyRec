@@ -86,7 +86,7 @@ func (a *service) draft(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v.Revision++
-	if e := a.store.Put(ctx, p, "flow_draft", id, v); e != nil {
+	if e := a.store.SaveResult(ctx, p, "flow_draft", id, v, 200); e != nil {
 		fail(w, e)
 		return
 	}

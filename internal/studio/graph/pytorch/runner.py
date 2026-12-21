@@ -18,7 +18,13 @@ import torch.nn.functional as F
 
 from evaluation import evaluate, observed, predict, prefixed, score
 from models import build_model
-from samples import Features, exchange_digest, read_candidates, read_features, supervised
+from samples import (
+    Features,
+    exchange_digest,
+    read_candidates,
+    read_features,
+    supervised,
+)
 
 
 def encoded(value):
@@ -36,7 +42,13 @@ def save(name, value):
 
 def identity(request):
     digest = hashlib.sha256()
-    for name in ("runner.py", "samples.py", "evaluation.py", "models.py", "generative.py"):
+    for name in (
+        "runner.py",
+        "samples.py",
+        "evaluation.py",
+        "models.py",
+        "generative.py",
+    ):
         digest.update(Path(__file__).with_name(name).read_bytes())
     if not request["feature_digest"]:
         raise ValueError("missing feature digest")
@@ -69,7 +81,11 @@ def select_device(cpu_test):
 
 
 def memory(device):
-    return torch.cuda.max_memory_allocated(device) / 1048576 if device.type == "cuda" else 0.0
+    return (
+        torch.cuda.max_memory_allocated(device) / 1048576
+        if device.type == "cuda"
+        else 0.0
+    )
 
 
 def pair_losses(model, batch, algorithm):
@@ -78,7 +94,9 @@ def pair_losses(model, batch, algorithm):
     # The query (including its dropout mask) must be shared by both items.
     q = model.query(batch)
     positive = model.catalog(batch)
-    negative = model.catalog({"item": batch["negative_item"], "group": batch["negative_group"]})
+    negative = model.catalog(
+        {"item": batch["negative_item"], "group": batch["negative_group"]}
+    )
     delta = (q.float() * (positive.float() - negative.float())).sum(-1)
     loss = F.softplus(-delta)
     if algorithm == "torch_joint":
@@ -102,14 +120,20 @@ def objective(model, batch, features):
         raise ValueError("model output shape mismatch")
     if features.algorithm == "torch_regression":
         if params["loss"] == "huber":
-            losses = F.huber_loss(logits, labels, reduction="none", delta=params["huber"])
+            losses = F.huber_loss(
+                logits, labels, reduction="none", delta=params["huber"]
+            )
         elif params["loss"] == "mae":
             losses = (logits - labels).abs()
         else:
             losses = (logits - labels).square()
         return (losses[:, 0] * weight).sum() / weight.sum()
     losses = F.binary_cross_entropy_with_logits(logits, labels, reduction="none")
-    effective = weight[:, None] * batch["mask"] * torch.where(labels == 1, params["positive_weight"], 1.0)
+    effective = (
+        weight[:, None]
+        * batch["mask"]
+        * torch.where(labels == 1, params["positive_weight"], 1.0)
+    )
     mass = effective.sum(0)
     coefficients = [1, features.opts["secondary_weight"]][: labels.size(1)]
     factors = labels.new_tensor(coefficients) * (mass > 0)
@@ -122,15 +146,23 @@ def objective(model, batch, features):
 
 def optimizer_and_schedule(model, features):
     params, opts = features.params, features.opts
-    optimizer_class = {"sgd": torch.optim.SGD, "adamw": torch.optim.AdamW, "adam": torch.optim.Adam}
+    optimizer_class = {
+        "sgd": torch.optim.SGD,
+        "adamw": torch.optim.AdamW,
+        "adam": torch.optim.Adam,
+    }
     optimizer = optimizer_class[opts["optimizer"]](
         model.parameters(), lr=params["learning_rate"], weight_decay=params["l2"]
     )
     schedule = None
     if opts["scheduler"] == "cosine":
-        schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, params["epochs"])
+        schedule = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, params["epochs"]
+        )
     elif opts["scheduler"] == "plateau":
-        schedule = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, patience=0, factor=0.5)
+        schedule = torch.optim.lr_scheduler.ReduceLROnPlateau(
+            optimizer, patience=0, factor=0.5
+        )
     elif opts["scheduler"] != "none":
         raise ValueError("unknown scheduler")
     return optimizer, schedule
@@ -154,7 +186,9 @@ def train_epoch(model, features, data, optimizer, scaler, device):
         scaler.scale(loss).backward()
         scaler.unscale_(optimizer)
         norm = torch.nn.utils.clip_grad_norm_(
-            model.parameters(), opts["clip"] or math.inf, error_if_nonfinite=not scaler.is_enabled()
+            model.parameters(),
+            opts["clip"] or math.inf,
+            error_if_nonfinite=not scaler.is_enabled(),
         )
         scaler.step(optimizer)
         scaler.update()
@@ -196,7 +230,10 @@ def fit(binding, features, train, valid, device, context):
     best = None
     if Path("checkpoint.pt").exists():
         saved = load("checkpoint.pt", binding)
-        if saved["features"] != features.frozen() or saved["device"] != context["device"]:
+        if (
+            saved["features"] != features.frozen()
+            or saved["device"] != context["device"]
+        ):
             raise ValueError("incompatible checkpoint features or device")
         model.load_state_dict(saved["weights"], strict=True)
         optimizer.load_state_dict(saved["optimizer"])
@@ -219,7 +256,10 @@ def fit(binding, features, train, valid, device, context):
     epochs = progress["epochs"]
     started = time.monotonic() - (epochs[-1]["elapsed_ms"] / 1000 if epochs else 0)
     for epoch in range(len(epochs) + 1, params["epochs"] + 1):
-        if opts["patience"] and len(epochs) - progress["best_epoch"] >= opts["patience"]:
+        if (
+            opts["patience"]
+            and len(epochs) - progress["best_epoch"] >= opts["patience"]
+        ):
             break
         begin = time.monotonic()
         lr = optimizer.param_groups[0]["lr"]
@@ -241,7 +281,9 @@ def fit(binding, features, train, valid, device, context):
                 features=features.frozen(),
                 epoch=epoch,
                 loss=metric,
-                weights={k: v.detach().cpu().clone() for k, v in model.state_dict().items()},
+                weights={
+                    k: v.detach().cpu().clone() for k, v in model.state_dict().items()
+                },
                 probe=score(model, probe, device, opts["batch_size"]),
             )
             save("best.pt", best)
@@ -304,7 +346,9 @@ def cascade_inputs(request, features, folds):
         ):
             raise ValueError("invalid cascade stage")
         if node["external"]:
-            return read_candidates(folds, features.params["pool"], request.get("candidate_digest"))
+            return read_candidates(
+                folds, features.params["pool"], request.get("candidate_digest")
+            )
     if "candidate_digest" in request or path.exists() or path.is_symlink():
         raise ValueError("unexpected candidate exchange")
     return None
@@ -314,7 +358,9 @@ def run(phase, *, cpu_test=False):
     os.umask(0o077)
     device = select_device(cpu_test)
     context = dict(
-        device=torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu-test",
+        device=torch.cuda.get_device_name(device)
+        if device.type == "cuda"
+        else "cpu-test",
         torch_version=str(torch.__version__),
     )
     request = json.loads(Path("request.json").read_text(encoding="utf-8"))
@@ -326,7 +372,9 @@ def run(phase, *, cpu_test=False):
     features = Features(request["config"], folds["train"])
     pools = cascade_inputs(request, features, folds)
     if phase == "train":
-        metrics, probe = fit(binding, features, folds["train"], folds["valid"], device, context)
+        metrics, probe = fit(
+            binding, features, folds["train"], folds["valid"], device, context
+        )
         model = reload_model(binding, features, device, verification=probe)
         metrics.update(evaluate(model, features, folds, device))
     elif phase == "predict":
@@ -334,7 +382,14 @@ def run(phase, *, cpu_test=False):
         path = Path("predictions.jsonl.gz.partial")
         count = 0
         with gzip.open(path, "wt", encoding="utf-8") as stream:
-            for record in predict(model, features, folds, device, cascade="cascade" in request, pools=pools):
+            for record in predict(
+                model,
+                features,
+                folds,
+                device,
+                cascade="cascade" in request,
+                pools=pools,
+            ):
                 stream.write(encoded(record) + "\n")
                 count += 1
         if not count:
@@ -353,6 +408,8 @@ def run(phase, *, cpu_test=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ReadyRec GPU worker")
     parser.add_argument("phase", choices=("train", "predict"))
-    parser.add_argument("--cpu-test", action="store_true", help="explicit CPU-only fixture checks")
+    parser.add_argument(
+        "--cpu-test", action="store_true", help="explicit CPU-only fixture checks"
+    )
     args = parser.parse_args()
     run(args.phase, cpu_test=args.cpu_test)

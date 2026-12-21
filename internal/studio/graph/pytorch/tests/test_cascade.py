@@ -25,7 +25,9 @@ def exchange(records):
     path = Path("candidates.jsonl.gz")
     with gzip.open(path, "wt") as stream:
         for record in records:
-            stream.write((record if isinstance(record, str) else runner.encoded(record)) + "\n")
+            stream.write(
+                (record if isinstance(record, str) else runner.encoded(record)) + "\n"
+            )
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
@@ -59,7 +61,9 @@ class CascadeTests(unittest.TestCase):
                 continue
             for stage in ("coarse", "rank", "rerank"):
                 request["cascade"]["stage"] = stage
-                self.assertEqual(len(runner.cascade_inputs(request, features, folds)), 24)
+                self.assertEqual(
+                    len(runner.cascade_inputs(request, features, folds)), 24
+                )
             for node in (
                 {"stage": "recall", "external": True},
                 {"stage": "coarse", "external": False},
@@ -93,7 +97,17 @@ class CascadeTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 samples.read_candidates(folds, 2, exchange(bad))
-        for bad_items in (None, "1", ["1", "1"], ["1", "2", "3"], ["0"], ["01"], ["18"], [1], [{}]):
+        for bad_items in (
+            None,
+            "1",
+            ["1", "1"],
+            ["1", "2", "3"],
+            ["0"],
+            ["01"],
+            ["18"],
+            [1],
+            [{}],
+        ):
             pools[0]["items"] = bad_items
             with self.subTest(items=bad_items), self.assertRaises(ValueError):
                 samples.read_candidates(folds, 2, exchange(pools))
@@ -103,10 +117,21 @@ class CascadeTests(unittest.TestCase):
 
     def test_shortlist_scores_match_direct_frozen_pair_scoring(self):
         for algorithm in (
-            "torch_two_tower", "torch_joint", "torch_dien", "torch_esmm", "torch_mmoe",
-            "torch_hstu", "torch_wukong", "torch_stem", "torch_hinet",
+            "torch_two_tower",
+            "torch_joint",
+            "torch_dien",
+            "torch_esmm",
+            "torch_mmoe",
+            "torch_hstu",
+            "torch_wukong",
+            "torch_stem",
+            "torch_hinet",
         ):
-            with self.subTest(algorithm=algorithm), tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            with (
+                self.subTest(algorithm=algorithm),
+                tempfile.TemporaryDirectory() as tmp,
+                chdir(tmp),
+            ):
                 request, rows = smoke.fixture(algorithm, ordinal=True)
                 config = request["config"]
                 config["params"]["torch"]["utility"] = 0.85
@@ -126,17 +151,24 @@ class CascadeTests(unittest.TestCase):
                 runner.save("request.json", request)
                 runner.run("predict", cpu_test=True)
                 with gzip.open("predictions.jsonl.gz") as result:
-                    outputs = [r for r in map(json.loads, result) if r["subject"] == user]
+                    outputs = [
+                        r for r in map(json.loads, result) if r["subject"] == user
+                    ]
                 self.assertGreater(len(outputs), config["params"]["top_k"])
                 folds = samples.read_features(config)
                 features = samples.Features(config, folds["train"])
-                binding = dict(runner.identity(request), exchange_digest=samples.exchange_digest(folds))
+                binding = dict(
+                    runner.identity(request),
+                    exchange_digest=samples.exchange_digest(folds),
+                )
                 device = torch.device("cpu")
                 model = runner.reload_model(binding, features, device)
                 queries = evaluation.queries(features, sum(folds.values(), []), None)
                 u, s, p, t = next(query for query in queries if query[0] == user)
                 examples = [
-                    features.example(u, s, p, i, features.group_for[s, i], features.catalog[s][i], t)
+                    features.example(
+                        u, s, p, i, features.group_for[s, i], features.catalog[s][i], t
+                    )
                     for i in articles
                 ]
                 logits = evaluation.score(model, features.tensors(examples), device, 4)
@@ -147,11 +179,17 @@ class CascadeTests(unittest.TestCase):
                 else:
                     scores = logits.sigmoid()[:, 0]
                 actual = {r["item"]: r["score"] for r in outputs}
-                torch.testing.assert_close(torch.tensor([actual[i] for i in articles]), scores)
+                torch.testing.assert_close(
+                    torch.tensor([actual[i] for i in articles]), scores
+                )
 
     def test_multiscene_seen_and_holdout_only_candidates_are_explicitly_declined(self):
         for algorithm in ("torch_multiscene", "torch_hinet"):
-            with self.subTest(algorithm=algorithm), tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            with (
+                self.subTest(algorithm=algorithm),
+                tempfile.TemporaryDirectory() as tmp,
+                chdir(tmp),
+            ):
                 self.check_declined_items(algorithm)
 
     def check_declined_items(self, algorithm):
@@ -176,10 +214,17 @@ class CascadeTests(unittest.TestCase):
         runner.run("predict", cpu_test=True)
         with gzip.open("predictions.jsonl.gz") as result:
             outputs = [r for r in map(json.loads, result) if r["subject"] == "1"]
-        self.assertEqual(outputs[0], dict(subject="1", item="", rank=0, reason="NO_CANDIDATE", score=0))
-        self.assertEqual(outputs[1:], [
-            dict(subject="1", item=i, rank=-1, reason="INELIGIBLE", score=0) for i in pools[0]["items"]
-        ])
+        self.assertEqual(
+            outputs[0],
+            dict(subject="1", item="", rank=0, reason="NO_CANDIDATE", score=0),
+        )
+        self.assertEqual(
+            outputs[1:],
+            [
+                dict(subject="1", item=i, rank=-1, reason="INELIGIBLE", score=0)
+                for i in pools[0]["items"]
+            ],
+        )
 
 
 if __name__ == "__main__":

@@ -1,40 +1,41 @@
 import { Choice } from '../../shared/Choice'
-import { CanvasFrame } from '../CanvasFrame'
+import { FeatureGraph } from './FeatureGraph'
+import { SampleSettings, SplitSummary } from './SampleSettings'
+import {
+  ops,
+  isWindow,
+  numericInput,
+  isID,
+  depends,
+  conflicts,
+  node,
+  defaults,
+  sparkIssue,
+} from './featureRecipe'
 import { prepareTask, type PreparationGoal } from './preparation'
 import { useMemo, useRef, useState } from 'react'
-import { Background, Position, ReactFlow, type BuiltInEdge, type Node, type XYPosition } from '@xyflow/react'
 import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
-  Blend,
-  Boxes,
-  ChartNoAxesColumn,
   ChevronRight,
-  Clock,
-  CodeXml,
   Copy,
   Database,
   Eye,
-  FileDigit,
   GripVertical,
-  Hash,
   Layers,
   Play,
   Plus,
   Redo2,
   Save,
   Server,
-  Sigma,
   Split,
-  SquareDashed,
   Tags,
   Trash2,
   Undo2,
-  Workflow,
 } from 'lucide-react'
 import { Button, IconButton, Field, Panel, type StudioProps, type InspectorHandle, useResource } from '../ui'
-import { DataTable, StatTable, Tabs, usePreview, remember, restore } from './common'
+import { DataTable, StatTable, Tabs, usePreview } from './common'
 import type {
   FeatureVersion,
   FeatureNode,
@@ -45,23 +46,10 @@ import type {
   Operator,
   Flow,
 } from './types'
-import { Zoom, fit } from './canvas'
 import { ScalarEditor, initialSQL } from './sql'
 import { useAutosave, useHistoryKeys, type Draft } from './draft'
 import './features.css'
 
-const ops = {
-  count: ['窗口计数', Clock],
-  mean: ['窗口均值', ChartNoAxesColumn],
-  sum: ['窗口求和', Sigma],
-  number: ['数值转换', FileDigit],
-  hash: ['哈希编码', Hash],
-  log: ['对数变换', Workflow],
-  bucket: ['分桶', Split],
-  missing: ['缺失标记', SquareDashed],
-  cross: ['交叉编码', Blend],
-  sql: ['SQL 表达式', CodeXml],
-} as const
 const exclusions: Record<string, string> = {
   missing_label: '缺少标签',
   missing_ready: '缺少完整时间',
@@ -72,137 +60,6 @@ const exclusions: Record<string, string> = {
   immature_valid: '验证标签未成熟',
   immature_test: '测试标签未成熟',
 }
-const isWindow = (op: Operator) => ['count', 'mean', 'sum'].includes(op)
-const numericInput = (op: Operator) => ['number', 'log', 'bucket', 'sum', 'mean', 'sql'].includes(op)
-const isID = (name: string) => /(^|[._])id$/i.test(name)
-const usesOther = (n: FeatureNode) => n.op === 'cross' || n.op === 'sql'
-function depends(n: FeatureNode, name: string) {
-  return (
-    (n.op !== 'count' && n.from_feature && n.column === name) ||
-    (usesOther(n) && n.other_feature && n.other === name)
-  )
-}
-// A new target can be one of the suggested inputs. Keep edits reversible
-// and require an explicit decision before removing the affected outputs.
-function conflicts({ nodes, label, label_ready }: Recipe) {
-  const blocked = new Set<string>()
-  for (const n of nodes) {
-    if (n.op === 'count') continue
-    const invalid = (field: string, computed?: boolean) =>
-      computed ? blocked.has(field) : field && (field === label_ready || (field === label && !isWindow(n.op)))
-    if (invalid(n.column, n.from_feature) || (usesOther(n) && invalid(n.other, n.other_feature)))
-      blocked.add(n.name)
-  }
-  return blocked
-}
-function node(op: Operator, column: string, name: string): FeatureNode {
-  return { name, op, column, days: 7, width: 10, other: '' }
-}
-function defaults(snap: Snapshot, source: Preview, name: string): Recipe {
-  const choose = (...keys: string[]) => keys.find((k) => source.columns.includes(k)) ?? ''
-  const user = choose(
-    'user_id',
-    'subject_id',
-    'uid',
-    'buyer_id',
-    'customer_id',
-    'member_id',
-    'id',
-    '用户编号',
-  )
-  const item = choose('movie_id', 'item_id', 'course_id', 'sku_id', 'product_id', '商品编号')
-  const time = choose('timestamp', 'event_time', 'time', '发生时间')
-  const label = choose('rating', 'label', 'y', 'target', '标签')
-  const group = choose('genre', 'category', 'department', 'group', '类别')
-  const available = time ? choose('arrived_at', 'available_at') : ''
-  const labelReady = label && time ? choose('label_ready_at') : ''
-  const nodes: FeatureNode[] = []
-  if (user && time) {
-    nodes.push(node('count', '', 'actions_7d'))
-    if (label && source.stats.find((s) => s.name === label)?.numeric)
-      nodes.push(node('mean', label, label + '_mean_7d'))
-  }
-  if (group) nodes.push(node('hash', group, 'group_hash'))
-  if (source.columns.includes('interest_a') && (group || source.columns.includes('interest_b')))
-    nodes.push({ ...node('cross', 'interest_a', 'interest_genre'), other: group || 'interest_b' })
-  if (!nodes.length)
-    for (const s of source.stats
-      .filter(
-        (s) =>
-          ![label, time, user, item, available, labelReady].includes(s.name) &&
-          !isID(s.name) &&
-          s.distinct > 1,
-      )
-      .slice(0, 6))
-      nodes.push(node(s.numeric && s.missing === 0 ? 'number' : 'hash', s.name, s.name))
-  return {
-    name,
-    snapshot_id: snap.id,
-    user,
-    item,
-    group,
-    time,
-    available,
-    label_ready: labelReady,
-    weight: '',
-    label,
-    label_kind: label ? 'binary' : 'none',
-    threshold: label === 'rating' ? 4 : 1,
-    nodes,
-  }
-}
-
-// This is guidance for the editor only. The server independently verifies
-// grant provenance, the pinned archive and the exact saved recipe.
-function sparkIssue(snap: Snapshot, recipe: Recipe) {
-  if (snap.tables.length && snap.tables.every((t) => t.source === 'hive')) return ''
-  if (
-    snap.base !== 'ratings' ||
-    snap.joins.some(
-      (j) =>
-        j.left !== 'ratings' ||
-        j.key !== j.foreign ||
-        !((j.right === 'users' && j.key === 'user_id') || (j.right === 'movies' && j.key === 'movie_id')),
-    )
-  )
-    return '请以 ratings 为主表，按 user_id 和 movie_id 关联维表。'
-  if (recipe.user !== 'user_id' || recipe.item !== 'movie_id' || recipe.time !== 'timestamp')
-    return '请使用 user_id、movie_id 和 timestamp 作为主体、物品和事件时间。'
-  if ([recipe.available, recipe.label_ready].some((c) => c && c !== 'timestamp'))
-    return '可知时间与标签完整时间只能选用 timestamp 或留空。'
-  if (recipe.label_kind === 'none' || recipe.label !== 'rating') return '请用 rating 定义二元或回归标签。'
-  if (!['', 'movie_id', 'genre', 'tags', 'title'].includes(recipe.group))
-    return '请选择电影属性作为分组，或清空分组。'
-  if (recipe.weight && recipe.weight !== 'timestamp')
-    return '请选择目标以外的原始数值列作为权重，或清空权重。'
-  return ''
-}
-
-function SplitSummary({ summary }: { summary?: FeatureSummary }) {
-  const groups = [
-    ['训练', summary?.counts.train ?? 0],
-    ['验证', summary?.counts.valid ?? 0],
-    ['测试', summary?.counts.test ?? 0],
-  ] as const
-  return (
-    <div className="fx-counts" aria-label="实际样本切分">
-      <div aria-hidden="true">
-        {groups.map(([name, n]) => (
-          <i key={name} style={{ width: summary?.rows ? (100 * n) / summary.rows + '%' : '0%' }} />
-        ))}
-      </div>
-      <div>
-        {groups.map(([name, n]) => (
-          <span key={name}>
-            {name}
-            <b>{summary ? n.toLocaleString() : '—'}</b>
-          </span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 export function Features(input: StudioProps) {
   const props = prepareTask(input)
   const snapshots = useResource<{ items: Snapshot[] }>(props.api, '/snapshots')
@@ -374,25 +231,6 @@ function Builder({
   const issue = localIssue || result.error
   const data = result.data
   const columns = source.columns
-  const columnOptions = columns.map((c) => (
-    <option key={c} disabled={c === recipe.label}>
-      {c}
-    </option>
-  ))
-  const windows = nodes.some((n) => isWindow(n.op))
-  const required = [
-    !recipe.user && '主体编号',
-    !recipe.item && '物品编号',
-    !recipe.time && '事件时间',
-  ].filter(Boolean)
-  const helper =
-    recipe.label_kind === 'none'
-      ? '无标签可用于聚类、异常检测或特征筛选。推荐和分类需选择二元标签。'
-      : recipe.label_kind === 'regression'
-        ? '以数值标签为预测目标，保留原始数值。'
-        : required.length
-          ? '分类可继续。推荐还需要' + required.join('、') + '。'
-          : '已指定推荐所需的主体、物品和事件时间。'
   const update = (patch: Partial<Recipe>, idx = active) => {
     if (busy) return
     if (patch.name !== undefined) rename(undefined)
@@ -995,227 +833,7 @@ function Builder({
           <Button onClick={() => inspect(-1)}>返回标签设置</Button>
         </>
       ) : (
-        <>
-          <h2>标签与样本</h2>
-          {goal && (
-            <small className="fx-helper">
-              <b>{goal.title}</b> · {goal.fields}
-            </small>
-          )}
-          <div className="fx-origin">
-            <span>
-              {hive ? <Server size={15} /> : <Database size={15} />} {hive ? 'Hive · ' : ''}
-              {snap.base}
-            </span>
-            <Button onClick={() => select(3)}>
-              {source.total.toLocaleString()} 行 · {columns.length} 列 <ChevronRight />
-            </Button>
-          </div>
-          <Field label="目标类型">
-            <Choice
-              value={recipe.label_kind}
-              onValueChange={(choice) => {
-                const kind = choice as Recipe['label_kind']
-                update({
-                  label_kind: kind,
-                  label: kind === 'none' ? '' : recipe.label,
-                  ...(kind === 'none' ? { label_ready: '', label_window_hours: 0 } : {}),
-                })
-                select(kind !== 'none' && !recipe.label ? 3 : 2)
-              }}
-            >
-              <option value="binary">二元标签 · 推荐或分类</option>
-              <option value="regression">连续值 · 回归</option>
-              <option value="none">无标签 · 聚类或筛选</option>
-            </Choice>
-          </Field>
-          <small className="fx-helper">{helper}</small>
-          {recipe.label_kind !== 'none' && (
-            <Field label="标签字段">
-              <Choice
-                value={recipe.label}
-                onValueChange={(choice) => {
-                  update({ label: choice })
-                  select(2)
-                }}
-              >
-                <option value="">选择数值列</option>
-                <optgroup label="数值列">
-                  {source.stats
-                    .filter((s) => s.numeric)
-                    .map((s) => (
-                      <option key={s.name}>{s.name}</option>
-                    ))}
-                </optgroup>
-                <optgroup label="其他列 · 需确认标签为数值">
-                  {columns
-                    .filter((c) => !source.stats.some((s) => s.name === c && s.numeric))
-                    .map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                </optgroup>
-              </Choice>
-            </Field>
-          )}
-          {recipe.label_kind === 'binary' &&
-            data &&
-            (data.positive === 0 || data.positive === data.counts.train) && (
-              <small className="ds-error">
-                训练样本只有{data.positive ? '正例' : '负例'}。请核对标签和阈值。
-              </small>
-            )}
-          {recipe.label_kind === 'binary' && (
-            <Field
-              label="正例阈值（含）"
-              hint={
-                data
-                  ? '训练正例 ' + data.positive.toLocaleString() + ' / ' + data.counts.train.toLocaleString()
-                  : undefined
-              }
-            >
-              <input
-                type="number"
-                step="any"
-                value={recipe.threshold}
-                onChange={(e) => update({ threshold: +e.target.value })}
-              />
-            </Field>
-          )}
-          <h3>样本字段</h3>
-          {windows && (!recipe.user || !recipe.time) && (
-            <small className="ds-error">窗口算子需要主体编号和事件时间。</small>
-          )}
-          {(
-            [
-              ['user', '主体编号'],
-              ['item', '物品编号'],
-              ['group', '物品分组'],
-              ['time', '事件时间'],
-              ['available', '可知时间'],
-              ['weight', '样本权重'],
-            ] as const
-          ).map(([field, name]) => (
-            <Field key={field} label={name}>
-              <Choice
-                value={recipe[field]}
-                disabled={field === 'available' && !recipe.time}
-                onValueChange={(choice) =>
-                  update({
-                    [field]: choice,
-                    ...(field === 'time' && !choice
-                      ? { available: '', label_ready: '', label_window_hours: 0, as_of: '' }
-                      : {}),
-                  })
-                }
-              >
-                <option value="">
-                  {field === 'available' ? '与事件时间相同' : field === 'weight' ? '统一权重 1' : '不指定'}
-                </option>
-                {columns.map((c) => (
-                  <option
-                    key={c}
-                    disabled={
-                      c === recipe.label ||
-                      (field === 'user' && c === recipe.item) ||
-                      (field === 'item' && c === recipe.user)
-                    }
-                  >
-                    {c}
-                  </option>
-                ))}
-              </Choice>
-            </Field>
-          ))}
-          {recipe.time && (
-            <details
-              className="ds-maturity"
-              open={!!(recipe.label_ready || recipe.label_window_hours || recipe.as_of)}
-            >
-              <summary>截止水位与标签成熟度</summary>
-              <div className="stack">
-                {recipe.label_kind !== 'none' && (
-                  <>
-                    <Field label="标签完整时间" hint="记录来源首次确认标签完整的时间。空值不参与训练或评估。">
-                      <Choice
-                        value={recipe.label_ready ?? ''}
-                        onValueChange={(choice) => {
-                          update({ label_ready: choice })
-                          select(2)
-                        }}
-                      >
-                        <option value="">不指定完整时间列</option>
-                        {columnOptions}
-                      </Choice>
-                    </Field>
-                    <Field label="最短成熟窗口（小时）" hint="从事件时间起算，已有正反馈也需等待。">
-                      <input
-                        type="number"
-                        min={0}
-                        max={87600}
-                        step={1}
-                        value={recipe.label_window_hours ?? 0}
-                        onChange={(e) => {
-                          update({ label_window_hours: +e.target.value })
-                          select(2)
-                        }}
-                      />
-                    </Field>
-                  </>
-                )}
-                <Field
-                  label="截止水位"
-                  hint="填写带时区的时间或 Unix 时间戳。仅保留此前的事件，最迟在此刻成熟。"
-                >
-                  <input
-                    placeholder="2026-01-01T00:00:00Z"
-                    value={recipe.as_of ?? ''}
-                    onChange={(e) => {
-                      update({ as_of: e.target.value })
-                      select(2)
-                    }}
-                  />
-                </Field>
-                <Button onClick={() => select(2)}>查看各分区排除原因</Button>
-              </div>
-            </details>
-          )}
-          <h3>样本切分</h3>
-          <SplitSummary summary={data} />
-          <div className="ds-form-grid">
-            <Field label="训练占比 (%)">
-              <input
-                type="number"
-                min="1"
-                max="98"
-                value={train}
-                onChange={(e) => {
-                  update({ train_percent: +e.target.value, valid_percent: valid })
-                  select(2)
-                }}
-              />
-            </Field>
-            <Field label="验证占比 (%)">
-              <input
-                type="number"
-                min="1"
-                max="98"
-                value={valid}
-                onChange={(e) => {
-                  update({ train_percent: train, valid_percent: +e.target.value })
-                  select(2)
-                }}
-              />
-            </Field>
-          </div>
-          {train + valid < 100 && train > 0 && valid > 0 && (
-            <small>
-              测试占 {100 - train - valid}%。
-              {recipe.time ? '同一时刻的事件进入同一分区。' : '按快照顺序切分。'}
-            </small>
-          )}
-          {snap.tables.some((t) => t.source === 'movielens') && <small>模拟评分标签不能解释为点击率。</small>}
-          <Button onClick={() => select(2)}>核对样本分布</Button>
-        </>
+        <SampleSettings {...{ goal, recipe, snap, source, data, update, select }} />
       )}
       {issue && <small className="ds-error">{issue}</small>}
     </div>
@@ -1352,155 +970,5 @@ function Builder({
         />
       </div>
     </Panel>
-  )
-}
-
-function FeatureGraph({
-  recipe,
-  active,
-  focus,
-  project,
-  version,
-  base,
-  add,
-}: {
-  recipe: Recipe
-  active: number
-  focus: (n: number) => void
-  project: string
-  version?: string
-  base: string
-  add: (op: Operator) => void
-}) {
-  const key = project + '.' + recipe.snapshot_id + '.features' + (version ? '.' + version : '')
-  const [layout, setLayout] = useState<Record<string, XYPosition>>(() => restore(key, {}))
-  const nodes: Node[] = [],
-    edges: BuiltInEdge[] = []
-  const mid = Math.max(0, recipe.nodes.length - 1) * 47
-  const make = (
-    id: string,
-    idx: number,
-    x: number,
-    y: number,
-    title: string,
-    detail: string,
-    Icon: typeof Hash,
-    type: string,
-  ) => {
-    nodes.push({
-      id,
-      position: layout[id] ?? { x, y },
-      type,
-      ariaLabel: title,
-      sourcePosition: Position.Right,
-      targetPosition: Position.Left,
-      className: 'ds-op ' + (active === idx ? 'focused' : ''),
-      data: {
-        idx,
-        label: (
-          <button
-            type="button"
-            title={title}
-            aria-pressed={active === idx}
-            className="row"
-            onClick={() => focus(idx)}
-          >
-            <Icon size={17} />
-            <span>
-              <b>{title}</b>
-              <small>{detail}</small>
-            </span>
-            {idx >= 0 && <i aria-hidden="true">{String(idx + 1).padStart(2, '0')}</i>}
-          </button>
-        ),
-      },
-    })
-  }
-  make('source', -1, 0, mid, base, '标签与样本', Database, 'input')
-  const depths: number[] = []
-  recipe.nodes.forEach((n, i) => {
-    const sourceId = (computed: boolean | undefined, column: string) => {
-      if (!computed) return 'source'
-      const index = recipe.nodes.slice(0, i).findIndex((prior) => prior.name === column)
-      return index < 0 ? '' : 'node' + index
-    }
-    const parents = new Set([n.op === 'count' ? 'source' : sourceId(n.from_feature, n.column)])
-    if (n.op === 'cross' || (n.op === 'sql' && n.other)) parents.add(sourceId(n.other_feature, n.other))
-    parents.delete('')
-    depths[i] = 1 + Math.max(0, ...[...parents].map((id) => (id === 'source' ? 0 : depths[+id.slice(4)])))
-    const [name, I] = ops[n.op]
-    const id = 'node' + i
-    make(
-      id,
-      i,
-      232 * depths[i],
-      i * 94,
-      n.name || '未命名',
-      name + (isWindow(n.op) ? ' · ' + n.days + ' 天' : ''),
-      I,
-      'default',
-    )
-    for (const [source, target] of [...[...parents].map((p) => [p, id]), [id, 'result']]) {
-      edges.push({
-        id: source + target,
-        source,
-        target,
-        type: 'default',
-        className: i === active ? 'fx-path' : '',
-        style: {
-          stroke: i === active ? 'var(--blue)' : 'color-mix(in srgb, var(--muted) 55%, transparent)',
-          strokeWidth: i === active ? 1.6 : 1.2,
-        },
-      })
-    }
-  })
-  make(
-    'result',
-    -2,
-    232 * (1 + Math.max(1, ...depths)),
-    mid,
-    '特征矩阵',
-    recipe.nodes.length + ' 个输出',
-    Boxes,
-    'output',
-  )
-  return (
-    <div
-      className="ds-canvas"
-      onDragOver={(e) => {
-        e.preventDefault()
-        e.dataTransfer.dropEffect = 'copy'
-      }}
-      onDrop={(e) => {
-        e.preventDefault()
-        const op = e.dataTransfer.getData('application/readyrec-feature') as Operator
-        if (Object.hasOwn(ops, op)) add(op)
-      }}
-    >
-      <ReactFlow
-        key={depths.join('-')}
-        nodes={nodes}
-        edges={edges}
-        fitView
-        fitViewOptions={fit}
-        minZoom={0.2}
-        maxZoom={2}
-        nodesConnectable={false}
-        deleteKeyCode={null}
-        onNodeClick={(_, n) => focus(n.data.idx as number)}
-        onNodesChange={(changes) => {
-          for (const change of changes)
-            if (change.type === 'position' && change.position) {
-              const pos = change.position
-              setLayout((old) => ({ ...old, [change.id]: pos }))
-            }
-        }}
-        onNodeDragStop={(_, n) => remember(key, { ...layout, [n.id]: n.position })}
-      >
-        <CanvasFrame options={fit} />
-        <Background gap={16} size={1} color="var(--line)" />
-        <Zoom />
-      </ReactFlow>
-    </div>
   )
 }

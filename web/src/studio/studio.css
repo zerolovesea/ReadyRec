@@ -537,7 +537,7 @@ html[data-studio] #root {
 .rr .rr-top .rr-pulse:has(.rr-pulse-job) {
   background: var(--wash);
 }
-@media (min-width: 1161px) {
+@media (min-width: 1362px) {
   .rr[data-compact='true'] .rr-brand-area {
     padding: 0;
     justify-content: center;
@@ -554,7 +554,7 @@ html[data-studio] #root {
     margin-left: 39px;
   }
 }
-@media (max-width: 1160px) {
+@media (max-width: 1361px) {
   .rr .rr-brand-area:has(.rr-collapse) {
     padding: 0;
     justify-content: center;
@@ -739,12 +739,12 @@ html[data-studio] #root {
   right: 2px;
   top: 4px;
 }
-@media (max-width: 1160px) {
+@media (max-width: 1361px) {
   .rr[data-compact] {
     --rail-w: 52px;
   }
   .rr .rr-rail {
-    padding-inline: 6px;
+    padding-inline: 4px;
   }
   .rr .rr-rail button {
     justify-content: center;
@@ -760,7 +760,7 @@ html[data-studio] #root {
 }
 @media (max-width: 690px) {
   .rr[data-compact] {
-    --rail-w: 42px;
+    --rail-w: 50px;
   }
   .rr .rr-rail {
     padding-inline: 3px;
@@ -1074,6 +1074,15 @@ html[data-studio] #root {
   min-height: 42px;
 }
 .rr-notice {
+  position: absolute;
+  z-index: 18;
+  inset-inline: 0;
+  bottom: 18px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(550px, calc(100% - 24px));
+  border-radius: 14px;
+  box-shadow: 0 6px 28px #10101017;
   display: flex;
   align-items: center;
   gap: 15px;
@@ -1112,6 +1121,39 @@ html[data-studio] #root {
     transform: rotate(360deg);
   }
 }
+.rr .rr-inspector-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 4px 8px 4px 14px;
+  background: var(--paper);
+}
+.rr-stage[data-overlay='true'] .rr-inspector {
+  scroll-padding-top: 44px;
+}
+
+@media (min-width: 1024px) {
+  .rr-stage[data-overlay='true'] > .rr-inspector {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    z-index: 5;
+    max-width: 100%;
+    box-shadow: -4px 0 20px #11203315;
+  }
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .rr .rr-rail button,
+  .rr .rr-bar > .btn.primary,
+  .rr .rr-bar > .icon-btn,
+  .rr .rr-inspector-head > .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .rr-bar {
+    height: 52px;
+  }
+}
 @media (max-width: 1023px) {
   .rr-panel:has(> .rr-sidebar:not([hidden])) > .rr-body,
   .rr-stage:has(> .rr-inspector:not([hidden])) > .rr-main {
@@ -1133,16 +1175,6 @@ html[data-studio] #root {
     display: none;
   }
 
-  .rr .rr-inspector-head {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    padding: 4px 8px 4px 14px;
-    background: var(--paper);
-  }
-  .rr-inspector {
-    scroll-padding-top: 44px;
-  }
   .rr :is(.rr-sidebar, .rr-inspector) {
     overscroll-behavior: contain;
   }

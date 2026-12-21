@@ -16,7 +16,14 @@ import torch
 
 
 ROW_TASKS = {"torch_mlp", "torch_regression"}
-MULTI = {"torch_shared_bottom", "torch_mmoe", "torch_ple", "torch_esmm", "torch_stem", "torch_hinet"}
+MULTI = {
+    "torch_shared_bottom",
+    "torch_mmoe",
+    "torch_ple",
+    "torch_esmm",
+    "torch_stem",
+    "torch_hinet",
+}
 SCENE = {"torch_multiscene", "torch_hinet"}
 RETRIEVAL = {
     "torch_dot",
@@ -68,9 +75,13 @@ def read_features(config):
             if record["id"] in ids:
                 raise ValueError("duplicate sample ID")
             ids.add(record["id"])
-            if not all(isinstance(record[k], str) for k in ("id", "user", "item", "group")):
+            if not all(
+                isinstance(record[k], str) for k in ("id", "user", "item", "group")
+            ):
                 raise ValueError("invalid identity encoding")
-            if not record["id"] or (algorithm not in ROW_TASKS and not (record["user"] and record["item"])):
+            if not record["id"] or (
+                algorithm not in ROW_TASKS and not (record["user"] and record["item"])
+            ):
                 raise ValueError("missing sample, subject or item key")
             t, known = record["time"], record["known"]
             if type(t) is not int or type(known) is not int or known < t:
@@ -83,7 +94,9 @@ def read_features(config):
                 if snapshot_times is None:
                     snapshot_times = (t, known)
                 elif snapshot_times != (t, known):
-                    raise ValueError("snapshot requires common event and maturity times")
+                    raise ValueError(
+                        "snapshot requires common event and maturity times"
+                    )
                 subject = record["user"] or record["id"]
                 if subject in subjects:
                     raise ValueError("duplicate snapshot subject")
@@ -104,7 +117,8 @@ def read_features(config):
                 if algorithm == "torch_esmm" and y == (0, 1):
                     raise ValueError("ESMM requires conversion to imply click")
             if not math.isfinite(y[0]) or (
-                algorithm != "torch_regression" and any(v not in (0, 1, None) for v in y)
+                algorithm != "torch_regression"
+                and any(v not in (0, 1, None) for v in y)
             ):
                 raise ValueError("invalid task label")
             scene = 0
@@ -115,7 +129,16 @@ def read_features(config):
                 # Spark's categorical hash is a discrete fraction in [0, 1).
                 scene = float(x[index])
             event = Event(
-                record["id"], record["user"], record["item"], record["group"], t, known, x, y, weight, scene
+                record["id"],
+                record["user"],
+                record["item"],
+                record["group"],
+                t,
+                known,
+                x,
+                y,
+                weight,
+                scene,
             )
             folds[record["split"]].append(event)
     previous = None
@@ -126,7 +149,10 @@ def read_features(config):
         if (
             not snapshot
             and previous
-            and (previous[-1].time >= rows[0].time or max(r.known for r in previous) > rows[0].time)
+            and (
+                previous[-1].time >= rows[0].time
+                or max(r.known for r in previous) > rows[0].time
+            )
         ):
             raise ValueError("event or label crosses split boundary")
         previous = rows
@@ -138,7 +164,17 @@ def exchange_digest(folds):
     digest = hashlib.sha256()
     for split in FOLDS:
         for r in folds[split]:
-            fields = [split, r.id, r.user, r.item, r.group, r.time, r.known, r.y, r.weight]
+            fields = [
+                split,
+                r.id,
+                r.user,
+                r.item,
+                r.group,
+                r.time,
+                r.known,
+                r.y,
+                r.weight,
+            ]
             digest.update(json.dumps(fields, separators=(",", ":")).encode("utf-8"))
             digest.update(r.x.astype(">f8", copy=False).tobytes())
     return digest.hexdigest()
@@ -195,7 +231,10 @@ def read_candidates(folds, pool, digest):
                 if (
                     type(choices) is not list
                     or len(choices) > pool
-                    or any(type(i) is not str or not ordinal.fullmatch(i) or i not in items for i in choices)
+                    or any(
+                        type(i) is not str or not ordinal.fullmatch(i) or i not in items
+                        for i in choices
+                    )
                     or len(set(choices)) != len(choices)
                 ):
                     raise ValueError("invalid, oversized or duplicate candidate list")
@@ -270,7 +309,9 @@ class Features:
             "items": len(self.items) + 2,
             "groups": len(self.groups) + 2,
             "scenes": len(self.scenes) + 2,
-            "features": self.width if not self.rec or self.paired else 5 + 3 * self.width,
+            "features": self.width
+            if not self.rec or self.paired
+            else 5 + 3 * self.width,
             "tasks": 2 if self.algorithm in MULTI else 1,
         }
         self.group_for = {}
@@ -295,7 +336,8 @@ class Features:
             self.sizes["item_codes"] = codes
         self.popular = {
             scene: sorted(
-                (k for k, v in articles.items() if v.positive), key=lambda k: (-articles[k].positive, k)
+                (k for k, v in articles.items() if v.positive),
+                key=lambda k: (-articles[k].positive, k),
             )
             for scene, articles in self.catalog.items()
         }
@@ -332,7 +374,9 @@ class Features:
         length = self.opts["sequence_length"]
 
         def encode(events):
-            return [0] * (length - len(events)) + [self.items.get(e[2], 1) for e in events]
+            return [0] * (length - len(events)) + [
+                self.items.get(e[2], 1) for e in events
+            ]
 
         if self.algorithm == "torch_hstu":
             prefix = history[-length:]
@@ -384,7 +428,9 @@ class Features:
                 batch[k] = self.standardize(np.stack(values), w)
             else:
                 floating = k in {"y", "weight", "mask", "gap", "session_gaps"}
-                batch[k] = torch.tensor(values, dtype=torch.float32 if floating else torch.long)
+                batch[k] = torch.tensor(
+                    values, dtype=torch.float32 if floating else torch.long
+                )
                 if floating and not torch.isfinite(batch[k]).all():
                     raise ValueError("nonfinite sample tensor")
         return batch
@@ -394,7 +440,11 @@ class Features:
         pool = self.params["pool"]
         popular = [i for i in self.popular.get(scene, ()) if i not in profile.seen]
         likes = profile.likes
-        content = [i for i in popular if self.group_for[scene, i] and likes[self.group_for[scene, i]]]
+        content = [
+            i
+            for i in popular
+            if self.group_for[scene, i] and likes[self.group_for[scene, i]]
+        ]
         content.sort(key=lambda i: -likes[self.group_for[scene, i]])
         scores = Counter()
         for route in (popular[: min(30, pool)], content[: min(50, pool)]):
@@ -449,12 +499,20 @@ def supervised(features, rows, prior=(), *, training=False):
                         catalog[past.item] = Profile(features.width)
                     catalog[past.item].add(past, subject=False)
             profile = profiles[r.user, r.scene]
-            catalog = articles[r.scene] if training else features.catalog.get(r.scene, {})
+            catalog = (
+                articles[r.scene] if training else features.catalog.get(r.scene, {})
+            )
             article = catalog.get(r.item) or Profile(features.width)
-            e = features.example(r.user, r.scene, profile, r.item, r.group, article, r.time)
+            e = features.example(
+                r.user, r.scene, profile, r.item, r.group, article, r.time
+            )
         else:
             e = {"x": r.x}
-        e.update(y=[0 if y is None else y for y in r.y], mask=[y is not None for y in r.y], weight=r.weight)
+        e.update(
+            y=[0 if y is None else y for y in r.y],
+            mask=[y is not None for y in r.y],
+            weight=r.weight,
+        )
         examples.append(e)
         if training and features.paired and r.y[0] == 1:
             stats["positives"] += 1
@@ -482,7 +540,9 @@ def supervised(features, rows, prior=(), *, training=False):
         )
     if training:
         if features.algorithm in SCENE:
-            stats.update(Counter(f"scene_{features.scenes[r.scene]}/rows" for r in active))
+            stats.update(
+                Counter(f"scene_{features.scenes[r.scene]}/rows" for r in active)
+            )
         if features.paired:
             if not pairs:
                 raise ValueError("no eligible training pairs")
@@ -493,16 +553,24 @@ def supervised(features, rows, prior=(), *, training=False):
         elif features.algorithm != "torch_regression":
             for j in range(features.sizes["tasks"]):
                 if {r.y[j] for r in active if r.y[j] is not None} != {0, 1}:
-                    raise ValueError("each binary head requires both observed classes in training")
+                    raise ValueError(
+                        "each binary head requires both observed classes in training"
+                    )
             positive = [i for i, r in enumerate(active) if 1 in r.y]
             negative = [i for i, r in enumerate(active) if 1 not in r.y]
             ratio = features.params["negative_ratio"]
             if ratio and len(negative) > ratio * len(positive):
                 seed = features.params["seed"]
-                negative.sort(key=lambda i: hashlib.sha256(f"{seed}:{active[i].id}".encode()).digest())
+                negative.sort(
+                    key=lambda i: hashlib.sha256(
+                        f"{seed}:{active[i].id}".encode()
+                    ).digest()
+                )
                 negative = negative[: ratio * len(positive)]
                 batch = {k: t[sorted(positive + negative)] for k, t in batch.items()}
             stats.update(
-                positives=len(positive), negatives=len(negative), actual_ratio=len(negative) / len(positive)
+                positives=len(positive),
+                negatives=len(negative),
+                actual_ratio=len(negative) / len(positive),
             )
     return batch, dict(stats)

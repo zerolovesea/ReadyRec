@@ -53,6 +53,20 @@ function renderLibrary(snapshots = fixtures) {
 }
 afterEach(cleanup)
 
+it('数据源库可直接进入数据库，无需先配置其他来源', () => {
+  const { api, go } = renderLibrary([])
+  for (const [label, driver] of [
+    ['PostgreSQL', 'postgres'],
+    ['DuckDB', 'duckdb'],
+    ['ClickHouse', 'clickhouse'],
+    ['Flink', 'flink'],
+  ]) {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }))
+    expect(go).toHaveBeenLastCalledWith('data', driver)
+  }
+  expect(api).not.toHaveBeenCalled()
+})
+
 it('浏览数据源和字段不访问远端，重排主表后仅提交项目内快照引用', async () => {
   const { api, go } = renderLibrary()
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'age' } })

@@ -2,6 +2,7 @@ package trainer
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -44,7 +45,7 @@ func (v *service) plan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pl.ID = core.ID("plan")
-	if err = v.store.Create(r.Context(), p, "train_plan", pl.ID, pl); err != nil {
+	if err = v.store.SaveResult(r.Context(), p, "train_plan", pl.ID, pl, 201); err != nil {
 		internal(w)
 		return
 	}
@@ -122,7 +123,7 @@ func (v *service) approval(w http.ResponseWriter, r *http.Request) {
 	run.Revision++
 	run.Decisions = append(run.Decisions, decision{req.Decision, req.Reason, time.Now().UTC()})
 	run.note("本人确认 · " + map[string]string{"approved": "已批准", "revoked": "已撤销", "rejected": "已驳回"}[req.Decision])
-	if v.store.Put(r.Context(), p, "run", run.ID, run) != nil {
+	if v.store.SaveResult(r.Context(), p, "run", run.ID, run, 200) != nil {
 		internal(w)
 		return
 	}
@@ -132,6 +133,7 @@ func (v *service) approval(w http.ResponseWriter, r *http.Request) {
 func (v *service) replay(w http.ResponseWriter, r *http.Request) {
 	var request struct {
 		FeatureVersion string `json:"feature_version"`
+		SnapshotID     string `json:"snapshot_id"`
 	}
 	if !core.Read(w, r, &request) {
 		return
@@ -148,7 +150,23 @@ func (v *service) replay(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	p := r.PathValue("project_id")
 	var feature data.FeatureVersion
-	if v.store.Get(ctx, p, "feature_version", request.FeatureVersion, &feature) != nil || feature.Signature != run.Signature {
+	if (request.FeatureVersion == "") == (request.SnapshotID == "") {
+		core.Error(w, 422, "REPLAY_INPUT", "请只选择一个特征版本或预测快照")
+		return
+	}
+	if request.FeatureVersion != "" && (v.store.Get(ctx, p, "feature_version", request.FeatureVersion, &feature) != nil || feature.ID != request.FeatureVersion) {
+		core.Error(w, 422, "FEATURE_UNAVAILABLE", "未找到此特征版本")
+		return
+	}
+	if request.SnapshotID != "" || feature.LabelKind == "none" && (run.Task == "classification" || run.Task == "regression") {
+		input := replay{SnapshotID: request.SnapshotID, RunID: run.ID}
+		if feature.ID != "" {
+			input.FeatureVersion, input.SnapshotID, input.FeatureName = feature.ID, feature.SnapshotID, feature.Name
+		}
+		v.scoreSnapshot(ctx, w, r, run, input)
+		return
+	}
+	if feature.Signature != run.Signature {
 		core.Error(w, 422, "FEATURE_SIGNATURE_MISMATCH", "标签、字段顺序或特征语义已改变，请使用相同配方或重训")
 		return
 	}
@@ -209,7 +227,7 @@ func (v *service) replay(w http.ResponseWriter, r *http.Request) {
 		core.Error(w, 409, "REPLAY_STALE", "模型状态已更新，请重新检查")
 		return
 	}
-	if v.store.Create(ctx, p, "replay", res.ID, res) != nil {
+	if v.store.SaveResult(ctx, p, "replay", res.ID, res, 200) != nil {
 		internal(w)
 		return
 	}
@@ -280,7 +298,7 @@ func register(m *http.ServeMux, s *core.Store) *scheduler {
 			c.Params.Routes = []string{}
 		}
 		d := draft{c, core.ID("draft"), time.Now().UTC()}
-		if s.Create(r.Context(), p, "trial_draft", d.ID, d) != nil {
+		if s.SaveResult(r.Context(), p, "trial_draft", d.ID, d, 201) != nil {
 			internal(w)
 			return
 		}
@@ -309,14 +327,7 @@ func register(m *http.ServeMux, s *core.Store) *scheduler {
 		}
 		core.JSON(w, 200, map[string]any{"items": records, "best_trial": run.BestTrial})
 	})
-	m.HandleFunc("GET "+base+"/runs", func(w http.ResponseWriter, r *http.Request) {
-		items, err := Runs(r.Context(), s, r.PathValue("project_id"))
-		if err != nil {
-			internal(w)
-			return
-		}
-		core.JSON(w, 200, map[string]any{"items": items, "as_of": time.Now().UTC(), "next_cursor": ""})
-	})
+	m.HandleFunc("GET "+base+"/runs", v.listRuns)
 	for _, path := range []string{"/runs/{id}", "/model-versions/{id}", "/runs/{id}/metrics", "/runs/{id}/logs"} {
 		m.HandleFunc("GET "+base+path, func(w http.ResponseWriter, r *http.Request) {
 			run, ok := v.getRun(w, r)
@@ -329,12 +340,21 @@ func register(m *http.ServeMux, s *core.Store) *scheduler {
 			case "/runs/{id}/logs":
 				core.JSON(w, 200, map[string]any{"items": run.Logs})
 			default:
-				core.JSON(w, 200, run)
+				items := []Run{run}
+				if err := resolveCohorts(r.Context(), s, r.PathValue("project_id"), items); err != nil {
+					internal(w)
+					return
+				}
+				core.JSON(w, 200, items[0])
 			}
 		})
 	}
 	m.HandleFunc("POST "+base+"/runs/{id}/cancel", func(w http.ResponseWriter, r *http.Request) {
 		run, err := v.cancel(r.Context(), r.PathValue("project_id"), r.PathValue("id"))
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			internal(w)
+			return
+		}
 		if err != nil {
 			core.Error(w, 404, "RUN_NOT_FOUND", "找不到此运行")
 			return
@@ -344,6 +364,8 @@ func register(m *http.ServeMux, s *core.Store) *scheduler {
 	m.HandleFunc("PUT "+base+"/model-versions/{id}/approval", v.approval)
 	m.HandleFunc("POST "+base+"/model-versions/{id}/compatibility", v.replay)
 	m.HandleFunc("POST "+base+"/model-versions/{id}/replay", v.replay)
+	m.HandleFunc("GET "+base+"/model-versions/{id}/replays/{replay_id}/predictions", v.replayPredictions)
+	m.HandleFunc("GET "+base+"/model-versions/{id}/replays/{replay_id}/evaluation", v.replayPredictions)
 	m.HandleFunc("GET "+base+"/model-versions/{id}/replays", func(w http.ResponseWriter, r *http.Request) {
 		run, ok := v.getRun(w, r)
 		if !ok {

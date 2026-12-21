@@ -2,6 +2,7 @@ package trainer
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"maps"
@@ -45,16 +46,40 @@ func metricFor(r Run) (string, string) {
 }
 
 func sameTargets(a, b data.Recipe) bool {
-	// Missing split settings use the original chronological 80/10/10 default.
-	for _, r := range []*data.Recipe{&a, &b} {
-		if r.TrainPercent == 0 && r.ValidPercent == 0 {
-			r.TrainPercent, r.ValidPercent = 80, 10
-		}
+	return a.TargetSignature() == b.TargetSignature()
+}
+
+// v1 只对验证和测试样本取摘要，两个不同目标碰巧同值时也会落在一组。
+func evaluationCohort(samples, targets string) string {
+	if targets == "" {
+		return samples
 	}
-	return a.SnapshotID == b.SnapshotID && a.LabelKind == b.LabelKind && a.Label == b.Label && a.Threshold == b.Threshold &&
-		a.LabelReady == b.LabelReady && a.LabelWindowHours == b.LabelWindowHours && a.AsOf == b.AsOf &&
-		a.TrainPercent == b.TrainPercent && a.ValidPercent == b.ValidPercent &&
-		a.User == b.User && a.Item == b.Item && a.Group == b.Group && a.Weight == b.Weight && a.Time == b.Time && a.Available == b.Available
+	return "v2:" + sum([]byte(samples+"|"+targets))
+}
+
+// 老实验不改写原始账本；按当时封存的配方补齐口径。缺少配方的记录仅可单独查看。
+func resolveCohorts(ctx context.Context, s *core.Store, project string, runs []Run) error {
+	versions := map[string]data.FeatureVersion{}
+	for i := range runs {
+		r := &runs[i]
+		if len(r.Cohort) != 64 {
+			continue
+		}
+		f, ok := versions[r.FeatureVersion]
+		if !ok {
+			err := s.Get(ctx, project, "feature_version", r.FeatureVersion, &f)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			versions[r.FeatureVersion] = f
+		}
+		if f.ID == "" || f.ID != r.FeatureVersion || f.SnapshotID != r.SnapshotID || f.Signature != r.Signature {
+			r.Cohort = "unknown:" + r.ID
+			continue
+		}
+		r.Cohort = evaluationCohort(r.Cohort, f.Recipe.TargetSignature())
+	}
+	return nil
 }
 
 // comparisonData reconstructs the original test fold. Published recommendation
@@ -171,6 +196,12 @@ func (v *service) compare(w http.ResponseWriter, r *http.Request) {
 		core.Error(w, 404, "RUN_NOT_FOUND", "找不到对应模型版本")
 		return
 	}
+	runs := []Run{a, b}
+	if err := resolveCohorts(ctx, v.store, project, runs); err != nil {
+		internal(w)
+		return
+	}
+	a, b = runs[0], runs[1]
 	name, direction := metricFor(a)
 	if a.ID == b.ID || !validForCompare(a) || !validForCompare(b) || name == "" || a.Task != b.Task || a.Cohort == "" || a.Cohort != b.Cohort {
 		reject("需要两个不同且可用的版本，任务、测试键、样本权重、K 和分组上限必须一致")
@@ -219,7 +250,7 @@ func (v *service) compare(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if v.store.Create(ctx, project, "comparison", result.ID, result) != nil {
+	if v.store.SaveResult(ctx, project, "comparison", result.ID, result, 201) != nil {
 		internal(w)
 		return
 	}

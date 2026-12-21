@@ -32,6 +32,7 @@ type service struct {
 const kind = "spark_graph"
 const route = "/v3/projects/{project_id}/spark/graph"
 
+// Register connects the Spark graph handlers and returns shutdown and availability.
 func Register(ctx context.Context, m *http.ServeMux, st *core.Store, movie string) (func(), bool) {
 	c, stop := context.WithCancel(ctx)
 	s := &service{ctx: c, st: st, movie: movie}

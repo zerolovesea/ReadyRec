@@ -62,6 +62,7 @@ func referenceDigest(row Sample) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
+// InspectHive validates the frozen Hive projection without writing export files.
 func InspectHive(ctx context.Context, st *core.Store, project, versionID string) (SparkInput, error) {
 	return ExportHive(ctx, st, project, versionID, "")
 }

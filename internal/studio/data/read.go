@@ -38,6 +38,7 @@ type matrix struct {
 }
 type problem string
 
+// Error returns the validation message safe to display to the importer.
 func (e problem) Error() string           { return string(e) }
 func invalid(f string, args ...any) error { return problem(fmt.Sprintf(f, args...)) }
 

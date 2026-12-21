@@ -116,10 +116,39 @@ try {
     await click(action)
     await click('项目数据源')
   }
+  // Check the database shortcuts without connecting to any remote service.
+  const engines = ['MySQL', 'PostgreSQL', 'DuckDB', 'ClickHouse', 'Flink']
+  await page.getByRole('button', { name: /^连接数据库/ }).click()
+  for (const name of engines) {
+    await button(name, page.locator('.rr-methods')).click()
+    await button('创建项目，连接 ' + name).waitFor()
+  }
+  await page.getByRole('button', { name: /^本地文件/ }).click()
   await fill('项目名称', '行为测试')
   await checkHoverContrast('仅创建项目', '创建项目，导入文件')
   await click('仅创建项目')
   await page.getByRole('heading', { name: '行为测试' }).waitFor()
+  async function checkEngine(name) {
+    const selected = button(name, page.locator('.ds-source-types'))
+    await selected.waitFor()
+    assert.equal(await selected.getAttribute('aria-pressed'), 'true')
+    assert.equal(await page.locator('.ds-sql-import [name="port"]').count(), name === 'DuckDB' ? 0 : 1)
+  }
+  for (const name of engines) {
+    await button(name, page.locator('.rr-source-links')).click()
+    await checkEngine(name)
+    await nav('数据源')
+    await page
+      .locator('.sl-connect')
+      .getByRole('button', { name: new RegExp('^' + name) })
+      .click()
+    await checkEngine(name)
+    await nav('工作台')
+    await page.keyboard.press('Control+k')
+    await button(name, page.getByRole('dialog')).click()
+    await checkEngine(name)
+    await nav('工作台')
+  }
   await nav('数据源')
   await upload(
     'events',
@@ -133,6 +162,19 @@ try {
   await click('设 events 为主表')
   await checkHoverContrast('配置表关联')
   await click('配置表关联')
+  // A desktop window can still leave too little space for two fixed sidebars.
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await button('检查器').waitFor()
+  assert.ok((await page.locator('.rr-main').boundingBox()).width >= 660)
+  await click('检查器')
+  await button('收起属性').waitFor()
+  await page.keyboard.press('Escape')
+  await button('收起属性').waitFor({ state: 'hidden' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const touch = await page.locator('.rr-rail button').first().boundingBox()
+  assert.ok(touch.width >= 44 && touch.height >= 44)
+  assert.ok((await page.locator('.rr-bar .btn.primary').first().boundingBox()).height >= 44)
+  await page.setViewportSize({ width: 1366, height: 860 })
   await click('关联 members')
   await page.getByText('100%', { exact: true }).first().waitFor()
   await click('确认关联')
@@ -182,6 +224,27 @@ try {
   await button('查看交付记录').waitFor()
   await checkHoverContrast('查看交付记录', '监控报表', '项目数据源')
   assert.equal(await page.locator('.rr-pulse-job').count(), 0)
+  // The first two rows of training curves must fit at the design breakpoint.
+  await nav('实验对比')
+  await page.setViewportSize({ width: 1235, height: 896 })
+  const charts = page.locator('.ex-group').first().locator('.metric-chart')
+  await charts.nth(5).waitFor()
+  const dimensions = await charts.evaluateAll((els) =>
+    els.slice(0, 6).map((el) => {
+      const { top, bottom, left, right } = el.getBoundingClientRect()
+      return { top, bottom, left, right }
+    }),
+  )
+  assert.equal(new Set(dimensions.map((box) => box.left)).size, 3)
+  assert.ok(dimensions.every((box) => box.top >= 0 && box.bottom <= 896 && box.right <= 1235))
+  // Removing the last temporary project must leave an accessible restore path.
+  await click('行为测试')
+  await click('删除项目 行为测试')
+  await confirm('确认删除')
+  await page.getByText('从回收站恢复项目').click()
+  await click('恢复项目 行为测试')
+  await page.getByRole('heading', { name: '行为测试' }).waitFor()
+  await button('查看交付记录').waitFor()
   assert.deepEqual(errors, [])
   console.log('两张独立表、关联、特征、训练、审批、离线交付和核对均已通过')
   console.log(

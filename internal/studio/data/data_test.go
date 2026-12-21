@@ -188,7 +188,7 @@ func TestJoinValidationAndMerge(t *testing.T) {
 	if _, _, err := assemble(t.Context(), db, "p", snap, f); err == nil {
 		t.Fatal("cycle")
 	}
-	merged, _, err := mergeRows(matrix{}, m, "append", "id")
+	merged, _, err := mergeRows(matrix{}, m, "append", "id", "")
 	if err != nil || len(merged.Rows) != 1 {
 		t.Fatal(merged, err)
 	}
@@ -476,5 +476,74 @@ func TestRegistryGrantRevocationAndIsolation(t *testing.T) {
 	}
 	if _, _, e := Relation(t.Context(), db, "p", snap.ID, "scores"); e == nil {
 		t.Fatal("revoked grant still accessible")
+	}
+}
+
+func TestCompoundUpdate(t *testing.T) {
+	old := matrix{Columns: []string{"id", "day", "value"}, Rows: [][]string{{"001", "1", "a"}, {"001", "2", "b"}, {"1", "2", "c"}}}
+	in := matrix{Columns: old.Columns, Rows: [][]string{{"001", "2", "updated"}, {"1", "3", "new"}}}
+	got, d, err := mergeRows(old, in, "merge", "id", "day")
+	if err != nil || d.Inserted != 1 || d.Changed != 1 || d.Kept != 2 || got.Rows[1][2] != "updated" || got.Rows[2][2] != "c" || old.Rows[1][2] != "b" {
+		t.Fatal(got, d, err)
+	}
+	for _, bad := range []string{"id", "", "missing"} {
+		if _, _, err := mergeRows(old, in, "merge", "id", bad); err == nil {
+			t.Fatal(bad)
+		}
+	}
+	in.Rows[0][1] = ""
+	if _, _, err := mergeRows(old, in, "merge", "id", "day"); err == nil {
+		t.Fatal("empty second key")
+	}
+}
+
+func TestPatchLabelsAfterScoring(t *testing.T) {
+	old := matrix{Columns: []string{"id", "day", "amount", "label"}, Rows: [][]string{{"001", "1", "5", "1"}}}
+	today := matrix{Columns: []string{"day", "id", "amount"}, Rows: [][]string{{"1", "001", "4"}, {"2", "001", "8"}}}
+	if _, _, err := mergeRows(old, today, "merge", "id", "day"); err == nil {
+		t.Fatal("implicit missing column")
+	}
+	next, d, err := mergeRows(old, today, "patch", "id", "day")
+	if err != nil || d.Changed != 1 || d.Inserted != 1 || len(d.Dropped) != 0 || len(d.Omitted) != 1 || d.Omitted[0] != "label" || next.Rows[1][3] != "" || next.Rows[0][3] != "1" {
+		t.Fatal(next, d, err)
+	}
+	labels := matrix{Columns: []string{"id", "day", "label"}, Rows: [][]string{{"001", "2", "0"}}}
+	after, d, err := mergeRows(next, labels, "patch", "id", "day")
+	if err != nil || d.Changed != 1 || d.Inserted != 0 || after.Rows[1][3] != "0" || after.Rows[1][2] != "8" || next.Rows[1][3] != "" {
+		t.Fatal(after, d, err)
+	}
+	labels.Columns[2] = "unknown"
+	if _, _, err := mergeRows(next, labels, "patch", "id", "day"); err == nil {
+		t.Fatal("silently added a new column")
+	}
+	labels.Columns = []string{"id", "amount", "label"}
+	if _, _, err := mergeRows(next, labels, "patch", "id", "day"); err == nil {
+		t.Fatal("missing part of key")
+	}
+}
+
+func TestPredictionBindings(t *testing.T) {
+	training := Snapshot{
+		Base: "events",
+		Tables: []Table{
+			{Name: "events", Columns: []string{"id", "y", "unused"}, Kinds: []string{"text", "number", "text"}},
+			{Name: "members", Columns: []string{"id", "x"}, Kinds: []string{"text", "number"}},
+		},
+		Joins: []Join{{Left: "events", Right: "members", Key: "id", Foreign: "id", Kind: "left"}},
+	}
+	recipe := Recipe{User: "id", Label: "y", Nodes: []Node{{Column: "x", Op: "number"}}}
+	next := training
+	next.Tables = []Table{{Name: "events", Columns: []string{"id"}, Kinds: []string{"text"}}, training.Tables[1]}
+	if err := checkProjection(training, next, recipe); err != nil {
+		t.Fatal("unused fields or labels blocked prediction", err)
+	}
+	next.Tables[0] = Table{Name: "events", Columns: []string{"id", "x"}, Kinds: []string{"text", "number"}}
+	if checkProjection(training, next, recipe) == nil {
+		t.Fatal("silent rebinding of members.x to events.x")
+	}
+	next.Tables[0] = Table{Name: "events", Columns: []string{"id"}, Kinds: []string{"number"}}
+	next.Tables[1] = Table{Name: "members", Columns: []string{"id", "x"}, Kinds: []string{"number", "number"}}
+	if checkProjection(training, next, recipe) == nil {
+		t.Fatal("join identity changed")
 	}
 }

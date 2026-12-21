@@ -500,10 +500,12 @@ class Wukong(Candidate):
         self.numeric = nn.Parameter(
             torch.randn(arch.features, arch.dim) * arch.dim**-0.5
         )
-        self.blocks = nn.Sequential(*(
-            WukongBlock(arch, arch.features + 3 if i == 0 else 8)
-            for i in range(arch.layers)
-        ))
+        self.blocks = nn.Sequential(
+            *(
+                WukongBlock(arch, arch.features + 3 if i == 0 else 8)
+                for i in range(arch.layers)
+            )
+        )
         self.classifier = _dense(8 * arch.dim, arch, 1)
 
     def forward(self, batch):
@@ -650,8 +652,7 @@ class STEM(Candidate):
         self.shared = _experts(self.width, arch)
         self.private = nn.ModuleList(_experts(self.width, arch) for _ in range(tasks))
         self.gates = nn.ModuleList(
-            nn.Linear(self.width * 2, (tasks + 1) * arch.experts)
-            for _ in range(tasks)
+            nn.Linear(self.width * 2, (tasks + 1) * arch.experts) for _ in range(tasks)
         )
         self.heads = _heads(arch, tasks)
 
@@ -660,8 +661,7 @@ class STEM(Candidate):
         shared = [expert(common) for expert in self.shared]
         inputs = [table.features(batch) for table in self.tables]
         private = [
-            [expert(x) for expert in group]
-            for x, group in zip(inputs, self.private)
+            [expert(x) for expert in group] for x, group in zip(inputs, self.private)
         ]
         tasks = []
         for i, gate in enumerate(self.gates):

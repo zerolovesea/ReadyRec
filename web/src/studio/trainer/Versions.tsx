@@ -1,10 +1,13 @@
 import { Choice } from '../../shared/Choice'
 import { Indicator } from '../Motion'
-import { caption, display, priority } from '../spark/measures'
+import { caption } from '../spark/measures'
+import { Evaluation, MetricDetails } from './Evaluation'
+import { MetricHistory } from './MetricHistory'
 import { SparkHistory } from '../spark/History'
 import { useState } from 'react'
 import { ForestSummary } from './ForestSummary'
 import { Comparison } from './Comparison'
+import { PredictionRows } from './PredictionRows'
 import {
   ArrowRight,
   BadgeCheck,
@@ -17,38 +20,18 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { type StudioProps, Panel, Button, Field, Modal, useResource } from '../ui'
-import type { FeatureVersion } from '../data/types'
-import type { Run, Replay } from './types'
+import type { FeatureVersion, Snapshot } from '../data/types'
+import type { Run, Replay, OutcomeEvaluation } from './types'
 import { algorithm, stateNames, taskNames } from './catalog'
 
 function value(x: number | undefined) {
   return x === undefined ? '—' : x.toLocaleString('zh-CN', { maximumFractionDigits: 6 })
 }
-function TestScores({ metrics }: { metrics: Record<string, number> }) {
-  const keys = priority(
-    Object.keys(metrics).filter((k) => k.startsWith('test/') && Number.isFinite(metrics[k])),
-  ).slice(0, 4)
-  if (!keys.length) return null
-  return (
-    <dl className="fit-scores" aria-label="测试集指标">
-      {keys.map((key, i) => {
-        const valid = key.replace('test/', 'valid/')
-        return (
-          <div key={key} style={{ animationDelay: i * 45 + 'ms' }}>
-            <dt>{caption(key).replace('曲线下面积 AUC', 'AUC').replace('归一化折损增益', 'NDCG')}</dt>
-            <dd>{display(key, metrics[key])}</dd>
-            {Number.isFinite(metrics[valid]) && (
-              <dd>
-                <small>验证集 {display(valid, metrics[valid])}</small>
-              </dd>
-            )}
-          </div>
-        )
-      })}
-    </dl>
-  )
+const replayMetrics: Record<string, string> = {
+  'replay/subjects': '主体数',
+  'replay/outputs': '输出数',
+  'replay/mean_score': '平均预测值',
 }
-
 function metricsTable(m: Record<string, number>) {
   const pairs = Object.entries(m)
   if (!pairs.length) return <p className="muted">没有可用的独立指标。</p>
@@ -63,12 +46,61 @@ function metricsTable(m: Record<string, number>) {
       <tbody>
         {pairs.map(([key, x]) => (
           <tr key={key}>
-            <td>{key}</td>
+            <td title={key}>{replayMetrics[key] ?? caption(key)}</td>
             <td>{value(x)}</td>
           </tr>
         ))}
       </tbody>
     </table>
+  )
+}
+
+function EvaluateOutcomes({
+  api,
+  path,
+  snapshots,
+}: {
+  api: StudioProps['api']
+  path: string
+  snapshots: Snapshot[]
+}) {
+  const [id, choose] = useState('')
+  const [selected, evaluate] = useState('')
+  const { data, error, loading, refresh } = useResource<OutcomeEvaluation>(
+    api,
+    selected ? path + '?snapshot_id=' + encodeURIComponent(selected) : '',
+  )
+  return (
+    <div className="stack">
+      <Field label="真实结果快照" hint="按训练配方的主体、物品和事件时间匹配成熟标签，沿用原预测输入。">
+        <Choice
+          value={id}
+          onValueChange={(value) => {
+            choose(value)
+            evaluate('')
+          }}
+        >
+          <option value="">选择已补录标签的快照</option>
+          {snapshots.map((s) => (
+            <option value={s.id} key={s.id}>
+              {s.name || s.base} · {s.id.slice(-8)}
+            </option>
+          ))}
+        </Choice>
+      </Field>
+      <div className="row">
+        <Button disabled={!id} busy={loading} onClick={() => (id === selected ? refresh() : evaluate(id))}>
+          补评估
+        </Button>
+        {data && (
+          <small role="status">
+            匹配 {data.matched} / {data.rows} 行 · {new Date(data.as_of).toLocaleString()}
+          </small>
+        )}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {data && metricsTable(data.metrics)}
+    </div>
   )
 }
 
@@ -90,6 +122,10 @@ function VersionDetail({
   const versions = useResource<{ items: FeatureVersion[] }>(api, '/feature-versions')
   const replays = useResource<{ items: Replay[] }>(api, endpoint + '/replays')
   const input = versions.data?.items.find((v) => v.id === (choice || run.feature_version))
+  const supervised = run.task === 'classification' || run.task === 'regression'
+  const snapshots = useResource<{ items: Snapshot[] }>(api, tab === 2 && supervised ? '/snapshots' : '')
+  const snapshot = snapshots.data?.items.find((s) => choice === 'snapshot:' + s.id)
+  const prediction = supervised && (!!snapshot || input?.label_kind === 'none')
   const review = run.approval === 'pending'
   const deployment = run.approved && run.task !== 'selection'
   const canReplay = review || run.approved
@@ -114,12 +150,13 @@ function VersionDetail({
     }
   }
   async function replay() {
-    if (!input || busy) return
+    const request = snapshot ? { snapshot_id: snapshot.id } : input && { feature_version: input.id }
+    if (!request || busy) return
     wait(true)
     show('')
     try {
-      await api(endpoint + '/replay', { feature_version: input.id })
-      notice('试算完成，历史评估保持不变')
+      await api(endpoint + '/replay', request)
+      notice(prediction ? '新数据预测完成，历史评估保持不变' : '试算完成，历史评估保持不变')
       replays.refresh()
     } catch (e) {
       show((e as Error).message)
@@ -205,38 +242,27 @@ function VersionDetail({
   return (
     <Panel sidebar={sidebar} toolbar={toolbar} className="fit-versions">
       <section className="fit-record">
-        <h2>
-          {run.name} · {run.version_name}
-        </h2>
-        <p className="muted">
-          {taskNames[run.task]} / {algorithm(run.algorithm).name} / {stateNames[run.approval]}
-        </p>
-        <div className="fit-facts">
-          <div>
-            <small>特征版本</small>
-            <button className="row" onClick={() => go('features', run.feature_version)}>
-              <strong>{run.feature_name || run.feature_version}</strong>
-              <ArrowRight size={14} />
+        <div>
+          <div className="ev-title">
+            <h2>{run.name}</h2>
+            <span>{run.version_name}</span>
+            <span className="ev-state" data-approved={run.approved}>
+              {stateNames[run.approval]}
+            </span>
+          </div>
+          <div className="ev-info">
+            <span>
+              {taskNames[run.task]}
+              {run.name !== algorithm(run.algorithm).name && ' · ' + algorithm(run.algorithm).name}
+            </span>
+            <button type="button" onClick={() => go('features', run.feature_version)}>
+              {run.feature_name || run.feature_version}
+              <ArrowRight size={13} />
             </button>
-          </div>
-          <div>
-            <small>训练行数</small>
-            <strong>{value(run.counts.train)}</strong>
-          </div>
-          <div>
-            <small>提交时间</small>
-            <strong>{new Date(run.created_at).toLocaleString()}</strong>
+            <span>训练 {value(run.counts.train)} 行</span>
+            <time dateTime={run.created_at}>{new Date(run.created_at).toLocaleString()}</time>
           </div>
         </div>
-        <p className="muted">
-          {run.task === 'selection'
-            ? '本次输出为筛选字段。打开特征版本可继续派生训练输入。'
-            : review
-              ? '核对评估报告，或在历史回放中试算。批准模型后可配置部署与推理。'
-              : deployment
-                ? '模型已批准。进入部署与推理选择离线文件或同时提供在线查询，提交发布审核。'
-                : '该版本无法发布。可复制训练配置，调整参数后提交新版本。'}
-        </p>
         <div className="tabs">
           <Indicator value={tab} selector="button.active" />
           {['评估报告', '输入与输出', '历史回放', '审批记录'].map((label, i) => (
@@ -261,13 +287,15 @@ function VersionDetail({
         )}
         {tab === 0 && (
           <>
-            <TestScores metrics={last} />
+            <Evaluation values={last} threshold={run.params.threshold} />
+            <MetricHistory series={run.metrics} elapsed={run.elapsed_us} />
+            <MetricDetails values={last} />
             <Comparison api={api} run={run} items={items} />
-            <p className="muted">以下为本次训练的最终统计。缺少有效样本、标签单一或不可计算的指标不展示。</p>
+
             {!!run.trials?.length && (
               <>
                 <h3>超参数搜索</h3>
-                <p className="muted">只按验证集选参，测试成绩来自选中的模型。</p>
+
                 <table>
                   <thead>
                     <tr>
@@ -299,7 +327,6 @@ function VersionDetail({
               </>
             )}
             {run.forest_report && <ForestSummary report={run.forest_report} config={run} />}
-            {metricsTable(last)}
           </>
         )}
         {tab === 1 && (
@@ -327,20 +354,31 @@ function VersionDetail({
                   }[run.task]
                 }
               </p>
-              <strong>模型包摘要</strong>
-              <code>{run.digest}</code>
-              <strong>特征签名</strong>
-              <code>{run.signature}</code>
-              <strong>输入快照</strong>
-              <code>{run.snapshot_id}</code>
+              <details className="fit-comparison">
+                <summary>版本标识</summary>
+                <div className="stack">
+                  <strong>模型包摘要</strong>
+                  <code>{run.digest}</code>
+                  <strong>特征签名</strong>
+                  <code>{run.signature}</code>
+                  <strong>输入快照</strong>
+                  <code>{run.snapshot_id}</code>
+                </div>
+              </details>
             </div>
           </>
         )}
         {tab === 2 && (
           <>
             <p>
-              使用封存的模型和变换参数试算。更换数据快照后仅显示预测汇总，避免把新的样本窗口混入历史成绩。
+              使用封存的模型和变换参数试算，新数据不会改变历史成绩。
+              {supervised && '选择原始快照即可预测无标签数据，批准模型后可查看逐行结果。'}
             </p>
+            {snapshots.error && (
+              <p role="alert" className="danger">
+                {snapshots.error} <Button onClick={snapshots.refresh}>重试</Button>
+              </p>
+            )}
             {versions.error && (
               <p role="alert" className="danger">
                 {versions.error}
@@ -349,31 +387,53 @@ function VersionDetail({
             <Field
               label="试算输入"
               hint={
-                !input
-                  ? '选择与训练输入签名一致的特征版本。'
-                  : input.signature !== run.signature
-                    ? '签名不同，请检查字段、标签与变换定义。'
-                    : '输入签名一致'
+                snapshot
+                  ? '沿用训练配方、主体键与时间规则，请核对列的业务含义和单位。历史标签窗口需要带标签的特征版本。'
+                  : prediction
+                    ? '无标签输入，预测前将核对主体键、字段顺序与变换定义。'
+                    : !input
+                      ? '选择与训练输入签名一致的特征版本。'
+                      : input.signature !== run.signature
+                        ? '签名不同，请检查字段、标签与变换定义。'
+                        : '输入签名一致'
               }
             >
-              <Choice value={input?.id || ''} onValueChange={choose}>
-                {!input && <option value="">请选择特征版本</option>}
-                {versions.data?.items.map((v) => (
-                  <option value={v.id} key={v.id}>
-                    {v.name} · {v.rows.toLocaleString()} 行
-                  </option>
-                ))}
+              <Choice
+                value={snapshot ? choice : input?.id || ''}
+                onValueChange={(id) => {
+                  show('')
+                  choose(id)
+                }}
+              >
+                {!snapshot && !input && <option value="">请选择输入</option>}
+                {!!snapshots.data?.items.length && (
+                  <optgroup label="无标签预测 · 原始快照">
+                    {snapshots.data.items.map((s) => (
+                      <option value={'snapshot:' + s.id} key={s.id}>
+                        {s.name || s.base} · {s.tables.find((t) => t.name === s.base)?.rows.toLocaleString()}{' '}
+                        行 · {s.id.slice(-8)}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="特征版本">
+                  {versions.data?.items.map((v) => (
+                    <option value={v.id} key={v.id}>
+                      {v.name} · {v.rows.toLocaleString()} 行
+                    </option>
+                  ))}
+                </optgroup>
               </Choice>
             </Field>
             <div className="row">
               <Button
                 primary
                 busy={busy}
-                disabled={!canReplay || !input || input.signature !== run.signature}
+                disabled={!canReplay || (!prediction && (!input || input.signature !== run.signature))}
                 onClick={replay}
               >
                 <ListRestart size={15} />
-                开始试算
+                {prediction ? '开始预测' : '开始试算'}
               </Button>
               {!canReplay && <small>该模型已驳回或撤销</small>}
             </div>
@@ -389,6 +449,16 @@ function VersionDetail({
                   {new Date(item.created_at).toLocaleString()}
                 </summary>
                 {metricsTable(item.metrics)}
+                {item.snapshot_id && <PredictionRows api={api} run={run} replay={item} endpoint={endpoint} />}
+                {item.snapshot_id && run.approved && snapshots.data && (
+                  <EvaluateOutcomes
+                    api={api}
+                    path={endpoint + '/replays/' + encodeURIComponent(item.id) + '/evaluation'}
+                    snapshots={snapshots.data.items.filter(
+                      (s) => s.id !== item.snapshot_id && s.id !== run.snapshot_id,
+                    )}
+                  />
+                )}
               </details>
             ))}
           </>
@@ -425,7 +495,10 @@ function VersionDetail({
             <p>
               {run.feature_name} · {taskNames[run.task]} · {algorithm(run.algorithm).name}
             </p>
-            <small>模型摘要 {run.digest}</small>
+            <details className="fit-comparison">
+              <summary>模型摘要</summary>
+              <code>{run.digest}</code>
+            </details>
             {decision === 'approved' && (
               <>
                 {Object.keys(test).length ? (

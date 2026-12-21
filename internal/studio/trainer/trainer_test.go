@@ -3,6 +3,7 @@ package trainer
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"math"
 	"net/http"
@@ -247,6 +248,10 @@ func TestInterruptedRunAndCancel(t *testing.T) {
 	pl.ID = "second"
 	if _, err = v.reserve(t.Context(), "p", pl); err != errConflict {
 		t.Fatal(err)
+	}
+	fault := core.WithReceipt(t.Context(), func(*sql.Tx, int, []byte) error { return sql.ErrTxDone })
+	if _, err := v.cancel(fault, "p", r.ID); err == nil || len(v.queue) != 1 || v.cancels[r.ID] == nil {
+		t.Fatal("cancelled before audit commit", err)
 	}
 	if got, err := v.cancel(t.Context(), "p", r.ID); err != nil || got.State != "cancelled" {
 		t.Fatal(got.State, err)

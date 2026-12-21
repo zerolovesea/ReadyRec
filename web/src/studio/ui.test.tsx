@@ -179,3 +179,34 @@ it('收起检查器仍校验表单并聚焦首个错误，修正输入后恢复�
   await user.click(plan)
   expect(submit).toHaveBeenCalledTimes(1)
 })
+
+it('窗口保持宽屏时根据剩余空间切换检查器，画布至少保留 660px', async () => {
+  resize(1280)
+  let measure: (width: number) => void
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: (entries: { contentRect: { width: number } }[]) => void) {
+        measure = (width) => callback([{ contentRect: { width } }])
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  const user = userEvent.setup()
+  render(
+    <Panel sidebar="算法" inspector="属性">
+      画布
+    </Panel>,
+  )
+  act(() => measure(959))
+  const button = screen.getByRole('button', { name: '检查器' })
+  expect(screen.getAllByRole('complementary')).toHaveLength(1)
+  await user.click(button)
+  expect(screen.getAllByRole('complementary')).toHaveLength(2)
+  await user.keyboard('{Escape}')
+  expect(document.activeElement).toBe(button)
+  act(() => measure(960))
+  expect(screen.getAllByRole('complementary')).toHaveLength(2)
+  expect(screen.queryByRole('button', { name: '检查器' })).toBeNull()
+})

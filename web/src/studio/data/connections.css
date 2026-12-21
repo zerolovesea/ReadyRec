@@ -36,6 +36,7 @@
 }
 .rr .ds-source-types {
   gap: 6px;
+  flex-wrap: wrap;
 }
 .rr .ds-source-types .btn {
   background: transparent;

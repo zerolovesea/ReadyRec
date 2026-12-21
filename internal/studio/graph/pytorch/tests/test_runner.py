@@ -94,13 +94,22 @@ class WorkerTests(unittest.TestCase):
 
     def test_snapshot_row_models_keep_real_timestamps_and_subject_splits(self):
         for algorithm in sorted(samples.ROW_TASKS):
-            with self.subTest(algorithm=algorithm), tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            with (
+                self.subTest(algorithm=algorithm),
+                tempfile.TemporaryDirectory() as tmp,
+                chdir(tmp),
+            ):
                 request, rows = snapshot_fixture(algorithm)
                 write_rows(rows)
                 folds = samples.read_features(request["config"])
                 self.assertEqual([len(folds[k]) for k in samples.FOLDS], [16, 2, 2])
                 expected = {
-                    row["id"]: (row["user"] or row["id"], row["split"], row["time"], row["known"])
+                    row["id"]: (
+                        row["user"] or row["id"],
+                        row["split"],
+                        row["time"],
+                        row["known"],
+                    )
                     for row in rows
                 }
                 actual = {
@@ -146,7 +155,17 @@ class WorkerTests(unittest.TestCase):
     def test_no_future_history_even_when_maturity_is_out_of_order(self):
         config = smoke.fixture("torch_dnn")[0]["config"]
         rows = [
-            samples.Event(str(i), "u", str(i), "g", time, known, np.array([i + 1.0]), (label,), 1.0)
+            samples.Event(
+                str(i),
+                "u",
+                str(i),
+                "g",
+                time,
+                known,
+                np.array([i + 1.0]),
+                (label,),
+                1.0,
+            )
             for i, (time, known, label) in enumerate(
                 [(1, 5, 1), (2, 2, 1), (3, 3, 1), (3, 3, 0), (5, 5, 0), (6, 6, 0)]
             )
@@ -173,7 +192,9 @@ class WorkerTests(unittest.TestCase):
     def test_eligible_controls_exclude_other_targets_and_immature_items(self):
         config = smoke.fixture("torch_two_tower")[0]["config"]
         rows = [
-            samples.Event(str(i), user, item, "g", time, known, np.zeros(1), (label,), 1.0)
+            samples.Event(
+                str(i), user, item, "g", time, known, np.zeros(1), (label,), 1.0
+            )
             for i, (user, item, time, known, label) in enumerate(
                 [
                     ("u", "seen", 1, 1, 0),
@@ -190,7 +211,9 @@ class WorkerTests(unittest.TestCase):
             config["params"]["torch"]["sampling"] = method
             features = samples.Features(config, rows)
             batch, stats = samples.supervised(features, rows, training=True)
-            self.assertEqual(batch["negative_item"].tolist(), [features.items["allowed"]] * 2)
+            self.assertEqual(
+                batch["negative_item"].tolist(), [features.items["allowed"]] * 2
+            )
             self.assertEqual(stats["actual_ratio"], 1)
             rows_without_controls = [r for r in rows if r.item != "allowed"]
             with self.assertRaisesRegex(ValueError, "no eligible training pairs"):
@@ -209,7 +232,9 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(len(train["x"]), 48)
         self.assertEqual(len(valid["x"]), 48)
         expected = np.average(
-            [r.x for r in folds["train"]], axis=0, weights=[r.weight for r in folds["train"]]
+            [r.x for r in folds["train"]],
+            axis=0,
+            weights=[r.weight for r in folds["train"]],
         )
         np.testing.assert_allclose(features.mean, expected)
 
@@ -232,10 +257,14 @@ class WorkerTests(unittest.TestCase):
         first = (np.logaddexp(0, -2) * 2 + np.logaddexp(0, -1) * 3) / 5
         second = np.logaddexp(0, 0.5)
         self.assertAlmostEqual(
-            runner.objective(model, batch, features).item(), (first + 3 * second) / 4, places=6
+            runner.objective(model, batch, features).item(),
+            (first + 3 * second) / 4,
+            places=6,
         )
         batch["mask"][:, 1] = 0
-        self.assertAlmostEqual(runner.objective(model, batch, features).item(), first, places=6)
+        self.assertAlmostEqual(
+            runner.objective(model, batch, features).item(), first, places=6
+        )
         rows[0].update(label=0, secondary=1)
         write_rows(rows)
         with self.assertRaisesRegex(ValueError, "conversion"):
@@ -247,7 +276,9 @@ class WorkerTests(unittest.TestCase):
         weights = np.array([1.0, 1.0, 3.0])
         self.assertEqual(evaluation.weighted_auc(y, scores, weights), 0.875)
         self.assertNotIn("auc", evaluation.binary(y * 0, scores, weights, 0.5))
-        constant = evaluation.regression(y * 0, scores, weights, {"loss": "huber", "huber": 0.5})
+        constant = evaluation.regression(
+            y * 0, scores, weights, {"loss": "huber", "huber": 0.5}
+        )
         self.assertNotIn("r2", constant)
         self.assertAlmostEqual(constant["loss"], 0.225)
 
@@ -275,8 +306,12 @@ class WorkerTests(unittest.TestCase):
         Path("checkpoint.pt").unlink()
         fresh = run()
         self.assertEqual(fresh, resumed)
-        for key, expected in torch.load("best.pt", weights_only=True)["weights"].items():
-            torch.testing.assert_close(resumed_state["weights"][key], expected, atol=0, rtol=0)
+        for key, expected in torch.load("best.pt", weights_only=True)[
+            "weights"
+        ].items():
+            torch.testing.assert_close(
+                resumed_state["weights"][key], expected, atol=0, rtol=0
+            )
         self.assertFalse(list(Path().glob("*.partial")))
 
     def test_tampering_and_reordered_transfer(self):
@@ -300,7 +335,11 @@ class WorkerTests(unittest.TestCase):
 
     def test_multiscene_catalog_and_unseen_scene_empty_list(self):
         for algorithm in ("torch_multiscene", "torch_hinet"):
-            with self.subTest(algorithm=algorithm), tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            with (
+                self.subTest(algorithm=algorithm),
+                tempfile.TemporaryDirectory() as tmp,
+                chdir(tmp),
+            ):
                 self.check_scene_catalog(algorithm)
 
     def check_scene_catalog(self, algorithm):

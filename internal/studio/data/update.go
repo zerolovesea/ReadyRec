@@ -18,6 +18,7 @@ type diff struct {
 	Kept       int      `json:"kept"`
 	NewColumns []string `json:"new_columns"`
 	Dropped    []string `json:"dropped"`
+	Omitted    []string `json:"omitted,omitempty"`
 }
 type plan struct {
 	independent bool     // Staging option only. The sealed snapshot binds the resulting table set.
@@ -27,6 +28,7 @@ type plan struct {
 	Digest      string   `json:"digest"`
 	Mode        string   `json:"mode"`
 	Key         string   `json:"key"`
+	SecondKey   string   `json:"second_key,omitempty"`
 	Table       string   `json:"table"`
 	Original    string   `json:"original"`
 	Delta       diff     `json:"delta"`
@@ -36,7 +38,7 @@ type plan struct {
 
 // mergeRows never guesses an event identity. Without a key the replace diff
 // describes physical removals and insertions rather than inferred updates.
-func mergeRows(old, in matrix, mode, key string) (matrix, diff, error) {
+func mergeRows(old, in matrix, mode, key, second string) (matrix, diff, error) {
 	var d diff
 	for _, c := range in.Columns {
 		if !slices.Contains(old.Columns, c) {
@@ -48,13 +50,32 @@ func mergeRows(old, in matrix, mode, key string) (matrix, diff, error) {
 			d.Dropped = append(d.Dropped, c)
 		}
 	}
-	if !slices.Contains([]string{"replace", "append", "merge"}, mode) {
+	if !slices.Contains([]string{"replace", "append", "merge", "patch"}, mode) {
 		return matrix{}, d, invalid("请选择替换、追加或主键合并")
+	}
+	if second != "" && (key == "" || second == key) {
+		return matrix{}, d, invalid("联合键需要两个不同的字段")
 	}
 	if mode == "replace" && key == "" {
 		d.Inserted = len(in.Rows)
 		d.Removed = len(old.Rows)
 		return in, d, nil
+	}
+	// 只在显式「按列补录」时允许今天不带标签、明天只回传标签。
+	// 缺列与显式空值含义不同，补录不会更改已有的列或解除表关联。
+	var projection []int
+	if mode == "patch" {
+		if len(old.Columns) == 0 || len(d.NewColumns) > 0 || len(in.Rows)*len(old.Columns) > cellLimit {
+			return matrix{}, d, invalid("按列补录仅支持已有表的列，且不能超过单元格预算")
+		}
+		if !slices.Contains(in.Columns, key) || second != "" && !slices.Contains(in.Columns, second) {
+			return matrix{}, d, invalid("补录文件缺少唯一键列")
+		}
+		for _, name := range in.Columns {
+			projection = append(projection, slices.Index(old.Columns, name))
+		}
+		in.Columns = old.Columns
+		d.Omitted, d.Dropped = d.Dropped, nil
 	}
 	if len(old.Rows) > 0 && !slices.Equal(old.Columns, in.Columns) {
 		return matrix{}, d, invalid("按键更新要求列名和顺序完全一致")
@@ -63,25 +84,52 @@ func mergeRows(old, in matrix, mode, key string) (matrix, diff, error) {
 	if col < 0 {
 		return matrix{}, d, invalid("追加或合并需要指定唯一键")
 	}
-	prior := map[string]int{}
-	for i, row := range old.Rows {
-		if _, dup := prior[row[col]]; dup || row[col] == "" {
-			return matrix{}, d, invalid("旧表的 %s 存在重复或空值", key)
+	// 使用两列原值作键，避免连接符冲突，也不转换带前导零的编号。
+	other := slices.Index(in.Columns, second)
+	if second != "" && other < 0 {
+		return matrix{}, d, invalid("未找到联合键的第二列")
+	}
+	keyOf := func(row []string) ([2]string, bool) {
+		k := [2]string{row[col], ""}
+		if second != "" {
+			k[1] = row[other]
 		}
-		prior[row[col]] = i
+		return k, k[0] != "" && (second == "" || k[1] != "")
+	}
+	prior := make(map[[2]string]int, len(old.Rows))
+	for i, row := range old.Rows {
+		k, valid := keyOf(row)
+		if _, dup := prior[k]; dup || !valid {
+			return matrix{}, d, invalid("旧表的唯一键存在重复或空值")
+		}
+		prior[k] = i
 	}
 	result := matrix{Columns: in.Columns, Rows: slices.Clone(old.Rows)}
-	seen := map[string][]string{}
+	seen := map[[2]string][]string{}
 	for i, row := range in.Rows {
-		k := row[col]
-		if k == "" {
-			return matrix{}, d, invalid("第 %d 行的 %s 为空", i+2, key)
+		if mode == "patch" {
+			supplied := row
+			row = make([]string, len(old.Columns))
+			for j, to := range projection {
+				row[to] = supplied[j]
+			}
+			k, _ := keyOf(row)
+			if pos, exists := prior[k]; exists {
+				copy(row, old.Rows[pos])
+				for j, to := range projection {
+					row[to] = supplied[j]
+				}
+			}
+		}
+		k, valid := keyOf(row)
+		if !valid {
+			return matrix{}, d, invalid("第 %d 行的唯一键为空", i+2)
 		}
 		if previous, dup := seen[k]; dup {
 			if mode == "append" && slices.Equal(previous, row) {
 				continue
 			}
-			return matrix{}, d, invalid("第 %d 行的 %s 出现重复键，请先去重", i+2, key)
+			return matrix{}, d, invalid("第 %d 行出现重复键，请先去重", i+2)
 		}
 		seen[k] = row
 		if pos, exists := prior[k]; exists {
@@ -152,7 +200,7 @@ func (a *service) upload(w http.ResponseWriter, r *http.Request) {
 		fail(w, invalid("上传摘要不一致，请重试"))
 		return
 	}
-	req := plan{independent: independent, Table: r.FormValue("table"), Key: r.FormValue("key"), Mode: r.FormValue("mode"), Original: digest(b), Sheet: r.FormValue("sheet")}
+	req := plan{independent: independent, Table: r.FormValue("table"), Key: r.FormValue("key"), SecondKey: r.FormValue("second_key"), Mode: r.FormValue("mode"), Original: digest(b), Sheet: r.FormValue("sheet")}
 	if req.Mode == "" {
 		req.Mode = "replace"
 	}
@@ -250,7 +298,7 @@ func (a *service) stage(ctx context.Context, w http.ResponseWriter, p, parent st
 		fail(w, invalid("每个快照最多 %d 张表", snapshotTableLimit))
 		return
 	}
-	next, d, e := mergeRows(old, m, req.Mode, req.Key)
+	next, d, e := mergeRows(old, m, req.Mode, req.Key, req.SecondKey)
 	if e != nil {
 		fail(w, e)
 		return

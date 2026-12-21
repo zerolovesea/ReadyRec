@@ -89,15 +89,40 @@ const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', {
 async function ready() {
   await waitFor(() => expect(button('保存版本').disabled).toBe(false))
 }
+it('样本设置切换成无标签后清除成熟规则，保留业务键及样本切分', async () => {
+  const { replies } = fixture([...expected, 'event_time', 'label_ready_at'])
+  await ready()
+  const user = userEvent.setup()
+  expect(replies[0].label_ready).toBe('label_ready_at')
+  fireEvent.change(screen.getByLabelText('训练占比 (%)'), { target: { value: '65' } })
+  await chooseOption(user, screen.getByLabelText('目标类型'), 'none')
+  await ready()
+  await waitFor(() =>
+    expect(replies.at(-1)).toMatchObject({
+      label_kind: 'none',
+      label: '',
+      label_ready: '',
+      label_window_hours: 0,
+      user: 'user_id',
+      item: 'item_id',
+      time: 'event_time',
+      train_percent: 65,
+      valid_percent: 10,
+    }),
+  )
+})
+
 it('区分同名原始列与前序特征，限制编号和标签，保护依赖顺序', async () => {
   const { replies } = fixture()
   await ready()
   expect(replies[0].nodes.map((n) => n.name)).toEqual(expected.slice(3))
   const user = userEvent.setup()
-  fireEvent.click(button('对数变换'))
+  await user.click(button('对数变换'))
+  await ready()
   const field = screen.getByLabelText('输入字段')
   expect(field.textContent).toContain('visits_7d · 原始列')
   await user.click(field)
+  await screen.findByRole('listbox')
   for (const name of ['user_id', 'item_id', 'label']) {
     expect(screen.getByRole('option', { name }).getAttribute('aria-disabled')).toBe('true')
   }

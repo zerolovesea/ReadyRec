@@ -181,7 +181,7 @@ func commitSnapshot(ctx context.Context, st *core.Store, p string, snap Snapshot
 	if err != nil {
 		return Snapshot{}, false, err
 	}
-	if err := tx.Commit(); err != nil {
+	if err := core.Commit(ctx, tx, 201, publicSnapshot(snap)); err != nil {
 		return Snapshot{}, false, err
 	}
 	return snap, true, nil
@@ -281,7 +281,7 @@ func (a *service) features(save bool) http.HandlerFunc {
 			return
 		}
 		v := FeatureVersion{Hive: d.Hive, ID: core.ID("feature"), Name: req.Name, Signature: d.Signature, SnapshotID: req.SnapshotID, LabelKind: req.LabelKind, Columns: d.Columns, Recommendation: d.Recommendation, Rows: len(d.Rows), Recipe: req}
-		if e := a.store.Create(ctx, p, "feature_version", v.ID, v); e != nil {
+		if e := a.store.SaveResult(ctx, p, "feature_version", v.ID, v, 201); e != nil {
 			fail(w, e)
 			return
 		}

@@ -6,6 +6,7 @@ type FileOptions = {
   independent?: boolean
   table: string
   key: string
+  second_key?: string
   mode: string
   parent_id: string
   delimiter: string

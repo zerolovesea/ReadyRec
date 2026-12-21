@@ -51,6 +51,7 @@ const names: Record<string, string> = {
   shuffle_read_bytes: '混洗读取',
   shuffle_write_bytes: '混洗写入',
   'index/items': '索引物品数',
+  'index/users': '索引主体数',
   'index/subjects': '索引主体数',
   dimensions: '输入维度',
   input_width: '输入宽度',
@@ -66,6 +67,14 @@ const names: Record<string, string> = {
   weight: '样本权重和',
   loss: '损失',
   logloss: '对数损失',
+  ks: 'KS',
+  inertia: '簇内平方和',
+  shift: '中心位移',
+  observed_clusters: '观测簇数',
+  silhouette_rows: '轮廓评估样本',
+  silhouette: '轮廓系数',
+  'model/trees': '保留树数',
+  'model/valid_loss': '最佳验证损失',
   auc: '曲线下面积 AUC',
   aupr: 'PR AUC',
   ranked: '进入排名',
@@ -188,4 +197,26 @@ export function overview(keys: string[]) {
     .slice(0, 4)
   const sizes = ['subjects', 'result_rows', 'short', 'empty'].filter((k) => keys.includes(k))
   return [...new Set([...quality, ...cost, ...sizes, ...main])].slice(0, sizes.length ? 12 : 8)
+}
+
+const abbreviations: Record<string, string> = {
+  auc: 'AUC',
+  gauc: '分组 AUC',
+  f1: 'F1',
+  ks: 'KS',
+  ndcg: 'NDCG',
+  map: 'MAP',
+  mrr: 'MRR',
+  rmse: 'RMSE',
+  mae: 'MAE',
+  mse: 'MSE',
+  r2: 'R²',
+  logloss: 'Log Loss',
+}
+export function metricLabel(key: string): string {
+  const name = key.replace(/^(train|valid|test)\//, '')
+  if (name.startsWith('secondary/')) return '次目标 · ' + metricLabel(name.slice(10))
+  const [base, k] = name.split('@')
+  if (abbreviations[base]) return abbreviations[base] + (k ? '@' + k : '')
+  return caption(key).replace(/^(训练|验证|测试|模型) · /, '')
 }
