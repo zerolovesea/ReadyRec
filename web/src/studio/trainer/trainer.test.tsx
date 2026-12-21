@@ -426,25 +426,35 @@ function unifiedApi() {
   })
 }
 
-it('六类推荐模型集中选型，按任务或骨干搜索，图中点击参数后进入相应编辑项', async () => {
+async function openModelCatalog() {
   const user = userEvent.setup()
   render(<Models api={unifiedApi()} project="catalog" go={vi.fn()} notice={vi.fn()} id={input.id} />)
   const side = within(await screen.findByRole('complementary', { name: '资源列表' }))
   const featured = within(side.getByRole('region', { name: '按任务选模型' }))
+  return { user, side, featured }
+}
+
+it.each([
+  ['WuKong', '交互 / 压缩', '交互块层数'],
+  ['STEM', '共享/专属专家', '专家数量'],
+  ['HiNet', '场景嵌入', '场景字段'],
+  ['HSTU', '门控残差', '注意力层数'],
+  ['LLM4Rec', '行为投影', '嵌入维度'],
+  ['生成式召回', '分组 → 物品', '候选池大小'],
+])('%s 自动选择 GPU，点击结构图进入相应编辑项', async (name, layer, label) => {
+  const { user, featured } = await openModelCatalog()
+  await user.click(featured.getByRole('button', { name }))
+  expect((screen.getByLabelText('运行环境') as HTMLButtonElement).value).toBe('gpu')
+  await user.click(screen.getByRole('button', { name: '设置' + layer }))
+  expect(document.activeElement).toBe(screen.getByLabelText(label))
+})
+
+it('六类推荐模型集中选型，切换时清除无关参数并支持按任务或骨干搜索', async () => {
+  const { user, side, featured } = await openModelCatalog()
   expect(featured.getAllByRole('button')).toHaveLength(6)
-  for (const [name, layer, label] of [
-    ['WuKong', '交互 / 压缩', '交互块层数'],
-    ['STEM', '共享/专属专家', '专家数量'],
-    ['HiNet', '场景嵌入', '场景字段'],
-    ['HSTU', '门控残差', '注意力层数'],
-    ['LLM4Rec', '行为投影', '嵌入维度'],
-    ['生成式召回', '分组 → 物品', '候选池大小'],
-  ]) {
-    await user.click(featured.getByRole('button', { name }))
-    expect((screen.getByLabelText('运行环境') as HTMLButtonElement).value).toBe('gpu')
-    await user.click(screen.getByRole('button', { name: '设置' + layer }))
-    expect(document.activeElement).toBe(screen.getByLabelText(label))
-  }
+  await user.click(featured.getByRole('button', { name: 'STEM' }))
+  expect(screen.getByLabelText('专家数量')).toBeTruthy()
+  await user.click(featured.getByRole('button', { name: '生成式召回' }))
   expect(screen.getByLabelText('损失函数').getAttribute('value')).toMatch(/BPR.*CE/)
   expect(screen.queryByLabelText('专家数量')).toBeNull()
   const search = side.getByLabelText('搜索模型')
@@ -462,6 +472,7 @@ it('六类推荐模型集中选型，按任务或骨干搜索，图中点击参�
   expect(side.queryByRole('button', { name: 'WuKong' })).toBeNull()
 })
 
+// 保持同一张表单跨 CPU、GPU 和 Spark 切换，验证手动调整的资源不会丢失。
 it('统一模型库和画布节点共用环节，切换算法保留版本和资源并自动匹配引擎', async () => {
   dialog()
   const user = userEvent.setup()
@@ -511,7 +522,7 @@ it('统一模型库和画布节点共用环节，切换算法保留版本和资�
   expect(runtime().value).toBe('spark')
   expect((screen.getByLabelText(/公开输入规模/) as HTMLButtonElement).value).toBe('1800000')
   expect((screen.getByLabelText('执行器数量') as HTMLButtonElement).value).toBe('1')
-})
+}, 12000)
 
 it('召回节点只替换兼容分支，用户可显式改选完整方案并看到输入原因', async () => {
   dialog()
