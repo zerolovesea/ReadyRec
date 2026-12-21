@@ -1,0 +1,147 @@
+name: Build and publish ReadyRec Studio
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    paths:
+      - .github/workflows/wheels.yml
+      - pyproject.toml
+      - hatch_build.py
+      - scripts/check-studio-install.py
+      - docs/studio/package.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+          python-version: "3.12"
+      - name: Build wheel from the source distribution and validate metadata
+        run: |
+          uv build --out-dir dist/packages
+          uvx --from twine==7.0.0 twine check --strict dist/packages/*
+      - name: Install offline with pip and uv and test both launchers
+        run: |
+          uv venv --seed "$RUNNER_TEMP/pip-test"
+          bin="$RUNNER_TEMP/pip-test/bin"
+          "$bin/python" -m pip install --no-index dist/packages/*.whl
+          test -x "$bin/readyrec-studio-backup"
+          python3 scripts/check-studio-install.py "$bin/readyrec-studio"
+          uv tool install --offline dist/packages/*.whl
+          python3 scripts/check-studio-install.py "$(uv tool dir --bin)/readyrec-studio"
+      - name: Verify Linux wheels contain static executables
+        if: runner.os == 'Linux'
+        run: |
+          for command in readyrec-studio readyrec-studio-backup; do
+            readelf -l -d "$RUNNER_TEMP/pip-test/bin/$command" > "$RUNNER_TEMP/elf"
+            if grep -E 'INTERP|NEEDED' "$RUNNER_TEMP/elf"; then exit 1; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: readyrec-studio-${{ matrix.runner }}
+          path: dist/packages/*.whl
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.runner == 'ubuntu-24.04'
+        with:
+          name: readyrec-studio-source
+          path: dist/packages/*.tar.gz
+          if-no-files-found: error
+
+  version:
+    if: github.event_name == 'push' && github.repository == 'zerolovesea/ReadyRec'
+    runs-on: ubuntu-latest
+    outputs:
+      index: ${{ steps.compare.outputs.index }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: compare
+        name: Select a registry only for an explicit version bump
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, tomllib
+          from pathlib import Path
+
+          before = os.environ["BEFORE"]
+          if before == "0" * 40:
+              print("New branch, build only")
+              raise SystemExit(0)
+          prior = subprocess.run(["git", "show", before + ":pyproject.toml"], capture_output=True)
+          if prior.returncode:
+              subprocess.run(["git", "cat-file", "-e", before], check=True)
+              print("First package definition, build only")
+              raise SystemExit(0)
+          old = tomllib.loads(prior.stdout.decode())["project"]["version"]
+          new = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          print(f"Package version {old} -> {new}")
+          if old == new:
+              raise SystemExit(0)
+          if os.environ["GITHUB_REF_NAME"] == "dev":
+              index = "testpypi"
+          elif re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", new):
+              index = "pypi"
+          else:
+              print("Development version on main, build only")
+              raise SystemExit(0)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"index={index}", file=output)
+          PY
+
+  publish:
+    needs: [version, wheel]
+    if: needs.version.outputs.index != ''
+    runs-on: ubuntu-latest
+    environment: ${{ needs.version.outputs.index }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: readyrec-studio-*
+          merge-multiple: true
+          path: dist
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Publish the tested packages with OpenID Connect
+        env:
+          INDEX: ${{ needs.version.outputs.index }}
+        run: |
+          wheels=(dist/*.whl)
+          test "${#wheels[@]}" -eq 4
+          test -f dist/*.tar.gz
+          if [[ "$INDEX" == testpypi ]]; then
+            uv publish --trusted-publishing always --publish-url https://test.pypi.org/legacy/ dist/*
+          elif [[ "$INDEX" == pypi ]]; then
+            uv publish --trusted-publishing always dist/*
+          else
+            exit 1
+          fi

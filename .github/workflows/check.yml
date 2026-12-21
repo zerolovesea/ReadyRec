@@ -1,0 +1,65 @@
+name: ReadyRec checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check Go, web build, unit tests and races
+        run: make check
+      - name: Check generated contracts and formatting
+        working-directory: web
+        run: |
+          git diff --exit-code -- src/studio
+          node_modules/.bin/prettier --check src ./*.mjs vite.config.ts eslint.config.js
+      - name: Check graph evidence and Python style
+        run: |
+          make graph-check
+          python3 -m pip install ruff==0.15.7
+          ruff check internal/studio scripts warehouse hatch_build.py
+          ruff format --check internal/studio scripts warehouse hatch_build.py
+      - name: Exercise Studio in Chrome with temporary data
+        working-directory: web
+        run: node studio-browser.mjs
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: readyrec-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and start the isolated container
+        run: |
+          docker compose config --quiet
+          docker compose up --build --detach --wait
+      - name: Verify login and project persistence across container replacement
+        run: python3 scripts/check-studio-install.py --compose --check-persistence
+      - name: Show container status without printing launch URLs or session data
+        if: failure()
+        run: docker compose ps --all
+      - name: Remove isolated CI container and volume
+        if: always()
+        run: docker compose down --volumes --remove-orphans
