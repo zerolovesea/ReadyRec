@@ -76,6 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       index: ${{ steps.compare.outputs.index }}
+      version: ${{ steps.compare.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -113,6 +114,7 @@ jobs:
               raise SystemExit(0)
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print(f"index={index}", file=output)
+              print(f"version={new}", file=output)
           PY
 
   publish:
@@ -131,7 +133,38 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
+      - name: Check for an existing, complete PyPI release
+        id: existing
+        if: needs.version.outputs.index == 'pypi'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, urllib.error, urllib.request
+          from pathlib import Path
+
+          url = f"https://pypi.org/pypi/readyrec-studio/{os.environ['VERSION']}/json"
+          try:
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  release = json.load(response)
+          except urllib.error.HTTPError as exc:
+              if exc.code == 404:
+                  raise SystemExit(0)
+              raise
+
+          files = {f["filename"]: f["digests"]["sha256"] for f in release["urls"] if not f["yanked"]}
+          dist = Path("dist")
+          source, = dist.glob("*.tar.gz")
+          if set(files) != {p.name for p in dist.iterdir()} or len(files) != 5:
+              raise SystemExit("Existing PyPI files differ from the release manifest")
+          if files[source.name] != hashlib.sha256(source.read_bytes()).hexdigest():
+              raise SystemExit("Existing source distribution differs from this build")
+          print("Release already published with matching sources. Verifying public installs.")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("complete=true", file=output)
+          PY
       - name: Publish the tested packages with OpenID Connect
+        if: steps.existing.outputs.complete != 'true'
         env:
           INDEX: ${{ needs.version.outputs.index }}
         run: |
@@ -145,3 +178,40 @@ jobs:
           else
             exit 1
           fi
+
+  verify-pypi:
+    needs: [version, publish]
+    if: needs.version.outputs.index == 'pypi'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+          python-version: "3.12"
+      - name: Install from public PyPI in a fresh environment and start Studio
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          PIP_CONFIG_FILE: /dev/null
+          PIP_NO_CACHE_DIR: "1"
+        run: |
+          uv venv --seed "$RUNNER_TEMP/clean"
+          source "$RUNNER_TEMP/clean/bin/activate"
+          cd "$RUNNER_TEMP"
+          for attempt in 1 2 3 4 5; do
+            if pip install --index-url https://pypi.org/simple --only-binary=:all: "readyrec-studio==$VERSION"; then
+              break
+            fi
+            if [[ "$attempt" == 5 ]]; then exit 1; fi
+            sleep 15
+          done
+          pip check
+          test -x "$VIRTUAL_ENV/bin/readyrec-studio-backup"
+          python "$GITHUB_WORKSPACE/scripts/check-studio-install.py" "$VIRTUAL_ENV/bin/readyrec-studio"
