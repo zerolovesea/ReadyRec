@@ -86,10 +86,12 @@
     <section class="wrap section documents" id="docs" aria-labelledby="docs-title">
       <div>
         <h2 id="docs-title">文档与资源</h2>
-        <p>下载操作指南，从准备数据到交付第一份推荐名单。</p>
+        <p>连接 MySQL、PostgreSQL 或 ClickHouse，用 DuckDB CLI 读取本地数据库，或通过 Flink SQL Gateway 导入有界批表。</p>
       </div>
       <div>
         <a href="https://github.com/zerolovesea/ReadyRec" target="_blank" rel="noopener noreferrer">{{code-xml}} 在 GitHub 查看 ReadyRec 源码 {{external-link}}</a>
+        <a href="https://github.com/zerolovesea/ReadyRec/blob/main/docs/studio/install.md" target="_blank" rel="noopener noreferrer">{{terminal}} 安装、升级与备份 {{external-link}}</a>
+        <a href="https://github.com/zerolovesea/ReadyRec/blob/main/docs/studio/connections.md" target="_blank" rel="noopener noreferrer">{{database}} 配置数据源连接 {{external-link}}</a>
         <a href="docs/data.md" download="data.md">{{workflow}} 准备商品和行为数据 {{download}}</a>
         <a href="docs/experiments.md" download="experiments.md">{{flask-conical}} 比较召回和排序方案 {{download}}</a>
         <a href="docs/serving.md" download="serving.md">{{route}} 发布并核对推荐结果 {{download}}</a>
@@ -98,11 +100,12 @@
     </section>
     <section class="wrap section start" id="launch" aria-labelledby="launch-title">
       <div>
-        <h2 id="launch-title">从源码开始</h2>
-        <p>准备好 Go 1.25+、Node.js 24 和 npm。</p>
+        <h2 id="launch-title">安装与启动</h2>
+        <p>从 <a href="https://github.com/zerolovesea/ReadyRec" target="_blank" rel="noopener noreferrer">GitHub 下载 ReadyRec</a> 并解压，在项目根目录打开终端，选择一种方式启动。</p>
+        <p>Docker 只需安装支持 Compose 的容器环境。其他方式需要 macOS 或 Linux、Go 1.25+、Node.js 24 和 npm。</p>
       </div>
       <div>
-        <p>从 <a href="https://github.com/zerolovesea/ReadyRec" target="_blank" rel="noopener noreferrer">GitHub 下载 ReadyRec</a>，在 macOS 或 Linux 的项目根目录运行</p>
+        <strong>直接在本机运行</strong>
         <div class="row command">
           {{terminal}} <code id="cmd">scripts/start-studio.command</code>
           <button class="swap" id="copy" aria-label="复制启动命令">
@@ -110,6 +113,47 @@
           </button>
         </div>
         <p role="status" id="copy-status">首次运行会安装依赖并构建工作台。浏览器打开后，直接选择第一份数据。</p>
+        <details>
+          <summary>用 Docker Compose 启动 {{plus}}</summary>
+          <p>使用 Linux 容器和支持 <code>--wait</code> 的 Compose。项目保存在 Docker 命名卷中。</p>
+          <div class="row command">
+            {{terminal}} <code>docker compose up --build -d --wait
+docker compose exec -T studio readyrec-studio -url</code>
+            <button class="swap" aria-label="复制 Docker 启动命令">
+              <span>{{copy}} 复制</span><span aria-hidden="true">{{check}} 已复制</span>
+            </button>
+          </div>
+          <p role="status"></p>
+          <p>在本机浏览器打开第二条命令输出的完整私有链接。链接仅可使用一次，5 分钟内有效，请勿分享。再次访问时，重新运行第二条命令。</p>
+        </details>
+        <details>
+          <summary>用 pip 从源码安装 {{plus}}</summary>
+          <p>使用 Python 3.10+ 创建虚拟环境，在其中安装 readyrec-studio。</p>
+          <div class="row command">
+            {{terminal}} <code>python3 -m venv .venv
+. .venv/bin/activate
+pip install .
+readyrec-studio</code>
+            <button class="swap" aria-label="复制 pip 安装和启动命令">
+              <span>{{copy}} 复制</span><span aria-hidden="true">{{check}} 已复制</span>
+            </button>
+          </div>
+          <p role="status"></p>
+          <p>下次启动时，在项目根目录运行 <code>. .venv/bin/activate</code>，再运行 <code>readyrec-studio</code>。</p>
+        </details>
+        <details>
+          <summary>用 uv 从源码安装 {{plus}}</summary>
+          <p>使用 uv 和 Python 3.10+ 把 readyrec-studio 安装为独立命令。</p>
+          <div class="row command">
+            {{terminal}} <code>uv tool install .
+readyrec-studio</code>
+            <button class="swap" aria-label="复制 uv 安装和启动命令">
+              <span>{{copy}} 复制</span><span aria-hidden="true">{{check}} 已复制</span>
+            </button>
+          </div>
+          <p role="status"></p>
+          <p>工作台默认在启动目录保存项目。下次使用时，在同一目录运行 <code>readyrec-studio</code>。</p>
+        </details>
         <details>
           <summary>如何使用公开的电影样例？ {{plus}}</summary>
           <p>阅读 <a href="https://files.grouplens.org/datasets/movielens/ml-100k/README" target="_blank" rel="noreferrer">GroupLens 使用条款</a>。按条款获取 <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noreferrer">MovieLens 100K</a>，保留压缩包，在项目根目录运行</p>

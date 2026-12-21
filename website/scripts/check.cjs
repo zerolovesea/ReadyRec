@@ -120,6 +120,8 @@ assert(!index.includes("assets/studio-0"));
 const repository = "https://github.com/zerolovesea/ReadyRec";
 const external = new Set([
   repository,
+  repository + "/blob/main/docs/studio/install.md",
+  repository + "/blob/main/docs/studio/connections.md",
   "https://grouplens.org/datasets/movielens/100k/",
   "https://files.grouplens.org/datasets/movielens/ml-100k/README",
   "https://gsap.com/standard-license/",
@@ -171,5 +173,15 @@ assert(
     index + scripts.map((file) => read("public/" + file)).join("\n"),
   ),
 );
-assert(index.includes("scripts/start-studio.command"));
+for (const command of [
+  "scripts/start-studio.command",
+  "docker compose up --build -d --wait\ndocker compose exec -T studio readyrec-studio -url",
+  "pip install .\nreadyrec-studio",
+  "uv tool install .\nreadyrec-studio",
+]) {
+  assert(index.includes(command), "缺少启动命令 " + command);
+}
+for (const source of ["PostgreSQL", "ClickHouse", "DuckDB", "Flink SQL Gateway"]) {
+  assert(index.includes(source), "缺少数据源说明 " + source);
+}
 console.log("静态资源、启动命令、控件引用与离线封装检查通过");

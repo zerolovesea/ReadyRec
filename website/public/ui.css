@@ -628,8 +628,9 @@ footer button[aria-expanded="true"] svg {
 .command > svg {
   color: var(--muted);
 }
-#cmd {
+.command code {
   margin-right: auto;
+  white-space: pre-wrap;
 }
 .swap {
   display: grid;
@@ -692,7 +693,7 @@ details[open] summary svg {
 details[open] > :not(summary) {
   animation: enter 160ms var(--ease);
 }
-details a {
+.start a {
   text-decoration: underline;
   text-underline-offset: 3px;
   color: var(--action);

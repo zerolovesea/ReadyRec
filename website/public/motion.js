@@ -87,31 +87,33 @@
     if (!list.hidden) list.scrollIntoView({ block: "nearest" });
   });
 
-  const copy = byId("copy");
-  const status = byId("copy-status");
-  const initial = status.textContent;
-  let timer;
-  copy.addEventListener("click", async () => {
-    clearTimeout(timer);
-    const cmd = byId("cmd");
-    try {
-      await navigator.clipboard.writeText(cmd.textContent);
-      copy.classList.add("success");
-      status.textContent = "已复制。在项目根目录的终端中粘贴并运行。";
-      timer = setTimeout(() => {
+  for (const command of all(".start .command")) {
+    const copy = one("button", command);
+    const status = command.nextElementSibling;
+    const initial = status.textContent;
+    let timer;
+    copy.addEventListener("click", async () => {
+      clearTimeout(timer);
+      const cmd = one("code", command);
+      try {
+        await navigator.clipboard.writeText(cmd.textContent);
+        copy.classList.add("success");
+        status.textContent = "已复制。在项目根目录的终端中粘贴并运行。";
+        timer = setTimeout(() => {
+          copy.classList.remove("success");
+          status.textContent = initial;
+        }, 2500);
+      } catch {
         copy.classList.remove("success");
-        status.textContent = initial;
-      }, 2500);
-    } catch {
-      copy.classList.remove("success");
-      const range = document.createRange();
-      range.selectNodeContents(cmd);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      status.textContent = "浏览器未允许自动复制。请手动复制选中的启动命令。";
-    }
-  });
+        const range = document.createRange();
+        range.selectNodeContents(cmd);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = "浏览器未允许自动复制。请手动复制选中的启动命令。";
+      }
+    });
+  }
 
   // The page, keyboard shortcuts and inline controls also work without GSAP.
   const { gsap, ScrollTrigger } = window;
