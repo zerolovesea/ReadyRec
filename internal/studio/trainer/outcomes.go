@@ -87,5 +87,5 @@ func (v *service) evaluateReplay(ctx context.Context, w http.ResponseWriter, r *
 		core.Error(w, 409, "REPLAY_STALE", "模型状态已改变，请重新检查。")
 		return
 	}
-	core.JSON(w, 200, map[string]any{"matched": len(matched), "rows": len(original), "as_of": asOf, "metrics": summary})
+	core.JSON(w, 200, map[string]any{"matched": len(matched), "rows": len(original), "as_of": asOf.Truncate(time.Microsecond), "metrics": summary})
 }

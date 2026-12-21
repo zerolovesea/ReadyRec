@@ -184,7 +184,8 @@ func LoadOutcomes(ctx context.Context, s *core.Store, project, snapshot string, 
 	}
 	recipe.Nodes, recipe.Group, recipe.Available = nil, "", ""
 	if recipe.Time != "" {
-		recipe.AsOf = asOf.UTC().Format(time.RFC3339Nano)
+		// The event clock uses microseconds. Never round a cutoff up to a future label.
+		recipe.AsOf = asOf.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano)
 	}
 	watermark, err := recipe.watermark()
 	if err != nil {

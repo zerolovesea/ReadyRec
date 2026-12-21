@@ -45,6 +45,24 @@ func uploadSnapshot(t *testing.T, m *http.ServeMux, parent, table, content strin
 	return s
 }
 
+func TestOutcomeWatermarkTruncatesSubmicrosecondClock(t *testing.T) {
+	s, m := setup(t)
+	data.Register(m, s, "")
+	snap := uploadSnapshot(t, m, "", "outcomes", "user_id,event,y,ready\n"+
+		"u1,1750000000,1,1750000100123456\n"+
+		"u2,1750000000,1,1750000100123457\n")
+	recipe := data.Recipe{User: "user_id", Time: "event", Label: "y", LabelReady: "ready", LabelKind: "binary", Threshold: .5}
+	// A nanosecond-resolution clock is still just before the second label matures.
+	asOf := time.Unix(1750000100, 123456999)
+	rows, err := data.LoadOutcomes(t.Context(), s, "p", snap.ID, recipe, asOf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].User != "u1" || rows[0].Known != asOf.UnixMicro() {
+		t.Fatalf("unexpected mature labels: %+v", rows)
+	}
+}
+
 func TestNewSnapshotPrediction(t *testing.T) {
 	s, m := setup(t)
 	data.Register(m, s, "")
