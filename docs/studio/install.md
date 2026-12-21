@@ -4,11 +4,12 @@
 
 | 已有环境 | 建议方式 | 项目位置 |
 | --- | --- | --- |
+| macOS 12+ 或 Linux（glibc 2.17+），ARM64 或 x86-64，Python 3.10+ | 用 [pip](#pip) 或 [uv](#uv) 从 [PyPI](https://pypi.org/project/readyrec-studio/) 安装 | 启动目录中的 `.readyrec-studio/` |
 | 已安装 Docker 和 Compose，含 Windows 的 Linux 容器 | [Compose](#docker-compose) | 命名卷中的 `/data/.readyrec-studio` |
 | macOS 或 Linux，已有对应平台的 wheel | [pip](#pip) 或 [uv](#uv) 安装离线包 | 启动目录中的 `.readyrec-studio/` |
 | 有 Go、Node.js 和 npm | [本机启动](#本机启动)或从源码用 pip、uv 安装 | 启动脚本使用仓库根目录，已安装的命令使用当前目录 |
 
-从源码构建时，请在仓库根目录执行下列步骤。下载 wheel 安装时无需检出源码。
+从 PyPI 安装预编译包或使用离线 wheel，无需下载源码，也无需安装 Go、Node.js 或 npm。使用 Docker 或从源码运行时，先获取源码并进入仓库根目录。
 
 ```sh
 git clone https://github.com/zerolovesea/ReadyRec.git
@@ -65,22 +66,32 @@ services:
 
 ## pip
 
-使用 Python 3.10+。在 macOS 或 Linux 上创建独立环境，下面的安装方式任选一种。
+在 macOS 或 Linux 上，使用 Python 3.10+ 创建独立环境，从 [PyPI](https://pypi.org/project/readyrec-studio/) 安装。
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
+pip install readyrec-studio
+readyrec-studio
 ```
 
-- **从源码安装**。在仓库根目录运行 `python -m pip install .`。需要 Go 1.25+、Node.js 24 和 npm。也可用 `python -m pip install "git+https://github.com/zerolovesea/ReadyRec.git"` 从 GitHub 获取源码。
-- **离线安装**。从 [GitHub Actions](https://github.com/zerolovesea/ReadyRec/actions/workflows/wheels.yml) 的成功构建中下载对应系统和 CPU 的 Artifact，解压到单独目录。在该目录执行 `python -m pip install --no-index ./readyrec_studio-*.whl`。预编译包适用于 macOS 12+ 和 glibc 2.17+ 的 Linux，支持 ARM64 和 x86-64，无需安装 Go、Node.js 或 npm。
-- **从 PyPI 安装**。首次正式发布后，可运行 `python -m pip install --upgrade readyrec-studio` 或 `uv tool install readyrec-studio`。开发版可先使用上面两种方式。
+启动器会打开浏览器。以后回到同一目录执行 `.venv/bin/readyrec-studio`，或用 `readyrec-studio -data "$HOME/.readyrec-studio"` 固定工作区。升级时在已激活的虚拟环境中执行 `python -m pip install --upgrade readyrec-studio`。卸载用 `python -m pip uninstall readyrec-studio`，工作区保留。
 
-安装后执行 `readyrec-studio -data "$HOME/.readyrec-studio"`。以后在同一虚拟环境启动，也可直接运行 `.venv/bin/readyrec-studio`。卸载用 `python -m pip uninstall readyrec-studio`，工作区保留。
+也可在已激活的虚拟环境中选择以下安装方式。
+
+- **离线安装**。从 [PyPI 文件列表](https://pypi.org/project/readyrec-studio/#files) 下载对应系统和 CPU 的 wheel，放入单独目录。在该目录执行 `python -m pip install --no-index ./readyrec_studio-*.whl`。如需开发版，可从 [GitHub Actions](https://github.com/zerolovesea/ReadyRec/actions/workflows/wheels.yml) 的成功构建中下载对应的 Artifact 并解压。
+- **从源码安装**。在仓库根目录运行 `python -m pip install .`。需要 Go 1.25+、Node.js 24 和 npm。也可用 `python -m pip install "git+https://github.com/zerolovesea/ReadyRec.git"` 从 GitHub 获取源码。
 
 ## uv
 
-[uv 工具安装](https://docs.astral.sh/uv/concepts/tools/)支持从本地 wheel 或源代码安装。当前提供 macOS 和 Linux 的 ARM64、x86-64 构建，需可用的 Python 3.10+ 供 uv 管理工具。工作台及备份命令均为本机 Go 可执行文件，已内嵌前端。
+[uv 工具安装](https://docs.astral.sh/uv/concepts/tools/)会创建独立环境。使用 Python 3.10+，直接从 PyPI 安装工作台和备份命令。
+
+```sh
+uv tool install readyrec-studio
+readyrec-studio
+```
+
+临时试用可运行 `uvx readyrec-studio`。升级已安装的工具时，执行 `uv tool upgrade readyrec-studio`。
 
 ### 从已有 wheel 安装
 
@@ -111,6 +122,7 @@ readyrec-studio
 1. 在 [PyPI](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) 和 [TestPyPI](https://test.pypi.org/manage/account/publishing/) 分别为 `readyrec-studio` 配置 GitHub Trusted Publisher。所有者为 `zerolovesea`，仓库名为 `ReadyRec`，工作流文件名为 `wheels.yml`。对应 GitHub 环境为 `pypi` 和 `testpypi`，建议限制环境允许的发布分支。无需在仓库存储 PyPI 令牌。
 2. 在 `dev` 更新 `pyproject.toml` 的版本号，推送后自动发布到 TestPyPI。首次添加打包配置、新建分支或版本号未变时只构建。
 3. 在 `main` 更新为新的三段式正式版本号，如 `0.1.0`。四个平台的检查都通过后，工作流才会向 PyPI 上传这四个 wheel 和一份源码包。`0.1.0.dev0` 这样的开发版不会从 `main` 发布。
+4. 正式发布后，四个平台分别从 PyPI 安装刚发布的版本，验证工作台启动、一次性登录和项目读写。重跑时，如果 PyPI 已经有完整的同名文件集，且源码包 SHA-256 与构建一致，则跳过重复上传并重新验证安装。
 
 ## 本机启动
 

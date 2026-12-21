@@ -98,7 +98,7 @@
       try {
         await navigator.clipboard.writeText(cmd.textContent);
         copy.classList.add("success");
-        status.textContent = "已复制。在项目根目录的终端中粘贴并运行。";
+        status.textContent = "已复制。请在终端中粘贴并运行。";
         timer = setTimeout(() => {
           copy.classList.remove("success");
           status.textContent = initial;

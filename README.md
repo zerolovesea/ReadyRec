@@ -23,14 +23,40 @@ ReadyRec 是一款可视化的推荐系统开发工具。导入一张用户行�
 
 ## 快速开始
 
-想先看效果？[在线体验](https://readyrec.work/#case)使用模拟的独立站商品数据。要用自己的数据，可在本机运行工作台，先获取源码。
+[在线体验](https://readyrec.work/#case)使用模拟的独立站商品数据。要用自己的数据，请在本机安装工作台。
+
+### 从 PyPI 安装
+
+使用 Python 3.10+。在 macOS 12+ 或 Linux（glibc 2.17+）的 ARM64 和 x86-64 设备上，可直接安装 [readyrec-studio](https://pypi.org/project/readyrec-studio/)，无需下载源码、安装 Go 或 Node.js。
+
+**使用 pip**，在虚拟环境中安装并启动。
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install readyrec-studio
+readyrec-studio
+```
+
+**使用 uv**，由 uv 管理独立环境。
+
+```sh
+uv tool install readyrec-studio
+readyrec-studio
+```
+
+启动后浏览器会自动打开。第一次使用可导入下方的电影评分样例。本机训练使用 CPU，无需 GPU。项目默认保存在启动目录的 `.readyrec-studio/`。
+
+### 使用 Docker 或从源码运行
+
+先获取源码并进入仓库根目录。
 
 ```sh
 git clone https://github.com/zerolovesea/ReadyRec.git
 cd ReadyRec
 ```
 
-**已安装 Docker**，用 Compose 启动，无需在宿主机安装 Go 或 Node.js。
+**Docker Compose** 无需在宿主机安装 Go 或 Node.js。
 
 ```sh
 docker compose up --build -d --wait
@@ -39,23 +65,7 @@ docker compose exec -T studio readyrec-studio -url
 
 打开第二条命令输出的链接。链接仅能使用一次，5 分钟内有效，过期后重新执行第二条命令。运行 `docker compose down` 停止服务，工作区保留在命名卷中。
 
-**已安装 [Go 1.25+](go.mod)、Node.js 24 和 npm**，可运行 `scripts/start-studio.command`，macOS 也可双击启动。希望安装为命令行工具时，在仓库根目录使用 [uv](https://docs.astral.sh/uv/concepts/tools/)。
-
-```sh
-uv tool install .
-readyrec-studio
-```
-
-也可用 Python 3.10+ 和 pip 从源码安装。已下载[预编译 wheel](docs/studio/install.md#pip) 时可跳过 Go 和 Node.js。
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install .
-readyrec-studio
-```
-
-本机启动器会打开浏览器。第一次使用时可导入下方的电影评分样例。本机训练使用 CPU，无需 GPU。
+**从源码运行**需要 [Go 1.25+](go.mod)、Node.js 24 和 npm。运行 `scripts/start-studio.command`，macOS 也可双击启动。要从源码安装命令，可在虚拟环境中执行 `python -m pip install .` 或使用 `uv tool install .`。
 
 [安装与部署指南](docs/studio/install.md)包含离线 wheel、uvx、端口调整、DuckDB 挂载、升级与备份。
 

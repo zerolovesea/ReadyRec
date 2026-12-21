@@ -23,7 +23,33 @@ ReadyRec is a visual tool for building recommendation systems. Import a spreadsh
 
 ## Quick start
 
-Try the [live demo](https://readyrec.work/#case) with simulated storefront activity. To use your own data, get the source first.
+Try the [live demo](https://readyrec.work/#case) with simulated storefront activity. To use your own data, install Studio locally.
+
+### Install from PyPI
+
+Use Python 3.10+ on macOS 12+ or Linux with glibc 2.17+. [ReadyRec Studio](https://pypi.org/project/readyrec-studio/) includes prebuilt wheels for ARM64 and x86-64. You can skip the source checkout, Go and Node.js.
+
+**With pip**, create a virtual environment, install Studio and start it.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install readyrec-studio
+readyrec-studio
+```
+
+**With uv**, install Studio in an isolated environment.
+
+```sh
+uv tool install readyrec-studio
+readyrec-studio
+```
+
+Studio opens your browser and stores projects in `.readyrec-studio/` under the startup directory. Import the sample movie ratings below to get started. Local training uses the CPU.
+
+### Run with Docker or from source
+
+Get the source and enter the repository directory.
 
 ```sh
 git clone https://github.com/zerolovesea/ReadyRec.git
@@ -39,23 +65,9 @@ docker compose exec -T studio readyrec-studio -url
 
 Open the private link printed by the second command. It works once and expires in five minutes. Repeat that command for a new link. Stop the service with `docker compose down`. The named volume keeps your workspace.
 
-**With [Go 1.25+](go.mod), Node.js 24 and npm**, run `scripts/start-studio.command` or double-click the launcher on macOS. To install the CLI from this checkout using [uv](https://docs.astral.sh/uv/concepts/tools/), run the following commands.
+**Building from source** requires [Go 1.25+](go.mod), Node.js 24 and npm. Run `scripts/start-studio.command` or double-click it on macOS. To install from this checkout, run `python -m pip install .` in a virtual environment or use `uv tool install .`.
 
-```sh
-uv tool install .
-readyrec-studio
-```
-
-Alternatively, install from source using Python 3.10+ and pip. [Prebuilt wheels](docs/studio/install.md#pip) work without Go or Node.js.
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install .
-readyrec-studio
-```
-
-The local launcher opens your browser. Import the sample movie ratings below. Local training uses the CPU. For more options including a prebuilt wheel, uvx and Docker mounts, see the [installation guide](docs/studio/install.md) in Chinese.
+For offline wheels, uvx, Docker mounts and backups, see the [installation guide](docs/studio/install.md) in Chinese.
 
 ## Movie recommendations
 
