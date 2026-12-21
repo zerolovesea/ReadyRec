@@ -78,6 +78,7 @@ class Dashboard:
         self.proc = subprocess.Popen(
             [
                 "./readyrec",
+                "serve",
                 "-data",
                 "ledger",
                 "-protocol",
@@ -284,7 +285,7 @@ def run(work: Path, archive: Path, browser: bool = False) -> None:
     repo = Path(__file__).resolve().parents[1]
     variant = os.getenv("RR_SPARK_VARIANT", "default") if browser else "default"
     events = int(os.environ["RR_CAPACITY_ROWS"]) if variant == "capacity" else 0
-    env = setup(work, archive, "readyrec", events=events)
+    env = setup(work, archive, events=events)
     env["RR_SPARK_VARIANT"] = variant
     register_sink(work, env)
     env["RR_ADMIN_TOKEN"] = secrets.token_hex(32)

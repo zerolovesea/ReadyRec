@@ -1,14 +1,13 @@
 # Spark 课程按日刷新
 
-[readyrec-spark-refresh](../cmd/readyrec-spark-refresh/main.go) 供外部定时器调用。一次只处理一个上海业务日的课程首页全量批次，最远生成待审核的预测名单。审批、发布、恢复和交付都由管理员另行操作。使用本机 Go 课程执行器时见[本机刷新](refresh.md)。
+[readyrec spark-refresh](../internal/cli/sparkrefresh) 供外部定时器调用。一次只处理一个上海业务日的课程首页全量批次，最远生成待审核的预测名单。审批、发布、恢复和交付都由管理员另行操作。使用本机 Go 课程执行器时见[本机刷新](refresh.md)。
 
 ## 部署和调用
 
-按 [Spark 部署说明](warehouse.md) 在提交节点启动已登记的 v2 服务。命令与服务使用同一份 `-spark-config` 和 `-spark-profile`。定时器读取受信配置、计划、授权、输入清单、特征、预算及主体范围摘要，并检查五路投影文件均为非空普通文件。原始表内容、控制库和结果分片由服务负责核验。由凭据管理器为进程注入 `RR_ADMIN_TOKEN`，避免令牌进入参数、任务和日志。该令牌拥有管理权限，请限制调度账号和脚本修改权限。
+先[安装 ReadyRec](studio/install.md)，再按 [Spark 部署说明](warehouse.md) 在提交节点启动已登记的 v2 服务。命令与服务使用同一份 `-spark-config` 和 `-spark-profile`。定时器读取受信配置、计划、授权、输入清单、特征、预算及主体范围摘要，并检查五路投影文件均为非空普通文件。原始表内容、控制库和结果分片由服务负责核验。由凭据管理器为进程注入 `RR_ADMIN_TOKEN`，避免令牌进入参数、任务和日志。该令牌拥有管理权限，请限制调度账号和脚本修改权限。
 
 ```sh
-go build -o readyrec-spark-refresh ./cmd/readyrec-spark-refresh
-./readyrec-spark-refresh -addr 127.0.0.1:8080 \
+readyrec spark-refresh -addr 127.0.0.1:8080 \
   -spark-config "$SPARK_CONFIG" -spark-profile "$SPARK_PROFILE" \
   -day "$BUSINESS_DAY" -timeout 1h
 ```
@@ -35,7 +34,7 @@ go build -o readyrec-spark-refresh ./cmd/readyrec-spark-refresh
 ## 本机复核
 
 ```sh
-go test -race -count=1 ./internal/sparkrefresh ./cmd/readyrec-spark-refresh
+go test -race -count=1 ./internal/sparkrefresh ./internal/cli/sparkrefresh
 python3 scripts/check_spark_refresh.py /path/to/ml-100k.zip
 python3 scripts/check_spark_refresh.py --task /path/to/ml-100k.zip
 ```

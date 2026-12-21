@@ -164,7 +164,7 @@ def check(api: Dashboard, strategy: dict) -> None:
 
 
 def run(work: Path, archive: Path, strategy: dict) -> None:
-    env = setup(work, archive, "readyrec")
+    env = setup(work, archive)
     register_sink(work, env)
     env["RR_ADMIN_TOKEN"] = secrets.token_hex(32)
     subprocess.run(

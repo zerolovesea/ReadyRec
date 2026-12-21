@@ -1,4 +1,4 @@
-package main
+package spark
 
 import (
 	"bytes"
@@ -6,11 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"readyrec/internal/cli"
 	"readyrec/internal/store"
 	"readyrec/internal/warehouse"
 )
@@ -57,7 +59,7 @@ func TestSealCommand(t *testing.T) {
 	common := []string{"-config", filepath.Join(dir, "config"), "-data", ledger}
 	run := func(op string, args ...string) ([]byte, error) {
 		var out bytes.Buffer
-		err := execute(t.Context(), append(append([]string{op}, common...), args...), &out)
+		err := execute(t.Context(), cli.New("spark", &out, io.Discard), append(append([]string{op}, common...), args...))
 		return out.Bytes(), err
 	}
 	data, err := run("submit", "-job", filepath.Join(dir, "job"))
@@ -122,7 +124,7 @@ func TestPreviewInput(t *testing.T) {
 		{"preview", "-attempt", "a", "-top-k", "2", "raw"},
 		{"preview", "-attempt", "a", "-top-k", "21"},
 	} {
-		if err := execute(t.Context(), args, &out); err == nil || out.Len() > 0 {
+		if err := execute(t.Context(), cli.New("spark", &out, &out), args); err == nil || out.Len() > 0 {
 			t.Fatal("command accepted unsafe arguments")
 		}
 	}

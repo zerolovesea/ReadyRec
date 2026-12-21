@@ -6,7 +6,7 @@
 
 ### 启动
 
-如需 Docker Compose、pip、uv 或离线安装包，参见[安装与部署指南](docs/studio/install.md)。
+在 Python 3.10+ 虚拟环境中执行 `pip install readyrec`，或用 `uv tool install readyrec` 安装。执行 `readyrec` 即可启动工作台及后端。Docker、离线包和子命令见[安装与部署指南](docs/studio/install.md)。
 
 在 macOS 上双击 [start-studio.command](scripts/start-studio.command)，也可在仓库根目录运行以下命令。首次构建需要 [Go](go.mod)、Node.js 和 npm，推荐使用 Node.js 24。
 
@@ -16,7 +16,7 @@ scripts/start-studio.command
 
 启动器在本机回环地址启动服务并打开浏览器，无需令牌。会话过期时重新运行即可。按 Ctrl+C 停止服务。修改源码后需先停服，再运行 `RR_REBUILD=1 scripts/start-studio.command`。
 
-工作区默认保存在 `.readyrec-studio`，请与旧版数据目录分开。运行 `make studio` 可同时构建备份工具，详见[计划任务和历史副本](docs/studio/contracts/operations.md)。
+工作区默认保存在 `.readyrec-studio`，请与旧版数据目录分开。运行 `make studio` 构建的 `dist/readyrec` 包含 `backup` 和 `restore` 子命令，详见[计划任务和历史副本](docs/studio/contracts/operations.md)。
 
 ### 从数据到发布
 
@@ -58,14 +58,14 @@ ReadyRec 是面向小型数据团队的推荐工作台。一个 Go 进程提供�
 
 ### 启动旧版工作台
 
-在仓库根目录构建。需要 Go 工具链、Node.js 和 npm，建议使用 Node 22.13+ LTS。Go 版本由 [go.mod](go.mod) 指定。用 npm 锁文件安装、从两套 OpenAPI 生成前端类型及运行时校验器，再把前端资源嵌入程序。初次构建需要访问依赖源。
+安装好命令后，使用 `readyrec serve` 启动 v1/v2 服务。下面演示在仓库根目录从源码构建并运行，需要 Go 工具链、Node.js 24 和 npm。Go 版本由 [go.mod](go.mod) 指定。用 npm 锁文件安装、从两套 OpenAPI 生成前端类型及运行时校验器，再把前端资源嵌入程序。初次构建需要访问依赖源。
 
 ```sh
 make build
 export RR_ADMIN_TOKEN="$(openssl rand -hex 32)"
 export RR_SERVICE_TOKEN="$(openssl rand -hex 32)"
 printf '%s' "$RR_ADMIN_TOKEN" | pbcopy
-./dist/readyrec -data .readyrec
+./dist/readyrec serve -data .readyrec
 ```
 
 macOS 的 `pbcopy` 会将本次管理令牌放入剪贴板。也可由部署方从密钥管理器注入令牌，在页面手动输入。勿将令牌放入 URL、共享终端记录或仓库。
@@ -75,7 +75,7 @@ macOS 的 `pbcopy` 会将本次管理令牌放入剪贴板。也可由部署方�
 课程演示使用独立目录。使用同一终端的令牌启动，或在另一终端单独设置管理令牌。
 
 ```sh
-./dist/readyrec -protocol 2 -addr 127.0.0.1:8081 -data .readyrec-course \
+./dist/readyrec serve -protocol 2 -addr 127.0.0.1:8081 -data .readyrec-course \
   -batch-config docs/reference/examples/course_home/task.json
 ```
 
@@ -98,7 +98,7 @@ macOS 的 `pbcopy` 会将本次管理令牌放入剪贴板。也可由部署方�
 bash scripts/check_spark_cluster.sh "$MOVIELENS_ZIP" --interactive
 ```
 
-## 配置与运维
+## 旧版服务配置与运维
 
 | 配置 | 用途 |
 | --- | --- |
@@ -115,11 +115,11 @@ bash scripts/check_spark_cluster.sh "$MOVIELENS_ZIP" --interactive
 ## 开发与验证
 
 ```sh
-make package      # 单机程序、备份、刷新命令和 SHA-256 校验文件
+make package      # 统一命令和 SHA-256 校验文件
 make package-yarn # Linux amd64 提交端工具、JVM 源码、构建脚本和校验文件
 make check        # 类型、ESLint、Vitest、gofmt、依赖校验、go vet、竞态测试
 make browser      # 真实 Go 服务、临时 SQLite 和 Chrome，运行两种工作区
-make tools worker # 构建 Spark 提交、交付、刷新工具与 JVM 薄 JAR，后者依赖本机 Spark
+make tools worker # 构建统一命令与 JVM 薄 JAR，后者依赖本机 Spark
 ```
 
 - 在仓库根目录运行 `make graph-check`，检查集群任务记录和 Hive 回查逻辑。

@@ -1,4 +1,4 @@
-name: Build and publish ReadyRec Studio
+name: Build and publish ReadyRec
 
 on:
   push:
@@ -43,31 +43,30 @@ jobs:
         run: |
           uv build --out-dir dist/packages
           uvx --from twine==7.0.0 twine check --strict dist/packages/*
-      - name: Install offline with pip and uv and test both launchers
+      - name: Install offline with pip and uv and test the unified CLI
         run: |
           uv venv --seed "$RUNNER_TEMP/pip-test"
           bin="$RUNNER_TEMP/pip-test/bin"
           "$bin/python" -m pip install --no-index dist/packages/*.whl
-          test -x "$bin/readyrec-studio-backup"
-          python3 scripts/check-studio-install.py "$bin/readyrec-studio"
+          test ! -e "$bin/readyrec-studio"
+          test ! -e "$bin/readyrec-studio-backup"
+          python3 scripts/check-studio-install.py "$bin/readyrec"
           uv tool install --offline dist/packages/*.whl
-          python3 scripts/check-studio-install.py "$(uv tool dir --bin)/readyrec-studio"
-      - name: Verify Linux wheels contain static executables
+          python3 scripts/check-studio-install.py "$(uv tool dir --bin)/readyrec"
+      - name: Verify the Linux executable is static
         if: runner.os == 'Linux'
         run: |
-          for command in readyrec-studio readyrec-studio-backup; do
-            readelf -l -d "$RUNNER_TEMP/pip-test/bin/$command" > "$RUNNER_TEMP/elf"
-            if grep -E 'INTERP|NEEDED' "$RUNNER_TEMP/elf"; then exit 1; fi
-          done
+          readelf -l -d "$RUNNER_TEMP/pip-test/bin/readyrec" > "$RUNNER_TEMP/elf"
+          if grep -E 'INTERP|NEEDED' "$RUNNER_TEMP/elf"; then exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: readyrec-studio-${{ matrix.runner }}
+          name: readyrec-${{ matrix.runner }}
           path: dist/packages/*.whl
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.runner == 'ubuntu-24.04'
         with:
-          name: readyrec-studio-source
+          name: readyrec-source
           path: dist/packages/*.tar.gz
           if-no-files-found: error
 
@@ -127,7 +126,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: readyrec-studio-*
+          pattern: readyrec-*
           merge-multiple: true
           path: dist
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -143,7 +142,7 @@ jobs:
           import hashlib, json, os, urllib.error, urllib.request
           from pathlib import Path
 
-          url = f"https://pypi.org/pypi/readyrec-studio/{os.environ['VERSION']}/json"
+          url = f"https://pypi.org/pypi/readyrec/{os.environ['VERSION']}/json"
           try:
               with urllib.request.urlopen(url, timeout=30) as response:
                   release = json.load(response)
@@ -206,12 +205,13 @@ jobs:
           source "$RUNNER_TEMP/clean/bin/activate"
           cd "$RUNNER_TEMP"
           for attempt in 1 2 3 4 5; do
-            if pip install --index-url https://pypi.org/simple --only-binary=:all: "readyrec-studio==$VERSION"; then
+            if pip install --index-url https://pypi.org/simple --only-binary=:all: "readyrec==$VERSION"; then
               break
             fi
             if [[ "$attempt" == 5 ]]; then exit 1; fi
             sleep 15
           done
           pip check
-          test -x "$VIRTUAL_ENV/bin/readyrec-studio-backup"
-          python "$GITHUB_WORKSPACE/scripts/check-studio-install.py" "$VIRTUAL_ENV/bin/readyrec-studio"
+          test "$(readyrec version)" = "readyrec $VERSION"
+          test ! -e "$VIRTUAL_ENV/bin/readyrec-studio"
+          python "$GITHUB_WORKSPACE/scripts/check-studio-install.py" "$VIRTUAL_ENV/bin/readyrec"

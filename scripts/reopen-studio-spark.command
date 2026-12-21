@@ -75,7 +75,7 @@ for kind in ("user", "detail"):
 PY
 address="127.0.0.1:$port"
 log=$(mktemp "$PWD/reopen.XXXXXXXX")
-RR_ADMIN_TOKEN="$token" ./readyrec -protocol 2 -addr "$address" -data "$PWD/ledger" \
+RR_ADMIN_TOKEN="$token" ./readyrec serve -protocol 2 -addr "$address" -data "$PWD/ledger" \
     -spark-config "$RR_SPARK_CONFIG" -spark-profile "$PWD/profile.json" </dev/null >"$log" 2>&1 &
 pid=$!
 trap 'kill -TERM "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT

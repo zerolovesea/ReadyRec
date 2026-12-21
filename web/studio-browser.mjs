@@ -13,8 +13,8 @@ const root = await mkdtemp(join(tmpdir(), 'readyrec-studio-test-'))
 let browser
 let worker
 try {
-  const binary = join(root, 'readyrec-studio')
-  execFileSync('go', ['build', '-o', binary, '../cmd/readyrec-studio'], { stdio: 'inherit' })
+  const binary = join(root, 'readyrec')
+  execFileSync('go', ['build', '-o', binary, '../cmd/readyrec'], { stdio: 'inherit' })
   worker = spawn(binary, ['-open=false', '-gateway', '', '-movies', '', '-data', join(root, 'workspace')], {
     cwd: root,
     env: { HOME: root, TMPDIR: root, PATH: process.env.PATH },

@@ -27,25 +27,27 @@ ReadyRec 是一款可视化的推荐系统开发工具。导入一张用户行�
 
 ### 从 PyPI 安装
 
-使用 Python 3.10+。在 macOS 12+ 或 Linux（glibc 2.17+）的 ARM64 和 x86-64 设备上，可直接安装 [readyrec-studio](https://pypi.org/project/readyrec-studio/)，无需下载源码、安装 Go 或 Node.js。
+使用 Python 3.10+。在 macOS 12+ 或 Linux（glibc 2.17+）的 ARM64 和 x86-64 设备上，可直接安装 [readyrec](https://pypi.org/project/readyrec/)，无需下载源码、安装 Go 或 Node.js。
 
 **使用 pip**，在虚拟环境中安装并启动。
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-pip install readyrec-studio
-readyrec-studio
+pip install readyrec
+readyrec
 ```
 
 **使用 uv**，由 uv 管理独立环境。
 
 ```sh
-uv tool install readyrec-studio
-readyrec-studio
+uv tool install readyrec
+readyrec
 ```
 
-启动后浏览器会自动打开。第一次使用可导入下方的电影评分样例。本机训练使用 CPU，无需 GPU。项目默认保存在启动目录的 `.readyrec-studio/`。
+`readyrec` 会同时启动工作台和 v3 后端，并自动打开浏览器。第一次使用可导入下方的电影评分样例。本机训练使用 CPU，无需 GPU。项目默认保存在启动目录的 `.readyrec-studio/`。
+
+临时体验可直接运行 `uvx readyrec`。用 `readyrec --help` 查看命令，`readyrec version` 查看版本。旧版 v1/v2 服务改用 `readyrec serve`，备份、刷新和 Spark 作业见[子命令说明](docs/studio/install.md#命令一览)。
 
 ### 使用 Docker 或从源码运行
 
@@ -60,7 +62,7 @@ cd ReadyRec
 
 ```sh
 docker compose up --build -d --wait
-docker compose exec -T studio readyrec-studio -url
+docker compose exec -T studio readyrec -url
 ```
 
 打开第二条命令输出的链接。链接仅能使用一次，5 分钟内有效，过期后重新执行第二条命令。运行 `docker compose down` 停止服务，工作区保留在命名卷中。

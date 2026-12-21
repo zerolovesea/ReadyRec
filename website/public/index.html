@@ -1194,7 +1194,7 @@ SOFTWARE.
     <section class="wrap section start" id="launch" aria-labelledby="launch-title">
       <div>
         <h2 id="launch-title">安装与启动</h2>
-        <p>在 macOS 12+ 或 Linux（glibc 2.17+）上，使用 Python 3.10+ 和 pip 或 uv 从 <a href="https://pypi.org/project/readyrec-studio/" target="_blank" rel="noopener noreferrer">PyPI 安装 ReadyRec Studio</a>。ARM64 和 x86-64 设备无需下载源码。</p>
+        <p>在 macOS 12+ 或 Linux（glibc 2.17+）上，使用 Python 3.10+ 和 pip 或 uv 从 <a href="https://pypi.org/project/readyrec/" target="_blank" rel="noopener noreferrer">PyPI 安装 ReadyRec</a>。ARM64 和 x86-64 设备无需下载源码。</p>
         <p>使用 Docker 或从源码构建时，请先从 <a href="https://github.com/zerolovesea/ReadyRec" target="_blank" rel="noopener noreferrer">GitHub 下载 ReadyRec</a> 并解压。</p>
       </div>
       <div>
@@ -1202,33 +1202,33 @@ SOFTWARE.
         <div class="row command">
           <svg aria-hidden="true" focusable="false" class="lucide lucide-terminal" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 19h8" /> <path d="m4 17 6-6-6-6" /> </svg> <code id="cmd">python3 -m venv .venv
 . .venv/bin/activate
-pip install readyrec-studio
-readyrec-studio</code>
+pip install readyrec
+readyrec</code>
           <button class="swap" id="copy" aria-label="复制 pip 安装和启动命令">
             <span><svg aria-hidden="true" focusable="false" class="lucide lucide-copy" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /> </svg> 复制</span><span aria-hidden="true"><svg aria-hidden="true" focusable="false" class="lucide lucide-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M20 6 9 17l-5-5" /> </svg> 已复制</span>
           </button>
         </div>
         <p role="status" id="copy-status"></p>
-        <p>启动后浏览器会自动打开。下次在同一目录运行 <code>.venv/bin/readyrec-studio</code>。</p>
+        <p>工作台和后端会一同启动，浏览器自动打开。下次在同一目录运行 <code>.venv/bin/readyrec</code>。</p>
         <details>
           <summary>用 uv 安装并启动 <svg aria-hidden="true" focusable="false" class="lucide lucide-plus" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="M12 5v14" /> </svg></summary>
-          <p>uv 会为工作台创建独立环境。</p>
+          <p>uv 会为工作台创建独立环境。也可直接运行 <code>uvx readyrec</code> 临时试用。</p>
           <div class="row command">
-            <svg aria-hidden="true" focusable="false" class="lucide lucide-terminal" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 19h8" /> <path d="m4 17 6-6-6-6" /> </svg> <code>uv tool install readyrec-studio
-readyrec-studio</code>
+            <svg aria-hidden="true" focusable="false" class="lucide lucide-terminal" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 19h8" /> <path d="m4 17 6-6-6-6" /> </svg> <code>uv tool install readyrec
+readyrec</code>
             <button class="swap" aria-label="复制 uv 安装和启动命令">
               <span><svg aria-hidden="true" focusable="false" class="lucide lucide-copy" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /> </svg> 复制</span><span aria-hidden="true"><svg aria-hidden="true" focusable="false" class="lucide lucide-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M20 6 9 17l-5-5" /> </svg> 已复制</span>
             </button>
           </div>
           <p role="status"></p>
-          <p>工作台默认在启动目录保存项目。下次使用时，在同一目录运行 <code>readyrec-studio</code>。</p>
+          <p>工作台默认在启动目录保存项目。下次使用时，在同一目录运行 <code>readyrec</code>。</p>
         </details>
         <details>
           <summary>用 Docker Compose 启动 <svg aria-hidden="true" focusable="false" class="lucide lucide-plus" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="M12 5v14" /> </svg></summary>
           <p>在下载的源码根目录执行。使用 Linux 容器和支持 <code>--wait</code> 的 Compose。项目保存在 Docker 命名卷中。</p>
           <div class="row command">
             <svg aria-hidden="true" focusable="false" class="lucide lucide-terminal" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 19h8" /> <path d="m4 17 6-6-6-6" /> </svg> <code>docker compose up --build -d --wait
-docker compose exec -T studio readyrec-studio -url</code>
+docker compose exec -T studio readyrec -url</code>
             <button class="swap" aria-label="复制 Docker 启动命令">
               <span><svg aria-hidden="true" focusable="false" class="lucide lucide-copy" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /> </svg> 复制</span><span aria-hidden="true"><svg aria-hidden="true" focusable="false" class="lucide lucide-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M20 6 9 17l-5-5" /> </svg> 已复制</span>
             </button>
@@ -1249,9 +1249,14 @@ docker compose exec -T studio readyrec-studio -url</code>
           <p>首次运行会安装依赖并构建工作台。</p>
         </details>
         <details>
+          <summary>如何管理服务和备份？ <svg aria-hidden="true" focusable="false" class="lucide lucide-plus" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="M12 5v14" /> </svg></summary>
+          <p>运行 <code>readyrec --help</code> 查看命令，<code>readyrec version</code> 查看版本。<code>readyrec studio</code> 和 <code>readyrec</code> 都会启动个人工作台。</p>
+          <p>工作台停止后可用 <code>readyrec backup</code> 备份历史，用 <code>readyrec restore</code> 恢复只读副本。旧版 v1/v2 服务由 <code>readyrec serve</code> 启动，需单独配置令牌和工作区。</p>
+        </details>
+        <details>
           <summary>如何使用公开的电影样例？ <svg aria-hidden="true" focusable="false" class="lucide lucide-plus" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="M12 5v14" /> </svg></summary>
           <p>阅读 <a href="https://files.grouplens.org/datasets/movielens/ml-100k/README" target="_blank" rel="noreferrer">GroupLens 使用条款</a>。按条款获取 <a href="https://grouplens.org/datasets/movielens/100k/" target="_blank" rel="noreferrer">MovieLens 100K</a>，保留压缩包。使用 pip 或 uv 安装后，运行</p>
-          <code>readyrec-studio -movies /path/to/ml-100k.zip</code>
+          <code>readyrec -movies /path/to/ml-100k.zip</code>
           <p>将示例路径替换为本机文件路径。更改启动参数前先停止运行中的工作台。</p>
         </details>
       </div>

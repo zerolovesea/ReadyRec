@@ -27,25 +27,27 @@ Try the [live demo](https://readyrec.work/#case) with simulated storefront activ
 
 ### Install from PyPI
 
-Use Python 3.10+ on macOS 12+ or Linux with glibc 2.17+. [ReadyRec Studio](https://pypi.org/project/readyrec-studio/) includes prebuilt wheels for ARM64 and x86-64. You can skip the source checkout, Go and Node.js.
+Use Python 3.10+ on macOS 12+ or Linux with glibc 2.17+. [ReadyRec](https://pypi.org/project/readyrec/) includes prebuilt wheels for ARM64 and x86-64. You can skip the source checkout, Go and Node.js.
 
 **With pip**, create a virtual environment, install Studio and start it.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-pip install readyrec-studio
-readyrec-studio
+pip install readyrec
+readyrec
 ```
 
 **With uv**, install Studio in an isolated environment.
 
 ```sh
-uv tool install readyrec-studio
-readyrec-studio
+uv tool install readyrec
+readyrec
 ```
 
-Studio opens your browser and stores projects in `.readyrec-studio/` under the startup directory. Import the sample movie ratings below to get started. Local training uses the CPU.
+`readyrec` starts the workbench and its v3 backend, opens your browser and stores projects in `.readyrec-studio/` under the startup directory. Import the sample movie ratings below to get started. Local training uses the CPU.
+
+Run `uvx readyrec` to try it once. Use `readyrec --help` to list commands and `readyrec version` to check the installed version. The v1/v2 service now starts with `readyrec serve`. See the [command reference](docs/studio/package.md#one-command-for-the-workbench-and-services) for backups, refreshes and Spark operations.
 
 ### Run with Docker or from source
 
@@ -60,7 +62,7 @@ cd ReadyRec
 
 ```sh
 docker compose up --build -d --wait
-docker compose exec -T studio readyrec-studio -url
+docker compose exec -T studio readyrec -url
 ```
 
 Open the private link printed by the second command. It works once and expires in five minutes. Repeat that command for a new link. Stop the service with `docker compose down`. The named volume keeps your workspace.

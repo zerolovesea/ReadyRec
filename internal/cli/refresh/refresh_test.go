@@ -1,4 +1,4 @@
-package main
+package refresh
 
 import (
 	"bytes"
@@ -18,7 +18,7 @@ import (
 	"readyrec/internal/testutil/coursefixture"
 )
 
-const examples = "../../docs/reference/examples/course_home"
+const examples = "../../../docs/reference/examples/course_home"
 
 // TestRefresh 使用独立历史批次和真实 HTTP 处理器，人工审批、发布仅由测试管理员执行。
 func TestRefresh(t *testing.T) {

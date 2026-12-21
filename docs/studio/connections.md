@@ -49,7 +49,7 @@ export PATH="$(uv tool dir --bin):$PATH"
 export RR_STUDIO_DUCKDB_DIR="$(mktemp -d)"
 duckdb "$RR_STUDIO_DUCKDB_DIR/shop.duckdb" -c \
   "CREATE TABLE ratings AS SELECT * FROM (VALUES ('001', 5), ('002', 4)) AS t(user_id, score)"
-readyrec-studio
+readyrec
 ```
 
 在「DuckDB」填写数据库名 `shop`、模式 `main`、表名 `ratings`，按上述步骤测试、授权和导入。源码启动可将最后一行换成仓库根目录下的 `scripts/start-studio.command`。容器部署请按[安装指南](install.md#连接数据库)挂载 CLI 和只读数据库目录。

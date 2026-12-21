@@ -7,13 +7,16 @@ release="readyrec-lite-$(go env GOOS)-$(go env GOARCH)"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/$release"
-for name in readyrec readyrec-backup readyrec-refresh; do
-  test -x "dist/$name"
-  cp "dist/$name" "$work/$release/"
-done
+test -x dist/readyrec
+if [[ $(go env GOOS GOARCH) == "$(go env GOHOSTOS GOHOSTARCH)" ]]; then
+  expected=$(bash scripts/build-readyrec.sh --version)
+  actual=$(dist/readyrec --version)
+  [[ $actual == "$expected" ]]
+fi
+cp dist/readyrec "$work/$release/"
 (
   cd "$work/$release"
-  shasum -a 256 readyrec readyrec-backup readyrec-refresh > SHA256SUMS
+  shasum -a 256 readyrec > SHA256SUMS
   shasum -a 256 -c SHA256SUMS
 )
 tar -C "$work" -czf "$work/$release.tar.gz" "$release"

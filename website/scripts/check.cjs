@@ -120,7 +120,7 @@ assert(!index.includes("assets/studio-0"));
 const repository = "https://github.com/zerolovesea/ReadyRec";
 const external = new Set([
   repository,
-  "https://pypi.org/project/readyrec-studio/",
+  "https://pypi.org/project/readyrec/",
   repository + "/blob/main/docs/studio/install.md",
   repository + "/blob/main/docs/studio/connections.md",
   "https://grouplens.org/datasets/movielens/100k/",
@@ -182,13 +182,24 @@ const commands = [
 assert.deepEqual(
   commands.map((match) => match[1]),
   [
-    "python3 -m venv .venv\n. .venv/bin/activate\npip install readyrec-studio\nreadyrec-studio",
-    "uv tool install readyrec-studio\nreadyrec-studio",
-    "docker compose up --build -d --wait\ndocker compose exec -T studio readyrec-studio -url",
+    "python3 -m venv .venv\n. .venv/bin/activate\npip install readyrec\nreadyrec",
+    "uv tool install readyrec\nreadyrec",
+    "docker compose up --build -d --wait\ndocker compose exec -T studio readyrec -url",
     "scripts/start-studio.command",
   ],
   "请核对安装命令和复制按钮",
 );
+for (const command of [
+  "uvx readyrec",
+  "readyrec --help",
+  "readyrec version",
+  "readyrec studio",
+  "readyrec serve",
+  "readyrec backup",
+  "readyrec restore",
+]) {
+  assert(index.includes("<code>" + command + "</code>"), "缺少命令 " + command);
+}
 for (const source of [
   "PostgreSQL",
   "ClickHouse",

@@ -18,7 +18,7 @@ address="127.0.0.1:$port"
 server_pid=
 observer=
 start_dashboard() {
-    RR_ADMIN_TOKEN="$token" ./readyrec -protocol 2 -addr "$address" -data "$PWD/ledger" \
+    RR_ADMIN_TOKEN="$token" ./readyrec serve -protocol 2 -addr "$address" -data "$PWD/ledger" \
         -spark-config "$RR_SPARK_CONFIG" -spark-profile "$PWD/profile.json" </dev/null 2>server.log &
     server_pid=$!
     printf '%s' "$server_pid" > control.pid.new
@@ -100,7 +100,7 @@ mkdir -p internal/warehouse
 receipts=(ledger/spark-deliveries/*.receipt)
 [[ ${#receipts[@]} == 1 && -f ${receipts[0]} ]]
 delivery=$(basename "${receipts[0]}" .receipt)
-./readyrec-handoff -config "$RR_SPARK_CONFIG" -data ledger -lookup "$delivery" > verified.json
+./readyrec handoff -config "$RR_SPARK_CONFIG" -data ledger -lookup "$delivery" > verified.json
 python3 - "${receipts[0]}" <<'PY'
 import json
 import os

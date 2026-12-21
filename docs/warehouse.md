@@ -18,8 +18,8 @@ bash scripts/check_spark_cluster.sh "$MOVIELENS_ZIP"
 在具备 Go、匹配的 JDK 和 Spark、Python 与 PyArrow 的环境从仓库根目录运行以下命令。
 
 ```sh
-go test -count=1 ./internal/warehouse ./cmd/readyrec-spark
-go run ./cmd/readyrec-spark verify -job docs/reference/examples/warehouse/predict-job.json
+go test -count=1 ./internal/warehouse ./internal/cli/spark
+go run ./cmd/readyrec spark verify -job docs/reference/examples/warehouse/predict-job.json
 python3 scripts/check_worker.py
 ```
 
@@ -37,7 +37,7 @@ python3 scripts/check_worker.py
 umask 077
 python3 scripts/yarn/make_profile.py --task "$TASK" --plan-ref plan.json --reviewer "$REVIEWER" --out "$PROFILE"
 # RR_ADMIN_TOKEN、RR_SINKS、目标连接文件由部署环境提供，授权主体交付时开启 RR_SUBJECT_EXPORT=true
-./readyrec -protocol 2 -addr 127.0.0.1:8080 -data "$LEDGER_DIR" -spark-config "$CONFIG" -spark-profile "$PROFILE"
+./readyrec serve -protocol 2 -addr 127.0.0.1:8080 -data "$LEDGER_DIR" -spark-config "$CONFIG" -spark-profile "$PROFILE"
 ```
 
 ### 从页面完成一次交付
@@ -100,7 +100,7 @@ node web/review.mjs --spark
 
 ## 受信提交节点
 
-`readyrec-spark` 是独立的管理命令。Dashboard 直接复用其应用能力，无需在各阶段执行下列命令。已绑定 Dashboard 的工作区仅开放离线 poll、result 和交付回执查证，其他状态变更及预览统一走 Dashboard。请在数据域内使用独立尝试账本，工作区和凭据仅允许部署账号访问。控制端从受管数据域内的目录读取封套、投影及证据。可选择已授权共享卷，也可使用仓库提供的 [YARN 网关](../warehouse/yarn/Gateway.java) 同步到 HDFS。Driver 通过 `spark.readyrec.root` 读取相同内容。队列、目录和凭据均由部署方登记。使用同一私有目录执行 submit、poll、cancel、result 和 seal，不能复制账本给另一写实例。
+[安装 ReadyRec](studio/install.md) 后，可以使用 `readyrec spark` 子命令管理集群作业。Dashboard 直接复用其应用能力，无需在各阶段执行下列命令。已绑定 Dashboard 的工作区仅开放离线 poll、result 和交付回执查证，其他状态变更及预览统一走 Dashboard。请在数据域内使用独立尝试账本，工作区和凭据仅允许部署账号访问。控制端从受管数据域内的目录读取封套、投影及证据。可选择已授权共享卷，也可使用仓库提供的 [YARN 网关](../warehouse/yarn/Gateway.java) 同步到 HDFS。Driver 通过 `spark.readyrec.root` 读取相同内容。队列、目录和凭据均由部署方登记。使用同一私有目录执行 submit、poll、cancel、result 和 seal，不能复制账本给另一写实例。
 
 本机配置示例如下。将路径替换为受信部署值，授权到期后重新核查并登记。
 
@@ -125,10 +125,9 @@ node web/review.mjs --spark
 - `gateway kill <attempt_id> <application_id>` 只向匹配的在途应用发停止信号。必须等下一次 poll 查证终态。网关故障、提交应答丢失、结果未到达时保持待核实。切勿通过更换尝试号绕过未决状态。
 
 ```sh
-go build -o /tmp/readyrec-spark ./cmd/readyrec-spark
-/tmp/readyrec-spark submit -data "$LEDGER_DIR" -config "$CONFIG" -job "$JOB"
-/tmp/readyrec-spark poll -data "$LEDGER_DIR" -config "$CONFIG" -attempt "$ATTEMPT"
-/tmp/readyrec-spark result -data "$LEDGER_DIR" -config "$CONFIG" -attempt "$ATTEMPT"
+readyrec spark submit -data "$LEDGER_DIR" -config "$CONFIG" -job "$JOB"
+readyrec spark poll -data "$LEDGER_DIR" -config "$CONFIG" -attempt "$ATTEMPT"
+readyrec spark result -data "$LEDGER_DIR" -config "$CONFIG" -attempt "$ATTEMPT"
 ```
 
 需要停止在途作业时用 `cancel` 替换 `poll`，随后再次执行 `poll`。同号只能重放完全相同的封套。成功仅代表本次尝试的全部证据核对通过，没有发布、交付或接收端回执的含义。补跑固定桶可使用新的尝试及输出引用，fit 必须全量重算。未取得全量桶的批次不得当作完整名单。
@@ -144,7 +143,7 @@ go build -o /tmp/readyrec-spark ./cmd/readyrec-spark
 假设已登记 256 个桶，第一次尝试成功覆盖 0–253 号桶。补算时只更换尝试号、输出引用和执行桶为 `[254,255]`，保持全部语义摘要、输入引用与所有者一致。确认两次尝试均经 `poll` 进入 `succeeded` 后，执行以下命令。
 
 ```sh
-/tmp/readyrec-spark seal -data "$LEDGER_DIR" -config "$CONFIG" -attempts "$FIRST,$RETRY"
+readyrec spark seal -data "$LEDGER_DIR" -config "$CONFIG" -attempts "$FIRST,$RETRY"
 ```
 
 - 单次全量使用 `-attempts "$ATTEMPT"`。最多合并三次成功尝试。只接受明确列出的、相互独立且桶不重叠的成功结果。失败或状态不明的尝试，即使输出目录中有部分文件，也不能直接纳入。fit 只接受单次 `buckets="all"`。
@@ -187,21 +186,21 @@ go build -o /tmp/readyrec-spark ./cmd/readyrec-spark
 ```bash
 export RR_SPARK_CONFIG="$CONFIG"
 common=(-data "$LEDGER_DIR" -config "$RR_SPARK_CONFIG")
-readyrec-spark plan "${common[@]}" -recipe "$PHASE.json" > "$PHASE.job"
-readyrec-spark submit "${common[@]}" -job "$PHASE.job"
-readyrec-spark poll "${common[@]}" -attempt "$ATTEMPT"
-readyrec-spark result "${common[@]}" -attempt "$ATTEMPT"
-readyrec-spark seal "${common[@]}" -attempts "$ATTEMPT"
+readyrec spark plan "${common[@]}" -recipe "$PHASE.json" > "$PHASE.job"
+readyrec spark submit "${common[@]}" -job "$PHASE.job"
+readyrec spark poll "${common[@]}" -attempt "$ATTEMPT"
+readyrec spark result "${common[@]}" -attempt "$ATTEMPT"
+readyrec spark seal "${common[@]}" -attempts "$ATTEMPT"
 ```
 
 1. prepare 封存后才能编译 fit。模型和发布的上游引用须为一次全量成功尝试。跨尝试补桶可核验和封存，尚不能直接提升为生产模型或发布版本。
-2. fit 封存后由授权人检查训练范围、模型验证结果和预算，再运行 `readyrec-spark approve "${common[@]}" -attempt attempt_model_01 -reviewer "$REVIEWER"`。没有本地签名审批记录的模型不能编译生产预测。手工把 model.json 中的状态写为 approved 也无法提交。
-3. predict 封存后，由审核人员在数据域内通过标准输入提供一行获准主体键，运行 `readyrec-spark preview "${common[@]}" -attempt attempt_build_01 -top-k 3 < "$SUBJECT_INPUT_FILE"` 预览前三名。命令只输出构建号、该主体的候选与原因，不能把主体键放在命令行参数中。完成审核后再运行 `readyrec-spark publish "${common[@]}" -attempt attempt_build_01 -reviewer "$PUBLISHER"`。检查返回的 generation 和 manifest_digest。命令核验授权主体集合、覆盖、名次及模型来源，原子更新该账本的发布指针。同版重复发布保持代次。
-4. `readyrec-spark rollback "${common[@]}" -attempt "$PREVIOUS_ATTEMPT" -reviewer "$PUBLISHER"` 只能切回指针保存的前一版，并重新核验全部资格。回退会消费上一版指针，保持最新目录并暂停交付。旧名单不可预览、恢复或重发，需要重新预测、发布并显式恢复。独立命令用 `disable`、`resume` 搭配当前 `-attempt` 和 `-reviewer` 切换开关。撤销模型使用 `readyrec-spark revoke "${common[@]}" -attempt attempt_model_01 -reviewer "$REVIEWER"`。已撤销的同一模型不能重新审批。
-5. 受信交付进程按明确的构建尝试号和发布代次，调用登记的接收端。要求设置 RR_SUBJECT_EXPORT=true 和[交付登记](sinks.md)。模式默认 append。可选 `-top-k N` 缩小交付范围，省略时使用发布值，查回执时不能传该参数。日期必须与封存的 as_of 所在业务日相同。收到不确定响应时，用完全相同的参数重跑，只查询原交付号。接收端明确拒绝的任务允许使用相同配置和交付号重试。审批已撤回、过期或版本已切换时，使用 `readyrec-handoff "${common[@]}" -lookup "$DELIVERY_ID"` 只读核对原接收记录，输出 reconciliation_only，不会发送名单。已交付文件的作废由接收端执行，撤销审批无法追回副本。
+2. fit 封存后由授权人检查训练范围、模型验证结果和预算，再运行 `readyrec spark approve "${common[@]}" -attempt attempt_model_01 -reviewer "$REVIEWER"`。没有本地签名审批记录的模型不能编译生产预测。手工把 model.json 中的状态写为 approved 也无法提交。
+3. predict 封存后，由审核人员在数据域内通过标准输入提供一行获准主体键，运行 `readyrec spark preview "${common[@]}" -attempt attempt_build_01 -top-k 3 < "$SUBJECT_INPUT_FILE"` 预览前三名。命令只输出构建号、该主体的候选与原因，不能把主体键放在命令行参数中。完成审核后再运行 `readyrec spark publish "${common[@]}" -attempt attempt_build_01 -reviewer "$PUBLISHER"`。检查返回的 generation 和 manifest_digest。命令核验授权主体集合、覆盖、名次及模型来源，原子更新该账本的发布指针。同版重复发布保持代次。
+4. `readyrec spark rollback "${common[@]}" -attempt "$PREVIOUS_ATTEMPT" -reviewer "$PUBLISHER"` 只能切回指针保存的前一版，并重新核验全部资格。回退会消费上一版指针，保持最新目录并暂停交付。旧名单不可预览、恢复或重发，需要重新预测、发布并显式恢复。独立命令用 `disable`、`resume` 搭配当前 `-attempt` 和 `-reviewer` 切换开关。撤销模型使用 `readyrec spark revoke "${common[@]}" -attempt attempt_model_01 -reviewer "$REVIEWER"`。已撤销的同一模型不能重新审批。
+5. 受信交付进程按明确的构建尝试号和发布代次，调用登记的接收端。要求设置 RR_SUBJECT_EXPORT=true 和[交付登记](sinks.md)。模式默认 append。可选 `-top-k N` 缩小交付范围，省略时使用发布值，查回执时不能传该参数。日期必须与封存的 as_of 所在业务日相同。收到不确定响应时，用完全相同的参数重跑，只查询原交付号。接收端明确拒绝的任务允许使用相同配置和交付号重试。审批已撤回、过期或版本已切换时，使用 `readyrec handoff "${common[@]}" -lookup "$DELIVERY_ID"` 只读核对原接收记录，输出 reconciliation_only，不会发送名单。已交付文件的作废由接收端执行，撤销审批无法追回副本。
 
 ```bash
-readyrec-handoff "${common[@]}" -attempt attempt_build_01 -generation 1 \
+readyrec handoff "${common[@]}" -attempt attempt_build_01 -generation 1 \
   -sink "$SINK" -date "$BUSINESS_DATE"
 ```
 

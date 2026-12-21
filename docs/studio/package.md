@@ -1,18 +1,29 @@
-# ReadyRec Studio
+# ReadyRec
 
-A personal recommendation workbench with an embedded web interface. Import ratings, compare models, and export recommendations on your own machine.
+ReadyRec lets you import data, compare recommendation models and serve or export results. The `readyrec` command starts the workbench and its backend together on your machine.
 
 ## Quick start
 
-In a Python 3.10+ virtual environment, install the wheel for your platform and launch Studio.
+Use a Python 3.10+ virtual environment on macOS 12+ or Linux with glibc 2.17+. Prebuilt wheels support ARM64 and x86-64.
 
 ```sh
-python -m pip install readyrec-studio
-readyrec-studio
+pip install readyrec
+readyrec
 ```
 
-Or install it as an isolated tool with `uv tool install readyrec-studio`. The package provides two native commands, `readyrec-studio` and `readyrec-studio-backup`. Prebuilt wheels support macOS 12+ and glibc-based Linux on x86-64 and ARM64. Building from source also requires Go, Node.js 24 and npm.
+With uv, run `uv tool install readyrec` and then `readyrec`, or try it once with `uvx readyrec`. Building from source requires Go, Node.js 24 and npm.
 
-Run the command from a trusted directory. Studio opens a private link in your browser and keeps your projects in `.readyrec-studio/` under that directory. Use `readyrec-studio -data /path/to/workspace` to select a fixed workspace. Press Ctrl+C to stop.
+Run ReadyRec from a trusted directory. It opens a private link in your browser and saves projects in `.readyrec-studio/` under that directory. Use `readyrec -data /path/to/workspace` to select a fixed location. Press Ctrl+C to stop.
+
+## One command for the workbench and services
+
+| Command | Purpose |
+| --- | --- |
+| `readyrec` or `readyrec studio` | Start the personal workbench and its v3 API |
+| `readyrec backup` and `readyrec restore` | Save offline history or restore a read-only copy |
+| `readyrec serve` | Run the v1 or v2 service with its own workspace and administrator token |
+| `readyrec server-backup` and `readyrec refresh` | Manage offline service backups and scheduled v2 batches |
+| `readyrec spark`, `readyrec spark-refresh` and `readyrec handoff` | Manage Spark jobs, batch refreshes and delivery on a configured cluster |
+| `readyrec version` and `readyrec --help` | Show the installed version or list commands |
 
 [Installation and Docker](https://github.com/zerolovesea/ReadyRec/blob/main/docs/studio/install.md) · [Movie recommendation tutorial](https://github.com/zerolovesea/ReadyRec/blob/main/docs/examples/README.en.md) · [Website](https://readyrec.work/)

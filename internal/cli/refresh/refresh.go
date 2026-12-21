@@ -1,20 +1,17 @@
-// Package main 供外部定时器逐阶段刷新课程名单，审批和发布始终由管理员执行。
-package main
+// Package refresh 供外部定时器逐阶段刷新课程名单，审批和发布始终由管理员执行。
+package refresh
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
-	"flag"
-	"fmt"
 	"maps"
 	"os"
-	"os/signal"
 	"reflect"
-	"syscall"
 	"time"
 	_ "time/tzdata"
 
+	"readyrec/internal/cli"
 	"readyrec/internal/dataset/history"
 )
 
@@ -23,44 +20,43 @@ type options struct {
 	generation                    int64
 }
 
-func main() {
+func Run(ctx context.Context, cmd *cli.Command, args []string) error {
 	var opt options
-	addr := flag.String("addr", "127.0.0.1:8080", "同机 ReadyRec 地址")
-	path := flag.String("task", "", "受信的课程任务 JSON 文件")
-	day := flag.String("day", "", "上海业务日 YYYY-MM-DD，默认今天")
-	timeout := flag.Duration("timeout", time.Hour, "等待作业的总时限")
-	flag.StringVar(&opt.stage, "stage", "prepare", "prepare、experiment、production、predict 或 delivery")
-	flag.StringVar(&opt.model, "model-id", "", "已批准的生产模型编号，批推必填")
-	flag.StringVar(&opt.baseline, "baseline-id", "", "生产拟合可选的对照实验编号")
-	flag.StringVar(&opt.build, "build-id", "", "人工发布的名单编号，交付必填")
-	flag.Int64Var(&opt.generation, "generation", -1, "人工确认的在线代次，交付必填")
-	flag.Parse()
-	if flag.NArg() != 0 || *timeout <= 0 {
-		flag.Usage()
-		os.Exit(2)
+	addr := cmd.String("addr", "127.0.0.1:8080", "同机 ReadyRec 地址")
+	path := cmd.String("task", "", "受信的课程任务 JSON 文件")
+	day := cmd.String("day", "", "上海业务日 YYYY-MM-DD，默认今天")
+	timeout := cmd.Duration("timeout", time.Hour, "等待作业的总时限")
+	cmd.StringVar(&opt.stage, "stage", "prepare", "prepare、experiment、production、predict 或 delivery")
+	cmd.StringVar(&opt.model, "model-id", "", "已批准的生产模型编号，批推必填")
+	cmd.StringVar(&opt.baseline, "baseline-id", "", "生产拟合可选的对照实验编号")
+	cmd.StringVar(&opt.build, "build-id", "", "人工发布的名单编号，交付必填")
+	cmd.Int64Var(&opt.generation, "generation", -1, "人工确认的在线代次，交付必填")
+	if err := cmd.Parse(args); err != nil {
+		return err
+	}
+	if *timeout <= 0 {
+		return cmd.Invalid()
 	}
 	if *day == "" {
 		zone, err := time.LoadLocation("Asia/Shanghai")
 		if err != nil {
-			fail(err)
+			return err
 		}
 		*day = time.Now().In(zone).Format(time.DateOnly)
 	}
 	t, err := loadTask(*path, *day)
 	if err != nil {
-		fail(err)
+		return err
 	}
 	c, err := newClient(*addr, os.Getenv("RR_ADMIN_TOKEN"))
 	if err != nil {
-		fail(err)
+		return err
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
 	job, err := c.refresh(ctx, t, opt)
 	if err != nil {
-		fail(err)
+		return err
 	}
 	// 仅输出续跑和人工审核需要的字段，响应中的源配置、明细和回执不进入定时器日志。
 	summary := object{"stage": opt.stage, "day": *day}
@@ -69,14 +65,7 @@ func main() {
 			summary[key] = value
 		}
 	}
-	if err = json.NewEncoder(os.Stdout).Encode(summary); err != nil {
-		fail(err)
-	}
-}
-
-func fail(err error) {
-	fmt.Fprintln(os.Stderr, err)
-	os.Exit(1)
+	return json.NewEncoder(cmd.Out).Encode(summary)
 }
 
 func (c client) refresh(ctx context.Context, t *task, opt options) (object, error) {

@@ -1,21 +1,21 @@
-// Command readyrec-studio 启动个人工作台，浏览器仅使用 IPv4 回环地址。
-package main
+// Package studio 启动个人工作台，浏览器仅使用 IPv4 回环地址。
+package studio
 
 import (
 	"context"
-	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"syscall"
 	"time"
 
+	"readyrec/internal/cli"
 	"readyrec/internal/studio/compute"
 	"readyrec/internal/studio/control"
 	"readyrec/internal/studio/core"
@@ -32,20 +32,22 @@ type options struct {
 	open, container, urlOnly bool
 }
 
-func main() {
+func Run(ctx context.Context, cmd *cli.Command, args []string) error {
 	var o options
-	flag.StringVar(&o.root, "data", ".readyrec-studio", "个人工作区私有目录")
-	flag.IntVar(&o.port, "port", 0, "本机回环端口，默认由系统分配")
-	flag.StringVar(&o.movie, "movies", ".rr-private/ml-100k.zip", "已有 MovieLens 100K 数据包的只读路径")
-	flag.StringVar(&o.gateway, "gateway", ".rr-private/studio-gateway.json", "受信提交端的私有连接文件")
-	flag.BoolVar(&o.open, "open", true, "自动打开浏览器")
-	flag.BoolVar(&o.container, "container", false, "仅限隔离容器网络。容器内监听所有 IPv4 接口，主机只映射 127.0.0.1 同端口")
-	flag.BoolVar(&o.urlOnly, "url", false, "为已运行的工作区输出一次性登录链接，请勿分享或写入日志")
-	flag.Parse()
-	if err := run(o); err != nil {
-		fmt.Fprintln(os.Stderr, "启动失败", err)
-		os.Exit(1)
+	cmd.StringVar(&o.root, "data", ".readyrec-studio", "个人工作区私有目录")
+	cmd.IntVar(&o.port, "port", 0, "本机回环端口，默认由系统分配")
+	cmd.StringVar(&o.movie, "movies", ".rr-private/ml-100k.zip", "已有 MovieLens 100K 数据包的只读路径")
+	cmd.StringVar(&o.gateway, "gateway", ".rr-private/studio-gateway.json", "受信提交端的私有连接文件")
+	cmd.BoolVar(&o.open, "open", true, "自动打开浏览器")
+	cmd.BoolVar(&o.container, "container", false, "仅限隔离容器网络。容器内监听所有 IPv4 接口，主机只映射 127.0.0.1 同端口")
+	cmd.BoolVar(&o.urlOnly, "url", false, "为已运行的工作区输出一次性登录链接，请勿分享或写入日志")
+	if err := cmd.Parse(args); err != nil {
+		return err
 	}
+	if err := run(ctx, o, cmd.Out); err != nil {
+		return fmt.Errorf("启动失败 %w", err)
+	}
+	return nil
 }
 
 func (o options) listenAddress() (string, error) {
@@ -64,7 +66,7 @@ func browserAddress(port int) string {
 	return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 }
 
-func run(o options) error {
+func run(ctx context.Context, o options, out io.Writer) error {
 	bind, err := o.listenAddress()
 	if err != nil {
 		return err
@@ -74,7 +76,7 @@ func run(o options) error {
 			return fmt.Errorf("请先启动指定工作区")
 		}
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	st, err := core.Open(o.root)
 	if err != nil {
@@ -103,11 +105,11 @@ func run(o options) error {
 		if o.urlOnly {
 			u, err := control.LaunchURL(ctx, st, addr)
 			if err == nil {
-				fmt.Println(u)
+				fmt.Fprintln(out, u)
 			}
 			return err
 		}
-		return launch(ctx, st, addr, o.open && !o.container)
+		return launch(ctx, out, st, addr, o.open && !o.container)
 	}
 	if o.urlOnly {
 		return fmt.Errorf("指定工作区未运行，请先启动")
@@ -146,8 +148,8 @@ func run(o options) error {
 		}
 	}()
 	if o.container {
-		fmt.Printf("ReadyRec Studio  http://%s/\n在容器内执行 readyrec-studio -url 获取一次性链接。\n", addr)
-	} else if err = launch(ctx, st, addr, o.open); err != nil {
+		fmt.Fprintf(out, "ReadyRec Studio  http://%s/\n在容器内执行 readyrec -url 获取一次性链接。\n", addr)
+	} else if err = launch(ctx, out, st, addr, o.open); err != nil {
 		return err
 	}
 	if err = server.Serve(l); err != http.ErrServerClosed {
@@ -157,12 +159,12 @@ func run(o options) error {
 	return nil
 }
 
-func launch(ctx context.Context, s *core.Store, host string, open bool) error {
+func launch(ctx context.Context, out io.Writer, s *core.Store, host string, open bool) error {
 	u, err := control.LaunchURL(ctx, s, host)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("ReadyRec Studio  http://%s/\n", host)
+	fmt.Fprintf(out, "ReadyRec Studio  http://%s/\n", host)
 	if open {
 		name := "xdg-open"
 		if runtime.GOOS == "darwin" {
@@ -176,6 +178,6 @@ func launch(ctx context.Context, s *core.Store, host string, open bool) error {
 	if err := os.WriteFile(file, []byte(u), 0600); err != nil {
 		return err
 	}
-	fmt.Printf("请打开私有文件 %s 中的一次性链接，或用 -url 获取新链接。\n", file)
+	fmt.Fprintf(out, "请打开私有文件 %s 中的一次性链接，或用 -url 获取新链接。\n", file)
 	return nil
 }

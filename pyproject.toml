@@ -3,9 +3,9 @@ requires = ["hatchling>=1.31,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "readyrec-studio"
-version = "0.1.0"
-description = "ReadyRec personal workbench and offline backup tool"
+name = "readyrec"
+version = "0.2.0"
+description = "ReadyRec recommendation workbench, API server and command-line tools"
 requires-python = ">=3.10"
 readme = {file = "docs/studio/package.md", content-type = "text/markdown"}
 
@@ -20,8 +20,10 @@ Issues = "https://github.com/zerolovesea/ReadyRec/issues"
 # internal design notes must never be part of a package.
 only-include = [
   "pyproject.toml", "hatch_build.py", "docs/studio/package.md", "go.mod", "go.sum",
-  "cmd/readyrec-studio", "cmd/readyrec-studio-backup",
+  "cmd/readyrec",
   "internal", "warehouse/spark/graph.go", "warehouse/spark/src/main/scala",
+  "docs/reference/assets.go", "docs/reference/db", "docs/reference/models/embed.go",
+  "docs/reference/models/__init__.py", "docs/reference/models/registry.py", "docs/reference/models/next_item.py",
   "docs/reference/api", "docs/reference/examples", "docs/studio/contracts",
   "web/embed.go", "web/src", "web/public", "web/package.json", "web/package-lock.json",
   "web/index.html", "web/eslint.config.js", "web/generate.mjs", "web/tsconfig.json", "web/vite.config.ts",
@@ -40,8 +42,10 @@ path = "hatch_build.py"
 [tool.uv]
 cache-keys = [
   { file = "pyproject.toml" }, { file = "docs/studio/package.md" }, { file = "hatch_build.py" },
-  { file = "go.*" }, { file = "cmd/readyrec-studio*/**" }, { file = "internal/**" },
+  { file = "go.*" }, { file = "cmd/readyrec/**" }, { file = "internal/**" },
   { file = "web/*.*" }, { file = "web/src/**" }, { file = "web/public/**" },
+  { file = "docs/reference/assets.go" }, { file = "docs/reference/db/*.sql" },
+  { file = "docs/reference/models/*.py" }, { file = "docs/reference/models/embed.go" },
   { file = "docs/reference/api/**" }, { file = "docs/reference/examples/**" }, { file = "docs/studio/contracts/**" },
   { file = "warehouse/spark/src/**" }, { file = "warehouse/spark/graph.go" },
 ]

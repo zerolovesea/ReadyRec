@@ -1,4 +1,4 @@
-package main
+package handoff
 
 import (
 	"errors"
@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"readyrec/internal/app/handoff"
+	"readyrec/internal/cli"
 )
 
 func TestInvalidTopK(t *testing.T) {
@@ -18,7 +19,7 @@ func TestInvalidTopK(t *testing.T) {
 		if args[0] != "-lookup" {
 			base = append(base, "-generation", "1", "-attempt", "batch", "-sink", "target", "-date", "2026-12-17")
 		}
-		if err := execute(t.Context(), append(base, args...), io.Discard); !errors.Is(err, handoff.ErrDenied) {
+		if err := execute(t.Context(), cli.New("handoff", io.Discard, io.Discard), append(base, args...)); !errors.Is(err, handoff.ErrDenied) {
 			t.Fatalf("无效范围未拒绝 %v", args)
 		}
 	}

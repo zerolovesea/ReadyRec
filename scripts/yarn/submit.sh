@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 只由受信节点的 readyrec-spark 调用。固定资源上限，避免站点默认动态扩容。
+# 只由受信节点的 readyrec spark 调用。固定资源上限，避免站点默认动态扩容。
 set -euo pipefail
 umask 077
 here=$(cd "$(dirname "$0")" && pwd)

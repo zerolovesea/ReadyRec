@@ -1,35 +1,32 @@
-// Command readyrec-spark 在受信提交节点校验和对账 YARN 尝试，按桶封存本地清单。
-package main
+// Package spark 在受信提交节点校验和对账 YARN 尝试，按桶封存本地清单。
+package spark
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
 	"flag"
-	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"strings"
-	"syscall"
 	"time"
 
+	"readyrec/internal/cli"
 	"readyrec/internal/store"
 	"readyrec/internal/warehouse"
 )
 
-func main() {
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer cancel()
-	if err := execute(ctx, os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "作业未完成，请核对配置、摘要和远端状态。")
-		if errors.Is(err, warehouse.ErrReconcile) {
-			fmt.Fprintln(os.Stderr, "提交或回收待核实，请用 poll 按原 attempt_id 对账。")
-		}
-		if errors.Is(err, warehouse.ErrCoverage) {
-			fmt.Fprintln(os.Stderr, "请确认所有尝试属于同一资源和计划，每个桶恰好出现一次。")
-		}
-		os.Exit(1)
+func Run(ctx context.Context, cmd *cli.Command, args []string) error {
+	err := execute(ctx, cmd, args)
+	switch {
+	case err == nil, errors.Is(err, flag.ErrHelp), errors.Is(err, cli.ErrUsage):
+		return err
+	case errors.Is(err, warehouse.ErrReconcile):
+		return errors.New("提交或回收待核实，请用 poll 按原 attempt_id 对账。")
+	case errors.Is(err, warehouse.ErrCoverage):
+		return errors.New("请确认所有尝试属于同一资源和计划，每个桶恰好出现一次。")
+	default:
+		return errors.New("作业未完成，请核对配置、摘要和远端状态。")
 	}
 }
 
@@ -56,32 +53,27 @@ func subjectFromInput(in io.Reader) (string, error) {
 	return id, nil
 }
 
-func execute(ctx context.Context, args []string, out io.Writer) error {
-	if len(args) == 0 {
-		return errors.New("missing operation")
+func execute(ctx context.Context, cmd *cli.Command, args []string) error {
+	// 不让非法预览参数中的主体原文出现在诊断信息里。
+	if len(args) > 0 && args[0] == "preview" && !(len(args) == 2 && (args[1] == "-h" || args[1] == "--help")) {
+		cmd.SetOutput(io.Discard)
 	}
-	flags := flag.NewFlagSet("readyrec-spark", flag.ContinueOnError)
-	if args[0] == "preview" {
-		flags.SetOutput(io.Discard)
-	}
-	topK := flags.Int("top-k", 0, "预览条数，1 到 20")
-	config := flags.String("config", "", "受信配置")
-	recipe := flags.String("recipe", "", "编译生产封套的阶段配方 JSON 文件")
-	path := flags.String("job", "", "提交封套")
-	reviewer := flags.String("reviewer", "", "受信审核账号")
-	id := flags.String("attempt", "", "已登记尝试编号")
-	ids := flags.String("attempts", "", "封存所用的成功尝试编号，多个编号用英文逗号分隔")
-	dir := flags.String("data", "", "本机尝试控制目录")
-	if err := flags.Parse(args[1:]); err != nil {
+	topK := cmd.Int("top-k", 0, "预览条数，1 到 20")
+	config := cmd.String("config", "", "受信配置")
+	recipe := cmd.String("recipe", "", "编译生产封套的阶段配方 JSON 文件")
+	path := cmd.String("job", "", "提交封套")
+	reviewer := cmd.String("reviewer", "", "受信审核账号")
+	id := cmd.String("attempt", "", "已登记尝试编号")
+	ids := cmd.String("attempts", "", "封存所用的成功尝试编号，多个编号用英文逗号分隔")
+	dir := cmd.String("data", "", "本机尝试控制目录")
+	op, err := cmd.ParseOperation(args, "plan", "verify", "submit", "poll", "cancel", "result", "seal",
+		"approve", "revoke", "publish", "rollback", "disable", "resume", "preview")
+	if err != nil {
 		return err
 	}
-	if flags.NArg() != 0 {
-		return errors.New("extra parameters")
-	}
 	var raw []byte
-	var err error
 	var subject string
-	if args[0] == "preview" {
+	if op == "preview" {
 		if *id == "" || *topK < 1 || *topK > 20 || *recipe != "" || *ids != "" || *path != "" || *reviewer != "" {
 			return errors.New("invalid preview parameters")
 		}
@@ -92,7 +84,7 @@ func execute(ctx context.Context, args []string, out io.Writer) error {
 	} else if *topK != 0 {
 		return errors.New("top-k only valid for preview")
 	}
-	if args[0] == "plan" {
+	if op == "plan" {
 		if *recipe == "" || *path != "" || *id != "" || *ids != "" || *reviewer != "" {
 			return errors.New("plan requires a recipe")
 		}
@@ -102,7 +94,7 @@ func execute(ctx context.Context, args []string, out io.Writer) error {
 	} else if *recipe != "" {
 		return errors.New("recipe only valid for plan")
 	}
-	if args[0] == "verify" || args[0] == "submit" {
+	if op == "verify" || op == "submit" {
 		if raw, err = read(*path); err != nil {
 			return err
 		}
@@ -110,8 +102,8 @@ func execute(ctx context.Context, args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		if args[0] == "verify" {
-			return json.NewEncoder(out).Encode(map[string]string{"fingerprint": job.Fingerprint, "envelope_digest": job.EnvelopeDigest})
+		if op == "verify" {
+			return json.NewEncoder(cmd.Out).Encode(map[string]string{"fingerprint": job.Fingerprint, "envelope_digest": job.EnvelopeDigest})
 		}
 	}
 	if *dir == "" || *config == "" {
@@ -126,7 +118,7 @@ func execute(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	defer db.Close()
-	if args[0] != "result" && args[0] != "poll" {
+	if op != "result" && op != "poll" {
 		if err := db.RequireStandalone(ctx); err != nil {
 			return err
 		}
@@ -134,26 +126,26 @@ func execute(ctx context.Context, args []string, out io.Writer) error {
 	commands.Ledger = db.Dir
 	coordinator := warehouse.Coordinator{Store: db, Config: commands.Config, Gateway: commands, Now: time.Now}
 	var state warehouse.Attempt
-	switch args[0] {
+	switch op {
 	case "preview":
 		preview, err := coordinator.Preview(ctx, *id, subject, *topK)
 		if err != nil {
 			return err
 		}
-		return json.NewEncoder(out).Encode(preview)
+		return json.NewEncoder(cmd.Out).Encode(preview)
 	case "plan":
 		envelope, err := coordinator.Plan(ctx, raw)
 		if err != nil {
 			return err
 		}
-		_, err = out.Write(envelope)
+		_, err = cmd.Out.Write(envelope)
 		return err
 	case "approve", "revoke", "publish", "rollback", "disable", "resume":
-		decision, err := coordinator.Review(ctx, args[0], *id, *reviewer)
+		decision, err := coordinator.Review(ctx, op, *id, *reviewer)
 		if err != nil {
 			return err
 		}
-		return json.NewEncoder(out).Encode(decision)
+		return json.NewEncoder(cmd.Out).Encode(decision)
 	case "submit":
 		state, err = coordinator.Submit(ctx, raw)
 	case "poll":
@@ -165,18 +157,18 @@ func execute(ctx context.Context, args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		return json.NewEncoder(out).Encode(result)
+		return json.NewEncoder(cmd.Out).Encode(result)
 	case "seal":
 		report, err := coordinator.Seal(ctx, strings.Split(*ids, ","))
 		if err != nil {
 			return err
 		}
-		return json.NewEncoder(out).Encode(report)
+		return json.NewEncoder(cmd.Out).Encode(report)
 	default:
 		return errors.New("unknown command")
 	}
 	if state.ID != "" {
-		if writeErr := json.NewEncoder(out).Encode(state); writeErr != nil {
+		if writeErr := json.NewEncoder(cmd.Out).Encode(state); writeErr != nil {
 			return writeErr
 		}
 	}

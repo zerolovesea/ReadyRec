@@ -1,19 +1,13 @@
 SHELL := /bin/bash
 GO_PACKAGES := ./warehouse/spark ./cmd/... ./internal/... ./web ./docs/reference ./docs/reference/models
-GO_BUILD := CGO_ENABLED=0 go build -trimpath -ldflags="-s -w"
 
 .PHONY: build studio console check browser tools worker references public graph-check graph-local graph-models
 
-studio: console
-	mkdir -p dist
-	$(GO_BUILD) -o dist/readyrec-studio ./cmd/readyrec-studio
-	$(GO_BUILD) -o dist/readyrec-studio-backup ./cmd/readyrec-studio-backup
+studio tools: build
 
 build: console
 	mkdir -p dist
-	$(GO_BUILD) -o dist/readyrec ./cmd/readyrec
-	$(GO_BUILD) -o dist/readyrec-backup ./cmd/readyrec-backup
-	$(GO_BUILD) -o dist/readyrec-refresh ./cmd/readyrec-refresh
+	bash scripts/build-readyrec.sh dist/readyrec
 
 console:
 	cd web && npm ci --no-audit --no-fund && npm run build
@@ -42,12 +36,6 @@ graph-local: worker
 browser: console
 	node web/template-browser.mjs
 	cd web && go test -tags browser -count=1 -run '^TestConsole$$' -v .
-
-tools:
-	mkdir -p dist
-	$(GO_BUILD) -o dist/readyrec-spark ./cmd/readyrec-spark
-	$(GO_BUILD) -o dist/readyrec-handoff ./cmd/readyrec-handoff
-	$(GO_BUILD) -o dist/readyrec-spark-refresh ./cmd/readyrec-spark-refresh
 
 worker:
 	mkdir -p dist

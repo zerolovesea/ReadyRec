@@ -121,7 +121,7 @@ def recipe(stage, run):
 
 def call(op, *args, allow_error=False):
     proc = subprocess.run(
-        ["./readyrec-spark", op, "-config", str(CONFIG), "-data", "ledger", *args],
+        ["./readyrec", "spark", op, "-config", str(CONFIG), "-data", "ledger", *args],
         capture_output=True,
         timeout=240,
     )

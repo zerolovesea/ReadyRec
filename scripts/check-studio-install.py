@@ -132,6 +132,57 @@ def check_persistence(command: list[str]) -> None:
     print("容器替换后重新登录并读回原项目，持久化检查通过")
 
 
+def check_commands(command: list[str]) -> None:
+    """检查统一命令的版本、帮助和各个子命令的参数解析，不触发实际任务。"""
+    version = subprocess.check_output(
+        [*command, "version"], text=True, timeout=20
+    ).strip()
+    if not version.startswith("readyrec "):
+        raise RuntimeError("安装的命令无法识别")
+    print(version)
+    for name in (
+        "studio",
+        "serve",
+        "backup",
+        "restore",
+        "server-backup",
+        "refresh",
+        "spark",
+        "spark-refresh",
+        "handoff",
+    ):
+        subprocess.run(
+            [*command, name, "--help"],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            timeout=20,
+        )
+
+
+def check_backup(binary: str, workspace: Path) -> None:
+    """在服务停止后，备份刚创建的隔离项目并恢复为只读历史。"""
+    backup, restored = workspace.parent / "backup", workspace.parent / "history"
+    output = subprocess.check_output(
+        [binary, "backup", "-from", workspace, "-to", backup], text=True, timeout=30
+    )
+    subprocess.run(
+        [
+            binary,
+            "restore",
+            "-from",
+            backup,
+            "-to",
+            restored,
+            "-sha256",
+            output.strip().splitlines()[-1],
+        ],
+        timeout=30,
+        check=True,
+    )
+    if not (restored / "studio.db").is_file():
+        raise RuntimeError("恢复结果缺少数据库")
+
+
 def main() -> None:
     """不访问本机已有项目，不输出或保存登录证明。"""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -141,12 +192,13 @@ def main() -> None:
         action="store_true",
         help="在独立 CI 容器中创建项目并验证重建后数据",
     )
-    parser.add_argument("binary", nargs="?", default="readyrec-studio")
+    parser.add_argument("binary", nargs="?", default="readyrec")
     args = parser.parse_args()
     if args.check_persistence and not args.compose:
         parser.error("--check-persistence 需要 --compose")
     if args.compose:
-        command = ["docker", "compose", "exec", "-T", "studio", "readyrec-studio"]
+        command = ["docker", "compose", "exec", "-T", "studio", "readyrec"]
+        check_commands(command)
         if args.check_persistence:
             check_persistence(command)
         else:
@@ -154,6 +206,7 @@ def main() -> None:
     else:
         binary = Path(args.binary)
         command = [str(binary.resolve()) if binary.exists() else args.binary]
+        check_commands(command)
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp, "workspace")
             command.extend(["-data", str(workspace)])
@@ -175,6 +228,7 @@ def main() -> None:
                     logs, _ = process.communicate(timeout=25)
                     if b"#launch=" in logs:
                         raise RuntimeError("工作台日志中出现登录证明")
+            check_backup(command[0], workspace)
     print("ReadyRec Studio 页面、一次性登录、重复使用拦截检查通过")
 
 

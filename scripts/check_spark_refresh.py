@@ -15,13 +15,8 @@ from check_spark_http import Dashboard, setup
 
 def run(work: Path, archive: Path, custom: bool) -> None:
     repo = Path(__file__).resolve().parents[1]
-    env = setup(work, archive, "readyrec")
+    env = setup(work, archive)
     env["RR_ADMIN_TOKEN"] = secrets.token_hex(32)
-    subprocess.run(
-        ["go", "build", "-o", str(work / "refresh"), "./cmd/readyrec-spark-refresh"],
-        cwd=repo,
-        check=True,
-    )
     subprocess.run(
         [sys.executable, str(repo / "scripts/yarn/dashboard.py")],
         cwd=work,
@@ -54,7 +49,8 @@ def run(work: Path, archive: Path, custom: bool) -> None:
     def refresh() -> dict:
         result = subprocess.run(
             [
-                "./refresh",
+                "./readyrec",
+                "spark-refresh",
                 "-addr",
                 api.address,
                 "-spark-config",

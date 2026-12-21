@@ -12,12 +12,15 @@ FROM golang:1.26-bookworm AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
-COPY cmd/ cmd/
+COPY pyproject.toml ./
+COPY scripts/build-readyrec.sh scripts/
+COPY cmd/readyrec/ cmd/readyrec/
+COPY docs/reference/ docs/reference/
 COPY internal/ internal/
 COPY warehouse/spark/ warehouse/spark/
 COPY web/embed.go web/
 COPY --from=console /src/web/dist web/dist/
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/readyrec-studio ./cmd/readyrec-studio-backup
+RUN mkdir -p /out && bash scripts/build-readyrec.sh /out/readyrec
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl openssh-client \
@@ -28,5 +31,5 @@ COPY --from=build /out/ /usr/local/bin/
 USER studio
 WORKDIR /data
 EXPOSE 8765
-ENTRYPOINT ["readyrec-studio"]
+ENTRYPOINT ["readyrec"]
 CMD ["-container", "-port", "8765"]

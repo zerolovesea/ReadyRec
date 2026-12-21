@@ -19,7 +19,7 @@ def verify(binary: Path, catalog: Path) -> None:
     with (
         tempfile.TemporaryDirectory() as work,
         subprocess.Popen(
-            [str(binary.resolve()), "-data", work, "-addr", "127.0.0.1:0"],
+            [str(binary.resolve()), "serve", "-data", work, "-addr", "127.0.0.1:0"],
             cwd=work,
             env={f"RR_{role}_TOKEN": token for role, token in tokens.items()},
             stderr=subprocess.PIPE,

@@ -33,14 +33,11 @@ esac
 export GOOS=linux GOARCH=amd64 CGO_ENABLED=0
 mode=${2:-cli}
 [[ $mode == cli || $mode == --dashboard || $mode == --interactive ]]
-programs=(readyrec-spark readyrec-handoff)
+programs=(readyrec)
 ssh_args=(-T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=20 -o ServerAliveCountMax=5)
 if [[ $mode != cli ]]; then
-    programs=(readyrec)
     if [[ $mode == --interactive ]]; then
         [[ -t 0 ]] || { echo "请在交互终端启动" >&2; exit 1; }
-    elif [[ $RR_SPARK_HIVE != 1 ]]; then
-        programs+=(readyrec-handoff)
     fi
     if [[ ${RR_STUDIO:-0} != 1 ]]; then
         (cd web && npm run build)
@@ -54,9 +51,7 @@ with socket.socket() as s:
     token=$(openssl rand -hex 32)
     ssh_args+=(-o ExitOnForwardFailure=yes -L "127.0.0.1:$port:127.0.0.1:$port")
 fi
-for name in "${programs[@]}"; do
-    go build -trimpath -ldflags="-s -w" -o "$work/$name" "./cmd/$name"
-done
+bash scripts/build-readyrec.sh "$work/readyrec"
 if [[ $mode != --interactive && $RR_SPARK_HIVE != 1 ]]; then
     go test -c -trimpath -ldflags="-s -w" -o "$work/oracle" ./internal/warehouse
     programs+=(oracle)

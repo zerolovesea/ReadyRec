@@ -14,16 +14,16 @@ args=(-config "$RR_SPARK_CONFIG" -data ledger)
 predict="rr_${RUN}_predict"
 # 主体只经标准输入传递，预览明细不出受信工作目录。
 awk -F, 'NR==2 {print $1; exit}' root/subjects.csv | \
-    ./readyrec-spark preview "${args[@]}" -attempt "$predict" -top-k 3 | \
+    ./readyrec spark preview "${args[@]}" -attempt "$predict" -top-k 3 | \
     python3 -c 'import json, sys; rows = json.load(sys.stdin)["items"]; sys.exit([v["rank"] for v in rows] != [1, 2, 3])'
-if printf '%s\n' unknown | ./readyrec-spark preview "${args[@]}" -attempt "$predict" -top-k 3 >/dev/null 2>&1; then exit 1; fi
+if printf '%s\n' unknown | ./readyrec spark preview "${args[@]}" -attempt "$predict" -top-k 3 >/dev/null 2>&1; then exit 1; fi
 echo PREVIEW_OK
-command=(./readyrec-handoff "${args[@]}" -attempt "$predict" -generation 1 -sink replay -date 1998-04-23)
+command=(./readyrec handoff "${args[@]}" -attempt "$predict" -generation 1 -sink replay -date 1998-04-23)
 if [[ ! -f ledger/spark-live.json ]]; then
     if "${command[@]}" >/dev/null 2>&1; then exit 1; fi
     echo RELEASE_GATE_OK
 fi
-./readyrec-spark publish "${args[@]}" -attempt "$predict" -reviewer replay_publisher > publication.json
+./readyrec spark publish "${args[@]}" -attempt "$predict" -reviewer replay_publisher > publication.json
 echo PUBLISHED
 "${command[@]}" > committed.json
 "${command[@]}" > reconciled.json
@@ -37,11 +37,11 @@ if (v["generation"], v["keys"], v["empty"], v["row_count"]) != (1, 943, 0, 18828
     raise ValueError("unexpected receipt")
 print("HDFS_RECEIPT_OK", v["keys"], v["row_count"], v["receipt"])
 PY
-./readyrec-spark revoke "${args[@]}" -attempt "rr_${RUN}_fit" -reviewer replay_reviewer > revocation.json
+./readyrec spark revoke "${args[@]}" -attempt "rr_${RUN}_fit" -reviewer replay_reviewer > revocation.json
 if "${command[@]}" >/dev/null 2>&1; then exit 1; fi
 echo REVOCATION_OK
 delivery=$(python3 -c 'import json; print(json.load(open("committed.json"))["delivery_id"])')
-./readyrec-handoff "${args[@]}" -lookup "$delivery" > receipt-only.json
+./readyrec handoff "${args[@]}" -lookup "$delivery" > receipt-only.json
 python3 - <<'PYTHON'
 import json
 from pathlib import Path

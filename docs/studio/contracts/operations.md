@@ -2,9 +2,9 @@
 
 ## 启动与隔离
 
-容器、uv 和离线安装见[安装与部署指南](../install.md)。Compose 只向宿主机的 `127.0.0.1` 发布端口。容器内通过 `-container` 在隔离网络中监听，通过 `docker compose exec -T studio readyrec-studio -url` 在本机终端取一次性链接。请勿共享链接或使用主机网络。
+容器、uv 和离线安装见[安装与部署指南](../install.md)。Compose 只向宿主机的 `127.0.0.1` 发布端口。容器内通过 `-container` 在隔离网络中监听，通过 `docker compose exec -T studio readyrec -url` 在本机终端取一次性链接。请勿共享链接或使用主机网络。
 
-仓库根目录执行 `make studio` 生成工作台和备份程序。双击 [start-studio.command](../../../scripts/start-studio.command) 或执行 `scripts/start-studio.command`。服务在 `127.0.0.1` 监听，默认由系统分配端口。需要固定端口时附加 `-port 64733`。工作区默认为 `.readyrec-studio`。同一目录只启动一个服务进程，再次启动给当前用户打开已有工作区。升级已运行的服务前，先在「模型训练 → 模型开发」与「实验对比」核对在途作业，再关闭原进程。
+仓库根目录执行 `make studio` 生成 `dist/readyrec`，用它启动工作台、备份和恢复历史。双击 [start-studio.command](../../../scripts/start-studio.command) 或执行 `scripts/start-studio.command`。服务在 `127.0.0.1` 监听，默认由系统分配端口。需要固定端口时附加 `-port 64733`。工作区默认为 `.readyrec-studio`。同一目录只启动一个服务进程，再次启动给当前用户打开已有工作区。升级已运行的服务前，先在「模型训练 → 模型开发」与「实验对比」核对在途作业，再关闭原进程。
 
 启动器生成 5 分钟有效的单次启动链接，浏览器清除片段并换取 12 小时的 HttpOnly、SameSite=Strict 会话。页面不要求输入管理令牌。自动打开失败时，启动器把链接存到私有工作区的 `artifacts/launch.url`，使用一次后失效。不要共享链接、私有目录、连接环境文件或完整数据库。工作台写请求校验源、会话、CSRF 值和操作号。旧标签提示会话变化时刷新页面。供程序使用的推理服务凭据与控制台会话分开管理。
 
@@ -58,8 +58,8 @@ bash scripts/verify-studio-hive.sh "$RUN_SUFFIX" "$DELIVERY_ID" "$BUILD_ID"
 ```sh
 umask 077
 mkdir -p .rr-private
-dist/readyrec-studio-backup -mode snapshot -from .readyrec-studio -to .rr-private/studio-snapshot
-dist/readyrec-studio-backup -mode restore -from .rr-private/studio-snapshot \
+dist/readyrec backup -from .readyrec-studio -to .rr-private/studio-snapshot
+dist/readyrec restore -from .rr-private/studio-snapshot \
   -to .readyrec-review -sha256 "$MANIFEST_SHA256"
 scripts/start-studio.command -data .readyrec-review
 ```

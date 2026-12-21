@@ -100,7 +100,7 @@ def lookup() -> None:
     print(json.dumps({"attempt_id": attempt, "remote_id": expected, "state": state}))
 
 
-def setup(work: Path, archive: Path, command: str, *, events: int = 0) -> dict:
+def setup(work: Path, archive: Path, *, events: int = 0) -> dict:
     """在一次性目录创建程序副本、输入快照及私有部署配置。"""
     from prepare_movielens import prepare
 
@@ -136,7 +136,7 @@ def setup(work: Path, archive: Path, command: str, *, events: int = 0) -> dict:
     if "JAVA_HOME" in os.environ:
         env["JAVA_HOME"] = os.environ["JAVA_HOME"]
     subprocess.run(
-        ["go", "build", "-o", str(work / command), "./cmd/" + command],
+        ["bash", "scripts/build-readyrec.sh", str(work / "readyrec")],
         cwd=repo,
         check=True,
     )
@@ -151,7 +151,7 @@ def setup(work: Path, archive: Path, command: str, *, events: int = 0) -> dict:
 
 def run(work: Path, archive: Path) -> None:
     repo = Path(__file__).resolve().parents[1]
-    env = setup(work, archive, "readyrec-spark")
+    env = setup(work, archive)
     root, owner = work / "root", (work / "OWNER").read_text()
     try:
         subprocess.run(
@@ -170,7 +170,8 @@ def run(work: Path, archive: Path) -> None:
     def review(action: str, phase: str, expected: bool = True) -> None:
         proc = subprocess.run(
             [
-                "./readyrec-spark",
+                "./readyrec",
+                "spark",
                 action,
                 "-data",
                 "ledger",

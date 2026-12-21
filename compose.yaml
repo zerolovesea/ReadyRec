@@ -1,7 +1,7 @@
 services:
   studio:
     build: .
-    command: ["-container", "-port", "${READYREC_PORT:-8765}"]
+    command: ["studio", "-container", "-port", "${READYREC_PORT:-8765}"]
     ports:
       - "127.0.0.1:${READYREC_PORT:-8765}:${READYREC_PORT:-8765}"
     volumes:

@@ -1,6 +1,7 @@
-package main
+package studio
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -28,7 +29,7 @@ func TestStudioAddresses(t *testing.T) {
 
 func TestURLOnlyNeverCreatesWorkspace(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "new")
-	if run(options{root: root, urlOnly: true}) == nil {
+	if run(t.Context(), options{root: root, urlOnly: true}, io.Discard) == nil {
 		t.Fatal("issued a link without a server")
 	}
 	if _, err := os.Stat(root); !os.IsNotExist(err) {
