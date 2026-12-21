@@ -16,7 +16,7 @@ Source = "https://github.com/zerolovesea/ReadyRec"
 Issues = "https://github.com/zerolovesea/ReadyRec/issues"
 
 [tool.hatch.build.targets.sdist]
-# Only Studio sources. Local credentials, workspaces, development builds and
+# Only ReadyRec runtime and build sources. Local credentials, workspaces, development builds and
 # internal design notes must never be part of a package.
 only-include = [
   "pyproject.toml", "hatch_build.py", "docs/studio/package.md", "go.mod", "go.sum",

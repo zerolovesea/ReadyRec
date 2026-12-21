@@ -5,6 +5,7 @@ import argparse
 import http.client
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import time
@@ -205,13 +206,21 @@ def main() -> None:
             check_login(command)
     else:
         binary = Path(args.binary)
-        command = [str(binary.resolve()) if binary.exists() else args.binary]
+        if not binary.exists():
+            installed = shutil.which(args.binary)
+            if not installed:
+                parser.error(f"找不到可执行文件 {args.binary}")
+            binary = Path(installed)
+        command = [str(binary.resolve())]
         check_commands(command)
         with tempfile.TemporaryDirectory() as tmp:
-            workspace = Path(tmp, "workspace")
-            command.extend(["-data", str(workspace)])
+            workspace = Path(tmp, ".readyrec-studio")
+            # 用空目录启动无参数命令。屏蔽系统浏览器，验证无桌面时的启动链接。
             with subprocess.Popen(
-                [*command, "-open=false"], cwd=tmp, stdout=subprocess.PIPE
+                command,
+                cwd=tmp,
+                env={**os.environ, "PATH": tmp},
+                stdout=subprocess.PIPE,
             ) as process:
                 try:
                     for _ in range(200):
@@ -222,7 +231,9 @@ def main() -> None:
                         time.sleep(0.1)
                     else:
                         raise TimeoutError("工作台启动超时")
-                    check_login(command, create_project=True)
+                    check_login(
+                        [*command, "-data", str(workspace)], create_project=True
+                    )
                 finally:
                     process.terminate()
                     logs, _ = process.communicate(timeout=25)

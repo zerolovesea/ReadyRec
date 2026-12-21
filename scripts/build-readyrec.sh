@@ -8,4 +8,8 @@ if [[ $1 == --version ]]; then
     printf 'readyrec %s\n' "$version"
     exit 0
 fi
+if [[ ! -s web/dist/index.html ]]; then
+    # Spark checks can build without a console. Never reuse that binary as a release.
+    version=dev
+fi
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$version" -o "$1" ./cmd/readyrec

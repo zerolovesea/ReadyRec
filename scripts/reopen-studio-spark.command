@@ -43,6 +43,10 @@ export PATH="$JAVA_HOME/bin:$PATH" LC_ALL=en_US.utf8
 cd "$workspace"
 [[ $PWD == "$workspace" && $(cat OWNER) == "$batch" && -f hive.pending && -f in_flight ]]
 [[ -s ledger/control.db && -x readyrec && -O readyrec && ! -L readyrec ]]
+if ! remote_version=$(./readyrec --version 2>/dev/null) || [[ $remote_version != readyrec\ * ]]; then
+    echo '远端工作区缺少 readyrec serve，请先升级该工作区的可执行文件。' >&2
+    exit 1
+fi
 [[ $("$HADOOP_HOME/bin/hdfs" dfs -cat "readyrec-$batch/OWNER") == "$batch" ]]
 export RUN="$batch" RR_QUEUE=default RR_SPARK_VARIANT=default RR_SPARK_HIVE=1
 export RR_HIVE_DATABASE="$db" RR_HIVE_PREFIX="$stem"

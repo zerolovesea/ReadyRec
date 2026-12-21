@@ -23,7 +23,8 @@ import (
 	sparkjob "readyrec/internal/sparkrefresh"
 )
 
-var version = "0.2.0"
+// Release builds inject the package version after building the web assets.
+var version = "dev"
 
 var commands = []struct {
 	name, summary string
